@@ -6,7 +6,7 @@ use App\Http\Controllers\CardController;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\TapController;
 use App\Http\Middleware\AdminKey;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -28,7 +28,7 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
 // Diner-facing routes: no session, no CSRF cookie. Diners only get the tf_lang cookie if they
 // use the language toggle (see the aviso de privacidad). Survey posts are tied to the visit by
 // the encrypted token in the page instead.
-Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class])->group(function () {
+Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])->group(function () {
     // A card: chip tap (?n), QR scan (?q) or typed link (no marker).
     Route::get('/c/{code}', [CardController::class, 'show'])->name('card')->where('code', '[A-Za-z0-9]{1,12}');
 
