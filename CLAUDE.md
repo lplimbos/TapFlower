@@ -86,12 +86,22 @@ The fastest route to go-live is set by the physical cards: the print shop needs 
 ### Databases
 
 - Staging: `u304710597_tapstaging` (exists; checked via the Hostinger connector).
-- Production: **does not exist yet.** Create it before go-live (Claude can do it via the Hostinger connector with the owner's OK); its password goes only in the production `.env`.
+- Production: `u304710597_tapprod` (created via the connector). Password only in the production `.env` and the owner's git-ignored `.deploy/prod_db_password`.
+
+### Production app
+
+- Folder: `~/domains/marketingsunflower.com/tapflower-prod/` (outside public_html; **not served yet**: tap.marketingsunflower.com still shows the old static site until go-live).
+- `.env`: production, debug off, own APP_KEY / IP salt / admin key, `MAIL_MAILER=log` until the mailbox password is in.
+- Migrated and seeded (Tuna Azul, 2 branches, 8 questions). Release with `STAGING_SSH=tf STAGING_DIR=domains/marketingsunflower.com/tapflower-prod scripts/release-staging.sh`.
+- **No cron yet for production.** Add at go-live in hPanel → Cron Jobs (every minute): `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-prod/scripts/cron.sh`.
+- Card batch **`tunaazul-1`: 20 cards, created in production.** Zip in the owner's `TapFlower\Imprenta\tunaazul-1.zip` (git-ignored). All 20 QR codes decoded and checked against their URLs.
+- Before go-live, the card check page (`/admin/revisar`) only works where the cards exist. Production isn't served yet, so either check chips after the domain switch, or copy the batch's card rows into staging first.
+- Go-live must keep the other venues' static pages (`public_html/tap/foodpark/`, `tuktuk/`) working when tap.marketingsunflower.com points at the new app.
 
 ### Step 0 — Close out WP1
 
 - [x] Repo cloned into this folder.
-- [ ] Run `php artisan test` under PHP 8.4. PHPUnit has never been run, including the IP-salt tests. Fix anything that fails before building on top.
+- [x] `php artisan test` runs on the server under PHP 8.4 (`scripts/test-on-server.sh`); all pass.
 - [x] Confirmed: the heartbeat log shows one line per minute (a duplicate cron entry was removed by the owner; it used to log twice).
 - [x] Everything (WP1–WP5, legacy snapshot) merged into `main`.
 
@@ -101,7 +111,8 @@ The fastest route to go-live is set by the physical cards: the print shop needs 
 - [x] Card check page.
 - [x] All tests pass on the server under PHP 8.4 (50). Running them caught 3 real bugs (Laravel 13 CSRF middleware rename, a method-name clash in the alert sender, duplicate alert emails), all fixed.
 - [x] Released to staging, `TAPFLOWER_ADMIN_KEY` set, migrations run, Tuna Azul reseeded (placeholder waiters/cards from WP1 deactivated, not deleted). Full diner flow tested on staging: tap page, survey, follow-up, manager message, events, alert emails (log driver).
-- [ ] **Create the real Tuna Azul batch in PRODUCTION, not staging**: printed cards must exist in the production database. So the production app + database must exist before printing. Then review the proof sheet and send the zip to the print shop (~3 days turnaround).
+- [x] Production app + database set up; batch `tunaazul-1` (20 cards) created there; zip in `TapFlower\Imprenta\`.
+- [ ] Owner reviews the proof sheet and sends the zip to the print shop (~3 days turnaround).
 - Chip URL: `https://tap.marketingsunflower.com/c/CODE?n`; QR: `…/c/CODE?q`. Cards always use the production domain, even when created on staging (they're permanent). Taps only open the new app after go-live; the check page works before that.
 - QR encoder verified here by decoding 270 generated codes and a rendered proof sheet with OpenCV.
 - Tuna Azul has no waiter names yet: cards start unassigned and open the Versalles tap page. Assigning them later is a data change.
@@ -170,8 +181,8 @@ Later ideas: owner dashboard, reports sent directly to owners, Wi-Fi-for-contact
 
 ## Open items on the owner's side
 
-- [ ] Create the `donotreply@marketingsunflower.com` mailbox (Claude can do it via the Hostinger connector with the owner's OK) and put its password in the server `.env` (see docs/deploy.md, WP5). Was: mailbox password (needed before go-live; Claude can set this up through the Hostinger connector with the owner's OK).
-- [ ] SSH key for deploys on this machine (export the old one or add a new one in hPanel).
+- [ ] The `donotreply@marketingsunflower.com` mailbox exists (since Oct 2026, may be used elsewhere, so its password is NOT reset). Owner puts the password in `TapFlower\.deploy\mail_password.txt` (git-ignored, one line); Claude then copies it into the staging and production `.env` without printing it and switches `MAIL_MAILER=smtp`.
+- [x] SSH key set up (`.deploy/`), added in hPanel.
 - [ ] Submit the Google Business Profile API access request (approval can take weeks; Phase 2 needs it).
 - [ ] Olas Altas (Zona Romántica) Google and TripAdvisor review links (don't block launch).
 - [ ] Confirm the right social accounts and TripAdvisor page: the old tap page uses instagram.com/tunaazul, a facebook.com/share link and TikTok @tuna.azul.oficial; the web menu uses instagram.com/tunaazulpv, facebook.com/tunaazulpv and a different TripAdvisor page (d10132485). The tap page currently uses the old tap page's links.
