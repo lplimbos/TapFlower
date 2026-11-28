@@ -18,9 +18,9 @@ Never commit credentials; SSH/DB secrets live outside the repo.
 5. `php artisan migrate --force && php artisan db:seed --force && php artisan storage:link`
 6. Cron (hPanel → Advanced → Cron Jobs, every minute):
    ```
-   * * * * * cd /home/<user>/domains/marketingsunflower.com/tap-staging && /opt/alt/php84/usr/bin/php artisan schedule:run >> /dev/null 2>&1
+   * * * * * /bin/bash /home/<user>/domains/marketingsunflower.com/<app-dir>/scripts/cron.sh
    ```
-   Use the PHP 8.4 binary (`/opt/alt/php84/usr/bin/php`); the default `php` on the host is 8.2 and will not work.
+   `scripts/cron.sh` runs `schedule:run` under the PHP 8.4 binary (`/opt/alt/php84/usr/bin/php`; the default `php` on the host is 8.2 and will not work) and writes errors to `storage/logs/cron-errors.log`. hPanel's cron field rejects `>` and `&`, which is why the redirect lives in the script.
 
 There are no long-running workers: queued work is processed by the scheduler (`queue:work --stop-when-empty`, added when the first queued job exists).
 
@@ -45,6 +45,6 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 
 - Staging app lives in `~/domains/marketingsunflower.com/tapflower-staging/` (outside `public_html`); `public_html/tap/staging` is a symlink to its `public/`. Symlinks are followed by the host.
 - `crontab` is not available over SSH. Add the cron in hPanel -> Cron Jobs (every minute):
-  `* * * * * cd /home/u304710597/domains/marketingsunflower.com/tapflower-staging && /opt/alt/php84/usr/bin/php artisan schedule:run >> /dev/null 2>&1`
+  `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-staging/scripts/cron.sh` (hPanel rejects `>` and `&`, so use the script, not an inline redirect)
 - `public_html` is a git checkout of the marketing site with `tap/` untracked: `git clean -fd` there would delete `tap/staging`.
 - Non-production environments emit `noindex,nofollow`.
