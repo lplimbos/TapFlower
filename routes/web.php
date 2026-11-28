@@ -4,6 +4,8 @@ use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\RestaurantController;
+use App\Http\Controllers\Admin\SurveyAdminController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\SurveyController;
@@ -35,10 +37,19 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
         Route::get('tarjetas', [TeamController::class, 'cards'])->name('admin.rcards');
         Route::post('tarjetas/asignar', [TeamController::class, 'assign'])->name('admin.rcards.assign');
         Route::post('tarjetas/{code}/estado', [TeamController::class, 'status'])->name('admin.rcards.status')->where('code', '[A-Za-z0-9]{1,12}');
+        Route::get('pagina', [RestaurantController::class, 'page'])->name('admin.page');
+        Route::post('pagina', [RestaurantController::class, 'updatePage'])->name('admin.page.update');
+        Route::get('sucursales', [RestaurantController::class, 'branches'])->name('admin.branches');
+        Route::post('sucursales', [RestaurantController::class, 'storeBranch'])->name('admin.branches.store');
+        Route::post('sucursales/{branch}', [RestaurantController::class, 'updateBranch'])->name('admin.branches.update')->whereNumber('branch');
+        Route::get('encuesta', [SurveyAdminController::class, 'index'])->name('admin.survey');
+        Route::post('encuesta/ajustes', [SurveyAdminController::class, 'settings'])->name('admin.survey.settings');
+        Route::post('encuesta/preguntas', [SurveyAdminController::class, 'store'])->name('admin.survey.store');
+        Route::post('encuesta/preguntas/{question}', [SurveyAdminController::class, 'update'])->name('admin.survey.update')->whereNumber('question');
         Route::get('mensajes', [MessageController::class, 'index'])->name('admin.messages');
         Route::post('mensajes/{message}', [MessageController::class, 'update'])->name('admin.messages.update')->whereNumber('message');
     });
-    foreach (['equipo' => 'admin.team', 'mensajes' => 'admin.messages'] as $path => $name) {
+    foreach (['equipo' => 'admin.team', 'mensajes' => 'admin.messages', 'pagina' => 'admin.page', 'sucursales' => 'admin.branches', 'encuesta' => 'admin.survey'] as $path => $name) {
         Route::get($path, fn () => redirect()->route($name, \App\Models\Restaurant::orderBy('name')->firstOrFail()));
     }
 

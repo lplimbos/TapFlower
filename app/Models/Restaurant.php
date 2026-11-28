@@ -44,7 +44,9 @@ class Restaurant extends Model
     /** The branch /{slug} opens, and the one cards without a branch belong to. */
     public function defaultBranch(): ?Branch
     {
-        return $this->branches()->where('active', true)->orderByDesc('is_default')->first();
+        // Not via branches(): its position ordering would come before is_default.
+        return $this->hasMany(Branch::class)->where('active', true)
+            ->orderByDesc('is_default')->orderBy('position')->orderBy('id')->first();
     }
 
     /**

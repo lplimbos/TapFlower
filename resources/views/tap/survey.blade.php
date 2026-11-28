@@ -3,8 +3,8 @@
     $prompt = fn ($q) => ['es' => $q->prompt['es'] ?? '', 'en' => ($q->prompt['en'] ?? '') ?: ($q->prompt['es'] ?? '')];
 @endphp
 <section class="section js-only" id="survey" aria-labelledby="h-survey">
-    <h2 id="h-survey"><x-tr k="tap.survey_title" /></h2>
-    <p class="intro"><x-tr k="tap.survey_sub" /></p>
+    <h2 id="h-survey"><x-tr :text="$restaurant->text('survey_title')" /></h2>
+    <p class="intro"><x-tr :text="$restaurant->text('survey_sub')" /></p>
     <div class="survey">
         @if ($survey['main']->isNotEmpty())
         <div class="step" data-step="main">

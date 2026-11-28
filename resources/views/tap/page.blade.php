@@ -232,7 +232,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
     @if ($block === 'menu' && $menuUrl)
     <a class="menu-cta" href="{{ $menuUrl }}" data-track="menu">
         <span class="ic">@include('tap.icon', ['name' => 'menu'])</span>
-        <span><b><x-tr k="tap.menu_title" /></b><small><x-tr k="tap.menu_sub" /></small></span>
+        <span><b><x-tr :text="$restaurant->text('menu_title')" /></b><small><x-tr :text="$restaurant->text('menu_sub')" /></small></span>
         <span class="go">@include('tap.icon', ['name' => 'arrow'])</span>
     </a>
 
@@ -242,7 +242,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
     @elseif ($block === 'reviews')
     {{-- Always shown, whatever the diner answers in the survey: no review gating (Google policy, FTC rule). --}}
     <section class="section" id="reviews" aria-labelledby="h-reviews">
-        <h2 id="h-reviews"><x-tr k="tap.reviews_title" /></h2>
+        <h2 id="h-reviews"><x-tr :text="$restaurant->text('reviews_title')" /></h2>
         <p class="intro"><x-tr :text="$restaurant->text('reviews_sub')" /></p>
         <div class="links">
             @foreach ($reviews as $site => $url)
@@ -258,7 +258,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
 
     @elseif ($block === 'branches' && $branches->count())
     <section class="section" id="branches" aria-labelledby="h-branches">
-        <h2 id="h-branches"><x-tr k="tap.branches_title" /></h2>
+        <h2 id="h-branches"><x-tr :text="$restaurant->text('branches_title')" /></h2>
         @php($sub = $restaurant->text('branches_sub'))
         @if ($sub['es'] !== '')<p class="intro"><x-tr :text="$sub" /></p>@endif
         <div class="branches">

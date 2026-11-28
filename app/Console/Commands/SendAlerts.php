@@ -71,7 +71,7 @@ class SendAlerts extends Command
 
         $mail = new VisitAlert($this->alertContext($restaurant, $answers, $questions, $low, $messages, $sid));
         try {
-            Mail::to($first->recipient)->send($mail);
+            Mail::to(array_values(array_filter(array_map('trim', explode(',', (string) $first->recipient)))))->send($mail);
         } catch (Throwable $e) {
             $alerts->each(fn (Alert $a) => $a->forceFill([
                 'status' => 'failed',
@@ -124,7 +124,7 @@ class SendAlerts extends Command
         return match ($q?->type) {
             'rating' => $a->value_int.'/5',
             'yesno' => $a->value_int ? 'Sí' : 'No',
-            'choice' => ($q->choices()[$a->value_text]['es'] ?? $a->value_text).($a->value_other ? ": {$a->value_other}" : ''),
+            'choice' => ($q->choices(withHidden: true)[$a->value_text]['es'] ?? $a->value_text).($a->value_other ? ": {$a->value_other}" : ''),
             default => (string) $a->value_text,
         };
     }

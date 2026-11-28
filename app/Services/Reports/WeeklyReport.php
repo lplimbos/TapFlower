@@ -260,9 +260,11 @@ class WeeklyReport
                 'yes_share' => $qa->count() ? round($yes / $qa->count(), 3) : null,
             ];
         } elseif ($q->type === 'choice') {
-            $choices = $q->choices();
+            $choices = $q->choices(withHidden: true);
             $counts = $qa->countBy('value_text');
-            $row['choices'] = collect($choices)->map(fn ($c, $key) => ['key' => $key, 'label' => $c['es'], 'count' => (int) ($counts[$key] ?? 0)])
+            $row['choices'] = collect($choices)->map(fn ($c, $key) => ['key' => $key, 'label' => $c['es'], 'count' => (int) ($counts[$key] ?? 0), 'hidden' => $c['hidden']])
+                ->reject(fn ($c) => $c['hidden'] && $c['count'] === 0)
+                ->map(fn ($c) => array_diff_key($c, ['hidden' => 1]))
                 ->sortByDesc('count')->values()->all();
             $row['other_texts'] = $qa->pluck('value_other')->filter()->map(fn ($t) => mb_substr(trim($t), 0, 200))->values()->all();
         } else {

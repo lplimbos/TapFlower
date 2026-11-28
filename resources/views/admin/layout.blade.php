@@ -44,6 +44,11 @@
         .inline{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
         .inline>*{flex:0 1 auto;width:auto}
         button.small,.btn.small{padding:.4rem .7rem;font-size:.9rem}
+        textarea{font:inherit;padding:.55rem .6rem;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff}
+        fieldset{border:1px solid var(--line);border-radius:8px;padding:.75rem;margin:0 0 .75rem}
+        legend{font-weight:600;padding:0 .3rem}
+        .grid2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .75rem}
+        @media (max-width:40rem){.grid2{grid-template-columns:1fr}}
         code,.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace}
     </style>
 </head>
@@ -59,6 +64,9 @@
     @if ($navR)
     <a href="{{ route('admin.team', $navR) }}" @class(['on' => request()->routeIs('admin.team*')])>Equipo</a>
     <a href="{{ route('admin.rcards', $navR) }}" @class(['on' => request()->routeIs('admin.rcards*')])>Tarjetas</a>
+    <a href="{{ route('admin.page', $navR) }}" @class(['on' => request()->routeIs('admin.page*')])>Página</a>
+    <a href="{{ route('admin.branches', $navR) }}" @class(['on' => request()->routeIs('admin.branches*')])>Sucursales</a>
+    <a href="{{ route('admin.survey', $navR) }}" @class(['on' => request()->routeIs('admin.survey*')])>Encuesta</a>
     <a href="{{ route('admin.messages', $navR) }}" @class(['on' => request()->routeIs('admin.messages*')])>Mensajes @if ($navPending)<span class="badge">{{ $navPending }}</span>@endif</a>
     @endif
     <a href="{{ route('admin.cards') }}" @class(['on' => request()->routeIs('admin.cards*')])>Lotes</a>
