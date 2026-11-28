@@ -66,7 +66,7 @@ class SendAlerts extends Command
             return false;
         }
 
-        $mail = new VisitAlert($this->context($restaurant, $answers, $questions, $low, $messages, $sid));
+        $mail = new VisitAlert($this->alertContext($restaurant, $answers, $questions, $low, $messages, $sid));
         try {
             Mail::to($first->recipient)->send($mail);
         } catch (Throwable $e) {
@@ -86,7 +86,7 @@ class SendAlerts extends Command
         return true;
     }
 
-    private function context(Restaurant $restaurant, Collection $answers, Collection $questions, Collection $low, Collection $messages, string $sid): array
+    private function alertContext(Restaurant $restaurant, Collection $answers, Collection $questions, Collection $low, Collection $messages, string $sid): array
     {
         $tz = $restaurant->timezone ?: 'America/Mexico_City';
         $source = $answers->first() ?? $messages->first();
