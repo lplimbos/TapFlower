@@ -20,7 +20,7 @@ class FoundationTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $r = Restaurant::where('slug', 'tunaazul')->firstOrFail();
 
-        $this->assertCount(3, $r->questions);
+        $this->assertCount(8, $r->questions);    // the owner-approved Tuna Azul survey
         $this->assertCount(0, $r->waiters);      // names pending from the owner
         $this->assertSame(0, Card::count());     // cards come from batches, not the seed
         $this->assertSame(['versalles', 'olas-altas'], $r->branches->pluck('slug')->all());
@@ -36,7 +36,7 @@ class FoundationTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->assertSame(1, Restaurant::count());
         $this->assertSame(2, Branch::count());
-        $this->assertSame(3, Restaurant::first()->questions()->count());
+        $this->assertSame(8, Restaurant::first()->questions()->count());
     }
 
     public function test_tap_is_credited_to_holder_at_tap_time(): void

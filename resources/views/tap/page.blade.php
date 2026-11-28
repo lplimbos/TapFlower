@@ -11,11 +11,12 @@
     $privacyUrl = url('/privacidad');
 @endphp
 <!doctype html>
-<html lang="{{ $locale }}">
+<html lang="{{ $locale }}" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<script>document.documentElement.classList.remove('no-js')</script>
 <title>{{ $title }}</title>
 <meta name="theme-color" content="{{ $branding['colors']['band'] ?? '#163a63' }}">
 @if (! empty($branding['icon']))<link rel="icon" href="{{ $branding['icon'] }}">@endif
@@ -47,6 +48,7 @@
 }
 @endif
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--body); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
@@ -126,6 +128,48 @@ main .wrap { padding-block: 18px 30px; }
 .wifi-row b { font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 1rem; word-break: break-all; }
 .copy { margin-left: auto; border: 0; border-radius: 999px; background: var(--chip); color: var(--ink); font: 600 .82rem/1 var(--body); padding: 8px 12px; cursor: pointer; }
 
+/* ---------- Survey ---------- */
+.no-js .js-only { display: none !important; }
+.survey { margin-top: 16px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; display: grid; gap: 14px; }
+.step { display: grid; gap: 18px; }
+.q { border: 0; margin: 0; padding: 0; min-width: 0; }
+.q legend { padding: 0; margin-bottom: 10px; font: 700 1.1rem/1.3 var(--display); }
+.scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.scale button, .yn button { border: 0; border-radius: 12px; min-height: 50px; background: var(--chip); color: var(--ink);
+  font: 700 1.2rem/1 var(--display); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .1s, background-color .15s; }
+.scale button:active, .yn button:active { transform: scale(.95); }
+.scale button[aria-pressed="true"], .yn button[aria-pressed="true"] { background: var(--sun); color: var(--sun-ink); }
+.scale-ends { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: .8rem; }
+.yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.yn button { font-size: 1.05rem; }
+.step-title { margin: 0; font: 700 1.05rem/1.3 var(--display); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.opt-tag { font: 600 .72rem/1 var(--body); padding: 4px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+.opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.opt { position: relative; }
+.opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.opt > span { display: inline-flex; align-items: center; min-height: 38px; padding: 8px 13px; border-radius: 999px; background: var(--chip); font-weight: 600; font-size: .9rem; }
+.opt input:checked + span { background: var(--ink); color: var(--bg); }
+.opt input:focus-visible + span { outline: 3px solid var(--sun); outline-offset: 2px; }
+.survey textarea, .survey input[type=text], .manager textarea, .manager input { width: 100%; font: inherit; color: var(--ink); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; }
+.other { margin-top: 8px; }
+.btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn { border: 0; border-radius: 999px; min-height: 44px; padding: 10px 20px; font: 700 .98rem/1 var(--body); cursor: pointer; }
+.btn.primary { background: var(--band); color: var(--band-ink); }
+.btn.ghost { background: var(--chip); color: var(--ink); }
+.btn:disabled { opacity: .5; cursor: progress; }
+.done { margin: 0; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--foam) 22%, var(--surface)); font-weight: 600; }
+.err { margin: 0; color: var(--accent); font-weight: 600; font-size: .92rem; }
+button.link { width: 100%; border: 0; text-align: left; font: inherit; cursor: pointer; }
+.manager { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; display: grid; gap: 12px; }
+.field { display: grid; gap: 5px; }
+.field > span { font-size: .86rem; font-weight: 600; color: var(--muted); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 360px) { .two { grid-template-columns: 1fr; } }
+.note { margin: 0; color: var(--muted); font-size: .86rem; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.privacy-mini { color: var(--muted); font-size: .86rem; }
+
 /* ---------- Footer ---------- */
 footer { background: var(--band); color: var(--band-ink); margin-top: 8px; }
 .sea-strip { height: 96px; background: var(--foam); opacity: .45;
@@ -192,7 +236,10 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
         <span class="go">@include('tap.icon', ['name' => 'arrow'])</span>
     </a>
 
-    @elseif ($block === 'reviews' && $reviews)
+    @elseif ($block === 'survey' && $survey)
+    @include('tap.survey')
+
+    @elseif ($block === 'reviews')
     {{-- Always shown, whatever the diner answers in the survey: no review gating (Google policy, FTC rule). --}}
     <section class="section" id="reviews" aria-labelledby="h-reviews">
         <h2 id="h-reviews"><x-tr k="tap.reviews_title" /></h2>
@@ -205,6 +252,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
                 <span class="go">@include('tap.icon', ['name' => 'arrow'])</span>
             </a>
             @endforeach
+            @include('tap.manager')
         </div>
     </section>
 
@@ -246,7 +294,6 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
         </div>
     </section>
     @endif
-    {{-- "survey" renders here once WP4 lands. --}}
 @endforeach
 </div></main>
 
@@ -274,6 +321,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
   function apply(lang) {
     document.documentElement.lang = lang;
     document.querySelectorAll('[data-es]').forEach(function (el) { el.textContent = el.getAttribute('data-' + lang); });
+    document.querySelectorAll('[data-ph-es]').forEach(function (el) { el.placeholder = el.getAttribute('data-ph-' + lang); });
     document.querySelectorAll('#lang-seg [data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.lang === lang ? 'true' : 'false'); });
     var p = document.getElementById('privacy-link');
     if (p) p.href = p.href.replace(/lang=\w+/, 'lang=' + lang);
@@ -283,6 +331,90 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
     var b = e.target.closest('[data-lang]');
     if (b && b.getAttribute('aria-pressed') !== 'true') apply(b.dataset.lang);
   });
+  // ---- Survey and "tell the manager" ----
+  var TOKEN = @json($token);
+  var URLS = { answers: @json(url('/s/answers')), manager: @json(url('/s/manager')) };
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(Object.assign({ token: TOKEN }, body)) })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function show(el, on) { if (el) el.hidden = !on; }
+
+  var survey = document.querySelector('.survey');
+  if (survey) {
+    var mainStep = survey.querySelector('[data-step=main]');
+    var followStep = survey.querySelector('[data-step=followup]');
+    var doneEl = survey.querySelector('[data-step=done]');
+    var errEl = survey.querySelector('[data-error]');
+    function finish() { show(mainStep, false); show(followStep, false); show(errEl, false); show(doneEl, true); }
+    function afterMain() {
+      var open = mainStep ? mainStep.querySelectorAll('.q:not([data-answered])').length : 0;
+      if (open) return;
+      if (followStep) { show(mainStep, false); show(followStep, true); } else finish();
+    }
+    // Main questions: each tap is saved right away.
+    if (mainStep) mainStep.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-v]'); if (!b) return;
+      var q = b.closest('.q');
+      q.querySelectorAll('button[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      var v = q.dataset.type === 'rating' ? +b.dataset.v : b.dataset.v;
+      post(URLS.answers, { answers: [{ q: +q.dataset.q, v: v }] })
+        .then(function () { show(errEl, false); q.setAttribute('data-answered', ''); afterMain(); })
+        .catch(function () { show(errEl, true); });
+    });
+    if (followStep) {
+      followStep.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-v]');
+        if (b) b.closest('.q').querySelectorAll('button[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      });
+      followStep.addEventListener('change', function (e) {
+        var radio = e.target.closest('input[type=radio]'); if (!radio) return;
+        var other = radio.closest('.q').querySelector('[data-other-input]');
+        if (other) { show(other, radio.hasAttribute('data-other')); if (radio.hasAttribute('data-other')) other.focus(); }
+      });
+      followStep.querySelector('[data-action=skip]').addEventListener('click', finish);
+      followStep.querySelector('[data-action=send]').addEventListener('click', function () {
+        var answers = [];
+        followStep.querySelectorAll('.q').forEach(function (q) {
+          var id = +q.dataset.q, t = q.dataset.type;
+          if (t === 'choice') {
+            var r = q.querySelector('input[type=radio]:checked'); if (!r) return;
+            var a = { q: id, v: r.value };
+            var o = q.querySelector('[data-other-input]');
+            if (r.hasAttribute('data-other') && o && o.value.trim()) a.other = o.value.trim();
+            answers.push(a);
+          } else if (t === 'text') {
+            var txt = q.querySelector('[data-input]').value.trim(); if (txt) answers.push({ q: id, v: txt });
+          } else {
+            var p = q.querySelector('button[aria-pressed=true]');
+            if (p) answers.push({ q: id, v: t === 'rating' ? +p.dataset.v : p.dataset.v });
+          }
+        });
+        if (!answers.length) { finish(); return; }
+        var btn = this; btn.disabled = true;
+        post(URLS.answers, { answers: answers }).then(finish).catch(function () { show(errEl, true); }).then(function () { btn.disabled = false; });
+      });
+    }
+  }
+
+  var mOpen = document.querySelector('.manager-open'), mForm = document.getElementById('manager-form');
+  if (mOpen && mForm) {
+    mOpen.addEventListener('click', function () {
+      var on = mForm.hidden; show(mForm, on); mOpen.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) mForm.querySelector('textarea').focus();
+    });
+    mForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var f = mForm.elements, msg = f.message.value.trim();
+      if (!msg) { f.message.focus(); return; }
+      var btn = mForm.querySelector('button[type=submit]'); btn.disabled = true;
+      post(URLS.manager, { message: msg, name: f.name.value, phone: f.phone.value, email: f.email.value, website: f.website.value })
+        .then(function () { show(mForm, false); show(mOpen, false); show(document.getElementById('manager-done'), true); })
+        .catch(function () { show(mForm.querySelector('[data-error]'), true); })
+        .then(function () { btn.disabled = false; });
+    });
+  }
+
   var copy = document.getElementById('wifi-copy');
   if (copy && navigator.clipboard) copy.addEventListener('click', function () {
     navigator.clipboard.writeText(document.getElementById('wifi-pass').textContent).then(function () {

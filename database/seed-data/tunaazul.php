@@ -59,7 +59,47 @@ return [
     'default_locale' => 'es',
     'locales' => ['es', 'en'],
     'timezone' => 'America/Mexico_City',
-    'survey_display_mode' => 'stepped',
+    'survey_display_mode' => 'stepped', // legacy column; survey_settings below is what's used
+    // Approved by the owner: each diner gets ONE rotating rating or yes/no question, then the two
+    // "pick one" questions as an optional short step. No comment box (they have "tell the manager").
+    'survey_settings' => ['mode' => 'rotate', 'percent' => 100, 'comment' => false],
+    'survey' => [
+        ['key' => 'wait_time', 'type' => 'rating', 'group' => 'main',
+            'prompt' => ['es' => '¿Tiempo de espera de los platillos?', 'en' => 'How was the wait for your food?']],
+        ['key' => 'welcome', 'type' => 'rating', 'group' => 'main',
+            'prompt' => ['es' => '¿Lo recibieron en la entrada con buena actitud?', 'en' => 'Were you welcomed warmly at the entrance?']],
+        ['key' => 'cleanliness', 'type' => 'rating', 'group' => 'main',
+            'prompt' => ['es' => 'Limpieza del restaurante (áreas comunes, baños)', 'en' => 'Cleanliness of the restaurant (common areas, restrooms)']],
+        ['key' => 'food_taste', 'type' => 'rating', 'group' => 'main',
+            'prompt' => ['es' => '¿Sabor de sus alimentos?', 'en' => 'How did your food taste?']],
+        ['key' => 'drinks_taste', 'type' => 'rating', 'group' => 'main',
+            'prompt' => ['es' => '¿Sabor de las bebidas?', 'en' => 'How were the drinks?']],
+        // Per waiter (answers carry the waiter holding the card); restaurant-wide until cards are assigned.
+        ['key' => 'waiter_intro', 'type' => 'yesno', 'group' => 'main',
+            'prompt' => ['es' => '¿El mesero se presentó con su nombre?', 'en' => 'Did your server introduce themselves by name?']],
+        ['key' => 'how_found', 'type' => 'choice', 'group' => 'followup',
+            'prompt' => ['es' => '¿Cómo nos conoció?', 'en' => 'How did you hear about us?'],
+            'options' => [
+                ['key' => 'instagram', 'es' => 'Instagram', 'en' => 'Instagram'],
+                ['key' => 'google', 'es' => 'Google', 'en' => 'Google'],
+                ['key' => 'tripadvisor', 'es' => 'TripAdvisor', 'en' => 'TripAdvisor'],
+                ['key' => 'youtube', 'es' => 'YouTube', 'en' => 'YouTube'],
+                ['key' => 'tiktok', 'es' => 'TikTok', 'en' => 'TikTok'],
+                ['key' => 'word_of_mouth', 'es' => 'Boca en boca', 'en' => 'Word of mouth'],
+                ['key' => 'walking_by', 'es' => 'Pasando por la calle', 'en' => 'Walking by'],
+                ['key' => 'radio', 'es' => 'Radio', 'en' => 'Radio'],
+                ['key' => 'other', 'es' => 'Otro', 'en' => 'Other', 'other' => true],
+            ]],
+        ['key' => 'since_when', 'type' => 'choice', 'group' => 'followup',
+            'prompt' => ['es' => '¿Desde cuándo nos conocen?', 'en' => 'How long have you known us?'],
+            'options' => [
+                ['key' => 'first_visit', 'es' => 'Es mi primera visita', 'en' => "It's my first visit"],
+                ['key' => 'lt_6m', 'es' => 'Menos de 6 meses', 'en' => 'Less than 6 months'],
+                ['key' => '6m_1y', 'es' => '6 meses a 1 año', 'en' => '6 months to 1 year'],
+                ['key' => '1y_3y', 'es' => '1 a 3 años', 'en' => '1 to 3 years'],
+                ['key' => 'gt_3y', 'es' => 'Más de 3 años', 'en' => 'More than 3 years'],
+            ]],
+    ],
     'alert_email' => 'lplimbos@gmail.com',
     'branches' => [
         [

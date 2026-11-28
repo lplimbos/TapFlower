@@ -16,6 +16,7 @@ class Restaurant extends Model
             'enabled_blocks' => 'array',
             'links' => 'array',
             'texts' => 'array',
+            'survey_settings' => 'array',
             'locales' => 'array',
             'active' => 'boolean',
         ];

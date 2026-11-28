@@ -6,12 +6,15 @@ use App\Models\Branch;
 use App\Models\Card;
 use App\Models\Restaurant;
 use App\Support\TapLocale;
+use App\Support\VisitToken;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /** Builds the diner tap page for a restaurant, optionally reached through a card. */
 class TapPage
 {
+    public function __construct(private readonly SurveyPlanner $planner) {}
+
     public const BLOCKS = ['menu', 'survey', 'reviews', 'branches', 'wifi'];
 
     public function response(Request $request, Restaurant $restaurant, ?Card $card = null, ?string $source = null): Response
@@ -26,6 +29,19 @@ class TapPage
 
         $blocks = array_values(array_intersect($restaurant->enabled_blocks ?: self::BLOCKS, self::BLOCKS));
         $branding = (array) $restaurant->branding;
+
+        // Survey questions for this visit, and the token that ties answers / manager messages to
+        // the restaurant, branch, card and the waiter holding the card at tap time.
+        $survey = in_array('survey', $blocks, true) ? $this->planner->plan($restaurant) : null;
+        $holder = $card?->holderAt();
+        $token = VisitToken::issue([
+            'r' => $restaurant->id,
+            'b' => $branch?->id,
+            'c' => $card?->id,
+            'w' => $holder?->waiter_id,
+            'q' => $survey ? $survey['main']->concat($survey['followup'])->pluck('id')->all() : [],
+            'l' => $locale,
+        ]);
 
         $response = response()->view('tap.page', [
             'restaurant' => $restaurant,
@@ -44,6 +60,8 @@ class TapPage
             'fonts' => $this->fonts((array) ($branding['fonts'] ?? [])),
             'card' => $card,
             'source' => $source,
+            'survey' => $survey,
+            'token' => $token,
         ]);
 
         // Per-visit page (taps are recorded server-side in WP5): never serve it from a cache.

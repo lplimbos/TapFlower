@@ -17,7 +17,7 @@ class SurveyTemplate extends Model
         foreach ($this->questions()->orderBy('position')->get() as $q) {
             SurveyQuestion::firstOrCreate(
                 ['restaurant_id' => $restaurant->id, 'key' => $q->key],
-                $q->only(['type', 'prompt', 'options', 'position', 'active']),
+                $q->only(['type', 'group', 'prompt', 'options', 'position', 'active']),
             );
         }
     }

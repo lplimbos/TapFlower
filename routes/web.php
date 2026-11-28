@@ -3,9 +3,13 @@
 use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\TapController;
 use App\Http\Middleware\AdminKey;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', fn () => view('placeholder', ['restaurant' => null]));
 
@@ -21,11 +25,19 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
     Route::post('revisar/{code}', [CardCheckController::class, 'confirm'])->name('admin.check.confirm');
 });
 
-// A card: chip tap (?n), QR scan (?q) or typed link (no marker).
-Route::get('/c/{code}', [CardController::class, 'show'])->name('card')->where('code', '[A-Za-z0-9]{1,12}');
+// Diner-facing routes: no session, no CSRF cookie. Diners only get the tf_lang cookie if they
+// use the language toggle (see the aviso de privacidad). Survey posts are tied to the visit by
+// the encrypted token in the page instead.
+Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, ValidateCsrfToken::class])->group(function () {
+    // A card: chip tap (?n), QR scan (?q) or typed link (no marker).
+    Route::get('/c/{code}', [CardController::class, 'show'])->name('card')->where('code', '[A-Za-z0-9]{1,12}');
 
-// Aviso de privacidad (ES/EN), linked from every tap page.
-Route::view('/privacidad', 'privacy')->name('privacy');
+    Route::post('/s/answers', [SurveyController::class, 'answers'])->name('survey.answers');
+    Route::post('/s/manager', [SurveyController::class, 'manager'])->name('survey.manager');
 
-// The restaurant's readable link, e.g. /tunaazul. Registered last so fixed paths win.
-Route::get('/{slug}', [TapController::class, 'show'])->name('restaurant')->where('slug', '[a-z0-9-]+');
+    // Aviso de privacidad (ES/EN), linked from every tap page.
+    Route::view('/privacidad', 'privacy')->name('privacy');
+
+    // The restaurant's readable link, e.g. /tunaazul. Registered last so fixed paths win.
+    Route::get('/{slug}', [TapController::class, 'show'])->name('restaurant')->where('slug', '[a-z0-9-]+');
+});

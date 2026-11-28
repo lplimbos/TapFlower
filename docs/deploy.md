@@ -65,3 +65,11 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 - A branch without its own review links shows the default branch's links, so adding a branch's Google/Tripadvisor links later is a data change only.
 - Brand images are self-hosted in `public/brand/<slug>/` (Tuna Azul: mural, colour logo and sea line-art from the new web menu, compressed). Fonts come from Google Fonts, loaded without blocking the first paint.
 - Staging was seeded in WP1 with three placeholder waiters and cards. The new seed has none (cards come from batches), so on staging run `php artisan migrate:fresh --seed --force` once when deploying WP3. **Never on production.**
+
+## Survey and "tell the manager" (WP4)
+
+- Per restaurant, `survey_settings` = `{"mode": "off|percent|rotate|full", "percent": 0-100, "comment": bool}`. Tuna Azul: `rotate` (one rating or yes/no question per visit, round robin) + the two "pick one" questions as an optional follow-up step; no comment box.
+- Questions are per restaurant (`survey_questions.group`: `main`, `followup`, `comment`; types `rating`, `yesno`, `choice` with an optional free-text "Otro", `text`). Tuna Azul's are in `database/seed-data/tunaazul.php`; removing one there deactivates it (past answers keep it).
+- Answers go to `survey_answers` (restaurant, branch, card and the waiter holding the card at tap time); "Avisar al gerente directamente" messages go to `manager_messages`. Alert emails for both come with WP5.
+- Diner routes (`/{slug}`, `/c/{code}`, `/privacidad`, `/s/*`) run without session or CSRF cookies; the page carries an encrypted visit token (12 h) instead. Rate limits per hashed IP: 60 answer posts and 5 manager messages per 10 minutes.
+- No review gating: the answer endpoint returns the same `{"ok": true}` whatever the score, and nothing on the page reacts to answers. `tests/Feature/SurveyTest.php` checks this.
