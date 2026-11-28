@@ -1,203 +1,145 @@
 # TapFlower
 
-NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A diner taps a waiter's card (or scans its QR) and lands on the restaurant's tap page: review links, menu, survey, social links, optional Wi-Fi, all in the restaurant's branding. Every tap, scan, click and survey answer is recorded per waiter and per branch, and later turned into a weekly report that points owners to recurring pain points.
+NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A diner taps a waiter's card (or scans its QR) and lands on the restaurant's tap page: menu, review links, survey, branches, social links, optional Wi-Fi, all in the restaurant's branding. Every tap, scan, click and survey answer is recorded per waiter and per branch, and later turned into a weekly report that points owners to recurring pain points.
 
-- Live domain: tap.marketingsunflower.com (currently the old static site; the new app replaces it at go-live)
+- Live domain: tap.marketingsunflower.com (still the old static site; the new app replaces it at go-live)
 - Staging: https://tap-staging.marketingsunflower.com/tunaazul (also tap.marketingsunflower.com/staging)
-- Repo: lplimbos/TapFlower (GitHub)
-- Owner / sole admin: lplimbos (lplimbos@gmail.com)
-- First client: Tuna Azul. **Goal: get Tuna Azul live on the new system as soon as possible.**
+- Repo: lplimbos/TapFlower (GitHub), branch `main`
+- Owner / sole admin: lplimbos (lplimbos@gmail.com). Owner's local copy: `C:\Users\limbos\Desktop\TapFlower`
+- First client: Tuna Azul. **Goal: Tuna Azul live on the new system as soon as possible.**
 
-Work now continues in Claude Desktop. Earlier planning and build steps were done in Paperclip; everything needed from that is captured in this file. Don't rely on Paperclip task IDs or secrets stored there.
+## Where things stand
 
-## Product rules (don't break these)
-
-- **No review gating.** Review links are visible to every diner, whatever they answered in the survey. A 2/5 diner still sees the Google button next to "Tell the manager directly." This is a system rule, not a setting, and needs an automated test (Google policy and the US FTC fake-review rule).
-- **Cards are permanent.** Waiter cards carry a 6-character short code: `/c/K7Q2MX`. The alphabet has no lookalikes (no 0/O/1/I/L). Who holds a card is data, never printed. Reassigning a card is a DB change, not a reprint.
-- **History is never rewritten.** Each event records the waiter (and branch) holding the card at the time of the tap (`card_assignments` has from/to dates).
-- **One readable link per restaurant**, `/{slug}` (e.g. `/tunaazul`), for table tents, Instagram and so on. It never changes.
-- **NFC vs QR are distinguishable.** Same code, small marker in the URL, so reports show which one diners use.
-- **Chips are locked (read-only) after writing.** A card check page confirms chip and QR match before a card is handed over.
-- **Privacy:** no raw IPs. Store a salted hash only (`TAPFLOWER_IP_SALT`, falls back to `APP_KEY`, refuses to run with no salt). Survey answers are anonymous. The only personal data is what a diner chooses to leave in "Tell the manager directly." Every tap page links to the aviso de privacidad.
-- **Spanish first.** Admin and reports are in Spanish. Diner pages are ES/EN, auto-detected from the phone language, with a toggle.
-- **Data hygiene:** filter bots and link-preview crawlers; collapse duplicate taps (same phone, ~1 minute).
-- **Speed:** tap page loads in under 1 second on a phone.
-
-## Stack and hosting
-
-- Laravel + MySQL/MariaDB on Hostinger Premium shared hosting (no VPS at this scale).
-- PHP 8.4 is required (the lockfile needs >= 8.4.1). The host's default CLI is 8.2. Always use `/opt/alt/php84/usr/bin/php` on the server.
-- No long-running workers. One cron runs the Laravel scheduler every minute. Queued work runs via `queue:work --stop-when-empty` from the scheduler.
-- Email via a Hostinger mailbox over SMTP.
-- See `docs/deploy.md` for full setup and release steps.
-
-## Server facts (Hostinger)
-
-- SSH: 82.198.236.22, port 65002, user u304710597. Key: `.deploy/tapflower_deploy` in the owner's TapFlower folder (git-ignored), public half added in hPanel. `.deploy/ssh_config` defines host `tf`. Claude reaches it from the Desktop shell (needs the account's full network access setting on). The old Paperclip key (`tapflower-deploy@limbosoft`) is unused and can be removed from hPanel.
-- Run the tests on the server: `scripts/test-on-server.sh` (throwaway `~/tapflower-ci`). Release staging: `STAGING_SSH=tf scripts/release-staging.sh` (with `.deploy/ssh_config` copied to `~/.ssh/config` in the shell).
-- Staging admin link (with key) is in `.deploy/staging-admin.txt`.
-- Staging app: `~/domains/marketingsunflower.com/tapflower-staging/` (outside public_html). `public_html/tap/staging` is a symlink to its `public/`.
-- Staging DB: `u304710597_tapstaging` (database and user). The password is in the server's `.env` only, never in the repo.
-- Staging has no `.git`. Release with `SSH_KEY=/path/to/key scripts/release-staging.sh` (uploads a git archive, re-adds the PHP 8.4 AddHandler line to `public/.htaccess`, runs composer, migrate and caches).
-- Cron (hPanel → Advanced → Cron Jobs, every minute): `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-staging/scripts/cron.sh`. hPanel rejects `>` and `&`, hence the script. `crontab` isn't available over SSH.
-- `~/domains/marketingsunflower.com/public_html` is a git checkout of the live marketing site, with `tap/` untracked. **Never run `git clean` there, and don't modify that repo.** The current live tap pages are plain HTML in `public_html/tap/` (tunaazul/, foodpark/, tuktuk/).
-- 8 other live domains share this account (including menu.tunaazul.mx). Don't touch them.
-- Non-production environments send `noindex,nofollow`.
-
-### Hostinger connector (available in Claude Desktop)
-
-Claude has direct access to the Hostinger account through the Hostinger connector. Use it before asking the owner to do things in hPanel. It can:
-- Read files and list directories under a website's document root (it refuses symlinks and files that look like secrets, so `.env` can't be read this way).
-- Manage databases (list, phpMyAdmin sign-on link, remote access rules) and PHP version/extensions/php.ini options per website.
-- Set up email: mailboxes, aliases, forwarders. This can create or reset the `donotreply@marketingsunflower.com` mailbox, so that open item no longer has to wait on the owner. The password still goes only into the server `.env`.
-- Git deploys into a website directory (clone or pull + `composer install`), using the account's Git SSH key as a GitHub deploy key.
-
-It can't run shell commands, so `artisan migrate`, `artisan test`, caches and `scripts/release-staging.sh` still need SSH. The staging app also sits outside `public_html`, which the file tools can't reach. Read-only calls are fine; ask the owner before any destructive call (overwriting a deploy, PHP version switch, deletions).
-
-## Repo layout (so far)
-
-- `database/migrations/…_create_tapflower_schema.php`: restaurants, waiters, cards, card_assignments, survey_templates, survey_questions, events, survey_answers, alerts.
-- `database/seeders/`: `TunaAzulSeeder` reading `database/seed-data/tunaazul.php`, plus `SurveyTemplateSeeder` (default template copied per restaurant).
-- `app/Console/Commands/SchedulerHeartbeat.php`: writes `storage/logs/scheduler-heartbeat.log` every minute (proves the cron works).
-- `routes/web.php`: `/`, `/{slug}` placeholder, `/c/{code}` (resolves the card; placeholder page until WP3), `/admin/*`.
-- `app/Support/CardCode.php` (codes + chip/QR URLs), `app/Support/QrCode.php` (dependency-free QR encoder, SVG), `app/Services/CardBatches.php` (batches + print files).
-- `tapflower:cards {slug} {count}` and `tapflower:cards:export {batch}` artisan commands.
-- `/admin?key=TAPFLOWER_ADMIN_KEY` (shared key until Phase 2 logins): `/admin/tarjetas` creates batches and downloads the print-shop zip; `/admin/revisar` is the card check page (Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
-- `scripts/cron.sh`, `scripts/release-staging.sh`
-- `legacy/tap-site/`: snapshot of the current live tap pages, for styling reference only. Its README lists colors and fonts per venue.
-
-## Progress
+Phase 1 is built, tested (50 tests, PHP 8.4, on the server) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop. What's left is printing, QA on real phones, and the go-live switch.
 
 | WP | What | State |
 |----|------|-------|
-| WP1 | Laravel scaffold, schema, Tuna Azul seed, staging deploy, cron | Done, QA approved. On `main`. |
-| — | Copy legacy tap site into repo | Done. On `main` (`legacy/tap-site/`). |
-| WP2 | Card codes, print file, card check page | Done, on `main`, tests pass (PHP 8.4), **released to staging**. |
-| WP3 | Tap page (blocks, ES/EN, aviso de privacidad) | Done, on `main`, tests pass (PHP 8.4), **released to staging**. Aviso needs owner/lawyer review. |
-| WP4 | Survey modes + no-gating test | Done, on `main`, tests pass (PHP 8.4), **released to staging**. |
-| WP5 | Tracking, bot filtering, low-score alerts | Done, on `main`, tests pass (PHP 8.4), **released to staging**. |
-| WP6 | End-to-end QA on real phones + owner sign-off on staging | Not started |
-| WP7 | Production go-live for Tuna Azul | Not started |
+| WP1 | Laravel scaffold, schema, seed, staging, cron | Done |
+| WP2 | Card codes, print files, card check page | Done, on staging. Batch `tunaazul-1` (20 cards) created **in production** |
+| WP3 | Tap page (web-menu design, branches, ES/EN, aviso de privacidad) | Done, on staging. Aviso awaits owner/lawyer review |
+| WP4 | Survey modes, "Avisar al gerente", no-gating tests | Done, on staging |
+| WP5 | Tracking, bot filter, duplicate collapse, alert emails | Done, on staging. Real email (SMTP) working on staging and production |
+| WP6 | QA on real phones + owner sign-off | **Next** |
+| WP7 | Production go-live for Tuna Azul | After WP6 and the printed cards |
 
-## Path to launch (in order)
+## Next steps (in order)
 
-The fastest route to go-live is set by the physical cards: the print shop needs ~3 days, then chips must be written, locked and checked. So the card codes and print file come first, and the tap page, survey and tracking are built while the cards are being printed.
+1. **Print the cards (owner, critical path, ~3 days).** Zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
+2. **WP6, QA on real phones on staging.** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
+3. **WP7, go-live.** Plan it first and confirm with the owner (production change):
+   - Back up `public_html/tap/` (e.g. `tar` into `~/backups/`). Never touch the `public_html` git repo itself.
+   - Find how tap.marketingsunflower.com is served (likely a subdomain whose root is `public_html/tap`; check with the Hostinger connector or hPanel). Preferred switch: point the subdomain's document root at `tapflower-prod/public`.
+   - **Keep the other venues working:** copy the static `foodpark/` and `tuktuk/` folders from `public_html/tap/` into `tapflower-prod/public/` (Laravel's `.htaccess` serves real directories before routing). The old `/tunaazul/` becomes the app's `/tunaazul` (trailing slash redirects).
+   - Add the production cron in hPanel → Cron Jobs, every minute: `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-prod/scripts/cron.sh`. Check `storage/logs/scheduler-heartbeat.log` ticks once a minute.
+   - Smoke test: `/tunaazul`, `/c/<code>?n`, `/privacidad`, `/admin?key=…` (production admin key is in production's `.env`), one survey answer + one manager message → one alert email.
+4. **Write, lock and check the chips** (owner, after go-live so the check page sees production cards): `/admin/revisar` on production with Chrome on Android writes the chip, locks it and confirms chip + QR + printed code match. Alternative before go-live: copy the 20 `tunaazul-1` card rows (and their `card_assignments`) into staging and check there.
+5. **Hand the cards to Tuna Azul.** Done when live taps show up in production `events`.
+6. **Phase 2 (after launch):** weekly report (numbers + Claude-written summary, email, admin page, CSV/JSON) scheduled from the same per-minute cron via Laravel's scheduler (no new cron entry); admin screens (restaurants, branches, waiters, batches/assignment, blocks, survey editor); Google Business Profile reviews.
 
-### Databases
+### Waiting on the owner
 
-- Staging: `u304710597_tapstaging` (exists; checked via the Hostinger connector).
-- Production: `u304710597_tapprod` (created via the connector). Password only in the production `.env` and the owner's git-ignored `.deploy/prod_db_password`.
+- [ ] Send `tunaazul-1.zip` to the print shop.
+- [ ] Review the aviso de privacidad (`/privacidad`), incl. retention: 12 months for manager messages/contacts, 24 for visit records.
+- [ ] Which social accounts and Tripadvisor page are right. The tap page uses the old tap site's links (instagram.com/tunaazul, a facebook.com/share link, TikTok @tuna.azul.oficial, Tripadvisor d26724927 = Versalles). The web menu uses instagram.com/tunaazulpv, facebook.com/tunaazulpv and Tripadvisor d10132485 (maybe the Olas Altas listing).
+- [ ] Olas Altas Google + Tripadvisor review links (until then Versalles' links show; adding them is a data change).
+- [ ] Waiter names and branches (cards start unassigned; assigning is a data change).
+- [ ] Google Business Profile API access request (Phase 2; approval takes weeks).
+- [ ] Setup fee and monthly price amounts.
+- [ ] Optional: remove the old Paperclip SSH key (`tapflower-deploy@limbosoft`) in hPanel.
 
-### Production app
+## Product rules (don't break these)
 
-- Folder: `~/domains/marketingsunflower.com/tapflower-prod/` (outside public_html; **not served yet**: tap.marketingsunflower.com still shows the old static site until go-live).
-- `.env`: production, debug off, own APP_KEY / IP salt / admin key, `MAIL_MAILER=log` until the mailbox password is in.
-- Migrated and seeded (Tuna Azul, 2 branches, 8 questions). Release with `STAGING_SSH=tf STAGING_DIR=domains/marketingsunflower.com/tapflower-prod scripts/release-staging.sh`.
-- **No cron yet for production.** Add at go-live in hPanel → Cron Jobs (every minute): `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-prod/scripts/cron.sh`.
-- Card batch **`tunaazul-1`: 20 cards, created in production.** Zip in the owner's `TapFlower\Imprenta\tunaazul-1.zip` (git-ignored). All 20 QR codes decoded and checked against their URLs.
-- Before go-live, the card check page (`/admin/revisar`) only works where the cards exist. Production isn't served yet, so either check chips after the domain switch, or copy the batch's card rows into staging first.
-- Go-live must keep the other venues' static pages (`public_html/tap/foodpark/`, `tuktuk/`) working when tap.marketingsunflower.com points at the new app.
+- **No review gating.** Review links are visible to every diner, whatever they answered. A 2/5 diner still sees the Google button next to "Avisar al gerente directamente." System rule, not a setting; covered by tests (Google policy, US FTC fake-review rule).
+- **Cards are permanent.** 6-character code, `/c/K7Q2MX`, alphabet without lookalikes (no 0/O/1/I/L). Who holds a card is data, never printed; reassigning is a DB change. Card URLs always use the production domain.
+- **History is never rewritten.** Events and answers record the waiter and branch holding the card at tap time (`card_assignments` has from/to dates).
+- **One readable link per restaurant**, `/{slug}` (e.g. `/tunaazul`). It never changes.
+- **NFC vs QR are distinguishable:** chip `…/c/CODE?n`, QR `…/c/CODE?q`, no marker = typed/shared link.
+- **Chips are locked (read-only) after writing**; the card check page confirms chip, QR and printed code match.
+- **Privacy:** no raw IPs (salted hashes only; `TAPFLOWER_IP_SALT`, falls back to `APP_KEY`, refuses to run unsalted). Survey answers are anonymous. Diner pages set no cookie except `tf_lang` (language toggle); no session, no CSRF cookie. The only personal data is what a diner leaves in "Avisar al gerente". Every tap page links to `/privacidad`.
+- **Spanish first.** Admin, alerts and reports in Spanish. Diner pages ES/EN (from `?lang`, then the `tf_lang` cookie, then the phone's language), with a toggle.
+- **Data hygiene:** bots, link previews and prefetches are not counted; same phone + same card within 60 s is one event.
+- **Speed:** tap page under 1 second on a phone (staging: ~0.4 s server time; brand images self-hosted and compressed).
 
-### Step 0 — Close out WP1
+## Stack and hosting
 
-- [x] Repo cloned into this folder.
-- [x] `php artisan test` runs on the server under PHP 8.4 (`scripts/test-on-server.sh`); all pass.
-- [x] Confirmed: the heartbeat log shows one line per minute (a duplicate cron entry was removed by the owner; it used to log twice).
-- [x] Everything (WP1–WP5, legacy snapshot) merged into `main`.
+- Laravel 13 + MariaDB on Hostinger Premium shared hosting. PHP 8.4 required (lockfile needs >= 8.4.1); the host's default CLI is older, so always use `/opt/alt/php84/usr/bin/php`.
+- No long-running workers. One cron per environment runs `schedule:run` every minute (`scripts/cron.sh`): heartbeat + `tapflower:send-alerts`.
+- Email: `donotreply@marketingsunflower.com` over SMTP (smtp.hostinger.com:465, smtps), configured in both `.env` files. The mailbox existed before TapFlower and may be used elsewhere: **don't reset its password.**
+- Full setup and release details: `docs/deploy.md`.
 
-### Step 1 — WP2: Card codes and print file (critical path)
+### Environments
 
-- [x] Artisan command + admin page: create a batch, output a zip with QR SVGs + printed code (`imprenta.csv`), chip-writing list (`chips.csv`), proof sheet and print-shop instructions.
-- [x] Card check page.
-- [x] All tests pass on the server under PHP 8.4 (50). Running them caught 3 real bugs (Laravel 13 CSRF middleware rename, a method-name clash in the alert sender, duplicate alert emails), all fixed.
-- [x] Released to staging, `TAPFLOWER_ADMIN_KEY` set, migrations run, Tuna Azul reseeded (placeholder waiters/cards from WP1 deactivated, not deleted). Full diner flow tested on staging: tap page, survey, follow-up, manager message, events, alert emails (log driver).
-- [x] Production app + database set up; batch `tunaazul-1` (20 cards) created there; zip in `TapFlower\Imprenta\`.
-- [ ] Owner reviews the proof sheet and sends the zip to the print shop (~3 days turnaround).
-- Chip URL: `https://tap.marketingsunflower.com/c/CODE?n`; QR: `…/c/CODE?q`. Cards always use the production domain, even when created on staging (they're permanent). Taps only open the new app after go-live; the check page works before that.
-- QR encoder verified here by decoding 270 generated codes and a rendered proof sheet with OpenCV.
-- Tuna Azul has no waiter names yet: cards start unassigned and open the Versalles tap page. Assigning them later is a data change.
+| | Staging | Production |
+|---|---|---|
+| Folder | `~/domains/marketingsunflower.com/tapflower-staging/` | `~/domains/marketingsunflower.com/tapflower-prod/` |
+| Served at | tap-staging.marketingsunflower.com (+ `public_html/tap/staging` symlink) | **not served yet** (go-live) |
+| Database | `u304710597_tapstaging` | `u304710597_tapprod` |
+| Cron | yes (hPanel) | **not yet** (add at go-live) |
+| Mail | SMTP | SMTP |
+| Admin key | owner's `.deploy/staging-admin.txt` | production `.env` only |
+| Data | Tuna Azul + test data (messages marked "PRUEBA"); 3 WP1 placeholder waiters/cards deactivated | Tuna Azul + batch `tunaazul-1` (20 cards) |
 
-### Step 2 — WP3: Tap page
+Both live outside `public_html`, have no `.git`, and keep secrets only in their own `.env` (mode 600).
 
-- [x] Routes `/c/{code}` and `/{slug}`. Disabled or unknown cards get a friendly fallback page.
-- [x] Blocks: menu, reviews, branches, Wi-Fi (+ survey slot for WP4). **Design follows the new Tuna Azul web menu** (Claude artifact "Tuna Azul Menú"): mural hero, wave edges, Bricolage Grotesque/Figtree/Yellowtail, same palette incl. dark mode. Images self-hosted in `public/brand/tunaazul/`.
-- [x] **Branches** migration (`branches` table, `branch_id` on waiters, cards, card_assignments, events, survey_answers). Second branch is named **Olas Altas** (as in the web menu), slug `olas-altas`. A restaurant has many branches. Review links (and "Cómo llegar") belong to a branch, waiters belong to a branch, and events and survey answers record the branch. `/tunaazul` defaults to Versalles. Adding a branch's links later must need no code change.
-- Tuna Azul content is in `legacy/tap-site/tunaazul/index.html`: logo, colors, fonts, menu (menu.tunaazul.mx), Google + TripAdvisor links (both are Versalles), Facebook, Instagram, TikTok, phone, two branches (Versalles, Zona Romántica) with "Cómo llegar" links.
-- Wi-Fi: off for Tuna Azul (the block exists but is disabled).
-- Use the Versalles review links everywhere until Zona Romántica's links arrive.
-- [x] Aviso de privacidad draft at `/privacidad`, ES + EN (written to the LFPDPPP of March 2025; regulator is now the Secretaría Anticorrupción y Buen Gobierno). **Owner/lawyer review pending**, incl. retention periods (12 months for messages/contacts, 24 for visit records).
-- [x] Staging reseeded with WP3 data (placeholder rows deactivated instead of a fresh migrate).
-- Responsible party: Sunflower Marketing, Valle Del Nispero 265, Bahía de Banderas, Nayarit 63735, privacy contact lplimbos@gmail.com. Only Sunflower's name appears on it. The owner or a lawyer reviews the draft before launch.
+### Server and access
 
-### Step 3 — WP4: Survey (can run in parallel with WP5)
+- SSH: 82.198.236.22, port 65002, user u304710597. Key: `.deploy/tapflower_deploy` in the owner's TapFlower folder (git-ignored; public half added in hPanel). `.deploy/ssh_config` defines host `tf`.
+- `~/domains/marketingsunflower.com/public_html` is a git checkout of the live marketing site with `tap/` untracked; the current live tap pages are plain HTML in `public_html/tap/` (tunaazul/, foodpark/, tuktuk/). **Never run `git clean` there and don't modify that repo.**
+- 8 other live domains share this account (incl. menu.tunaazul.mx). Don't touch them (searching them is also blocked).
+- The Hostinger connector (Claude Desktop) can manage databases, mailboxes, PHP settings and read files under document roots. It can't run commands or manage SSH keys or cron on shared hosting. Ask the owner before destructive calls.
 
-Done: modes in `restaurants.survey_settings` (off/percent/rotate/full), question groups (main/followup/comment), answers tied to the waiter holding the card at tap time via an encrypted visit token, "Avisar al gerente directamente" stored in `manager_messages`, no-gating tests. Diner routes no longer set session/CSRF cookies. Details in `docs/deploy.md`.
+## How to work here (for agents)
 
+- **Shell:** use the Claude Desktop device shell (`device_bash`). The TapFlower folder is at `$HOME/mnt/TapFlower`. Each session: `mkdir -p ~/.ssh && cp $HOME/mnt/TapFlower/.deploy/ssh_config ~/.ssh/config && chmod 600 ~/.ssh/config`, then `ssh tf`. This needs the account's full network access setting ("Use the internet while making files") on; without it SSH fails with "Network is unreachable".
+- **Git:** the device shell can `git pull` from GitHub (public repo) but has no push credentials. Push from a session clone with GitHub write access (attach `lplimbos/TapFlower` with push access), then `git pull` in the owner's folder.
+- **Tests:** `scripts/test-on-server.sh [filter]` uploads the committed HEAD to `~/tapflower-ci` on the server and runs the suite under PHP 8.4. A red test blocks a release.
+- **Release staging:** `STAGING_SSH=tf scripts/release-staging.sh`. **Release production:** `STAGING_SSH=tf STAGING_DIR=domains/marketingsunflower.com/tapflower-prod scripts/release-staging.sh`. Only with the owner's OK. Both upload a git archive, keep `.env`, `vendor/` and `storage/`, run composer, migrate and caches.
+- **Secrets:** never print them. Pass them to the server on stdin (`ssh tf 'bash script' < file`) and write them with a script, not inline `sed`. Files in `.deploy/`: `ssh_config`, `known_hosts`, `tapflower_deploy(.pub)`, `staging-admin.txt`, `prod_db_password`, `mail_password.txt`.
+- **Browser:** the built-in browser has no Hostinger sign-in; hPanel pages need the owner to sign in. When the pane is hidden, screenshots can be stale: read state with `javascript_tool` / `get_page_text`.
 
-- [ ] Display modes per restaurant: off, percentage of diners, rotating single question (round robin), full survey.
-- [ ] Answer types: 1–5 rating, yes/no, pick one (with "Otro" free text).
-- [ ] Optional comment, plus "Tell the manager directly" with optional contact details.
-- [ ] Automated test: review links render regardless of answers.
-- Tuna Azul setup (approved by owner): each diner gets one rotating rating or yes/no question, then the two "pick one" questions as an optional short step.
-  - Rating 1–5: ¿Tiempo de espera de los platillos? · ¿Lo recibieron en la entrada con buena actitud? · Limpieza del restaurante (áreas comunes, baños) · ¿Sabor de sus alimentos? · ¿Sabor de las bebidas?
-  - Yes/No: ¿El mesero se presentó con su nombre? (per waiter; restaurant-wide until cards are assigned)
-  - Pick one: ¿Cómo nos conoció? Instagram · Google · TripAdvisor · YouTube · TikTok · Boca en boca · Pasando por la calle · Radio · Otro (free text)
-  - Pick one: ¿Desde cuándo nos conocen? Es mi primera visita · Menos de 6 meses · 6 meses a 1 año · 1 a 3 años · Más de 3 años
+### Lessons learned (don't repeat)
 
-### Step 4 — WP5: Tracking and alerts
+- Laravel 13's CSRF middleware is `PreventRequestForgery` (`ValidateCsrfToken` is a subclass). Excluding the subclass doesn't remove it.
+- Don't name a command method `context()` (clashes with `Illuminate\Console\Command::context()`).
+- Laravel test requests send `Accept-Language: en-us` unless told otherwise, and cookies set with `withUnencryptedCookie` stick to later requests in the same test.
+- `.env.example` has commented `# MAIL_…=` lines: when editing `.env` by key, match `^KEY=` and check for duplicates afterwards.
+- `read -r` returns non-zero on input without a trailing newline (breaks `&&` chains under `set -e`).
+- CSS: an element's own `display` overrides the `hidden` attribute; the page has `[hidden]{display:none!important}`. The `x-tr` component wraps text in its own `<span>`: style chips with `> span`.
+- Alerts: a visit is emailed only once its newest open alert is past the 3-minute grace period (rating + message seconds apart = one email).
+- Auto-mode blocks destructive database commands (e.g. `migrate:fresh`) and searching other domains; prefer non-destructive alternatives.
+- Don't put the owner's real email next to client names in test files (a privacy plugin blocks the write); tests use `example.test` addresses.
 
-Done: tap/scan/visit + click events (beacon), bot/prefetch filter, 60 s duplicate collapse, `tapflower:send-alerts` every minute (3 min grace, one email per visit, Reply-To the diner if they left an email). Details in `docs/deploy.md`. Until the mailbox exists, alerts go to the log (`MAIL_MAILER=log`).
+## Code map
 
+- `app/Support/CardCode.php` (codes + chip/QR URLs), `app/Support/QrCode.php` (dependency-free QR encoder, SVG, verified by decoding), `app/Support/VisitToken.php` (encrypted per-visit token), `app/Support/TapLocale.php`, `app/Support/BotDetector.php`.
+- `app/Services/`: `CardBatches` (batches + print files), `TapPage` (builds the diner page), `SurveyPlanner` (off/percent/rotate/full), `EventRecorder`, `Alerts`.
+- Commands: `tapflower:cards {slug} {count}`, `tapflower:cards:export {batch}`, `tapflower:send-alerts`, `tapflower:heartbeat`.
+- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (shared key until Phase 2): `/admin/tarjetas` (batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
+- Views: `resources/views/tap/` (page, survey, manager form, icons), `privacy.blade.php`, `mail/visit-alert*.blade.php`, `admin/`. Wording in `lang/{es,en}/tap.php`.
+- Restaurant content is **data**: `database/seed-data/tunaazul.php` (branding, links, wording, branches, survey questions and mode), applied with `php artisan db:seed --force` (updates in place; removed questions are deactivated). Brand images in `public/brand/tunaazul/`.
+- Design follows the Tuna Azul web menu (Claude artifact "Tuna Azul Menú"): mural hero, wave edges, Bricolage Grotesque / Figtree / Yellowtail, same palette incl. dark mode.
+- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts}Test.php`.
+- `legacy/tap-site/`: snapshot of the old static tap pages (styling reference; foodpark/tuktuk still live there).
 
-- [ ] Events: tap, scan, review-link click, menu/social/Wi-Fi opens, survey answers. Bot filtering, duplicate collapse, salted IP hash.
-- [ ] Same-day alert email on any 1 or 2 rating, or any "tell the manager" complaint. A "No" on the waiter introduction goes in the report, not an alert.
-- From `donotreply@marketingsunflower.com` to lplimbos@gmail.com. The mailbox password isn't set yet (owner to provide, as a server `.env` value, never committed). Until then, use the `log` mail driver on staging.
+### Tuna Azul setup
 
-### Step 5 — WP6: QA and sign-off
-
-- [ ] Full diner flow on real iPhone and Android (tap, scan, each survey mode, both languages); re-check the no-gating rule.
-- [ ] Owner reviews and signs off on staging.
-- [ ] Owner writes and locks the chips and checks every card on the card check page.
-
-### Step 6 — WP7: Go-live
-
-- [ ] Back up `public_html/tap/` first.
-- [ ] Serve the new app for tap.marketingsunflower.com; live `/tunaazul` must keep working.
-- [ ] Hand the cards to Tuna Azul. Done when live taps are recorded in production.
-
-## Phase 2 (after launch, not now)
-
-Admin screens (Spanish, single user): restaurants, branches, waiters, card batches and assignment, tap page blocks, survey editor. Weekly report: numbers + a Claude-written summary, email, admin page, CSV/JSON export. Google Business Profile review counts and text. Billing records later. **Phase 1 must record everything so reports start from launch day.**
-
-Later ideas: owner dashboard, reports sent directly to owners, Wi-Fi-for-contact capture (explicit consent, off by default), stickers and table tents, loyalty or offer block, "table needs help" button.
+- Branches: **Versalles** (default; Google + Tripadvisor review links) and **Olas Altas** (Zona Romántica; phone +52 322 178 0657; review links pending, falls back to Versalles').
+- Survey (owner-approved): mode `rotate`. Each diner gets ONE of: 5 ratings (wait time, welcome at the door, cleanliness, food taste, drinks taste) or yes/no "¿El mesero se presentó con su nombre?". Then an optional step: "¿Cómo nos conoció?" (with "Otro" free text) and "¿Desde cuándo nos conocen?". No comment box.
+- Alerts to lplimbos@gmail.com: any 1–2 rating or any manager message, one email per visit after 3 minutes. A "No" on the waiter question is not an alert (report only).
+- Wi-Fi block off. Menu: menu.tunaazul.mx.
 
 ## Business context
 
-- MXN pricing: setup fee + monthly; replacement cards charged. Amounts not set yet. Invoices need IVA 16% + CFDI.
+- MXN pricing: setup fee + monthly; replacement cards charged. Amounts not set. Invoices need IVA 16% + CFDI.
 - Tuna Azul paid setup, pays nothing through 2027, monthly from 2028. Promised: per-waiter reporting, customizable surveys, menu, review links.
-- Growth goal: 9 restaurants within ~90 days of launch. About 3 more Marketing Sunflower clients are being onboarded.
-- Card stock: 100 NTAG215 (MercadoLibre, ~1 week lead time). Will need 150–200.
+- Growth goal: 9 restaurants within ~90 days of launch; about 3 more Marketing Sunflower clients being onboarded.
+- Card stock: 100 NTAG215 (MercadoLibre, ~1 week lead time); will need 150–200.
 - Sales pitch: lead with the per-waiter data and the report, not the card (cards are easy to copy).
 
-## Open items on the owner's side
+## Working rules
 
-- [ ] The `donotreply@marketingsunflower.com` mailbox exists (since Oct 2026, may be used elsewhere, so its password is NOT reset). Owner puts the password in `TapFlower\.deploy\mail_password.txt` (git-ignored, one line); Claude then copies it into the staging and production `.env` without printing it and switches `MAIL_MAILER=smtp`.
-- [x] SSH key set up (`.deploy/`), added in hPanel.
-- [ ] Submit the Google Business Profile API access request (approval can take weeks; Phase 2 needs it).
-- [ ] Olas Altas (Zona Romántica) Google and TripAdvisor review links (don't block launch).
-- [ ] Confirm the right social accounts and TripAdvisor page: the old tap page uses instagram.com/tunaazul, a facebook.com/share link and TikTok @tuna.azul.oficial; the web menu uses instagram.com/tunaazulpv, facebook.com/tunaazulpv and a different TripAdvisor page (d10132485). The tap page currently uses the old tap page's links.
-- [ ] Waiter names and their branches (don't block launch).
-- [ ] Setup fee and monthly price amounts.
-
-## How we work
-
-These replace the rules generated by Paperclip.
-
-- **`main` is the source of truth.** Commit straight to `main` in small commits that each say what changed and why, and push after each piece of work. Use a branch only for a risky experiment.
-- **Claude can push** to `lplimbos/TapFlower` (GitHub write access granted in Claude Desktop). The owner's local copy is `C:\Users\limbos\Desktop\TapFlower`. That computer's shell can't reach GitHub, so Claude syncs it from its own clone.
-- **Tests before staging:** `php artisan test` under PHP 8.4 (`/opt/alt/php84/usr/bin/php` on the server). A red test blocks the release.
-- **Staging after every step; production only with the owner's OK.** Production changes (deploys, database, mailbox, DNS) are confirmed with the owner first.
-- **Never commit secrets** (`.env`, SSH keys, DB or mail passwords). They live only in each server's `.env`.
-- **Don't touch anything else on the Hostinger account:** the other 8 domains, and the `public_html` git checkout of the marketing site.
-- **Keep the docs true:** `docs/deploy.md` for how servers are set up, this file for status and decisions. Tick checkboxes and update the Progress table as work lands.
-- **Restaurant content is data** (`database/seed-data/<slug>.php` until the Phase 2 admin), not code.
+- **`main` is the source of truth.** Small commits that say what changed and why; push after each piece of work. Branches only for risky experiments.
+- **Tests before staging; staging after every step; production only with the owner's OK** (deploys, database, mailbox, DNS, cron).
+- **Never commit secrets** (`.env`, keys, passwords). They live in each server's `.env` and the owner's git-ignored `.deploy/`.
+- **Don't touch anything else on the Hostinger account** (other domains, the `public_html` marketing-site repo).
+- **Keep the docs true:** `docs/deploy.md` for how servers are set up; this file for status, decisions and next steps.
