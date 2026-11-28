@@ -12,6 +12,7 @@ use App\Models\Restaurant;
 use App\Models\SurveyAnswer;
 use App\Models\SurveyQuestion;
 use App\Models\Waiter;
+use App\Services\Reports\ReportLabels;
 use App\Services\Reports\ReportSummarizer;
 use App\Services\Reports\WeeklyReport;
 use Carbon\CarbonImmutable;
@@ -226,6 +227,17 @@ class ReportsTest extends TestCase
         $this->assertStringContainsString('33%', $points[0]['text']);
         $this->assertSame('rating', $points[1]['kind']);
         $this->assertStringContainsString('promedio 2/5 con 2 de 3', $points[1]['text']);
+    }
+
+    public function test_click_targets_have_spanish_labels(): void
+    {
+        $this->assertSame('Reseña Google', ReportLabels::target('review:google'));
+        $this->assertSame('Instagram', ReportLabels::target('social:instagram'));
+        $this->assertSame('Cómo llegar (Olas altas)', ReportLabels::target('directions:olas-altas'));
+        $this->assertSame('Llamar (Versalles)', ReportLabels::target('call:versalles'));
+        $this->assertSame('Abrió «Avisar al gerente»', ReportLabels::target('manager_open'));
+        $this->assertSame('Menú', ReportLabels::target('menu'));
+        $this->assertSame('Wi-Fi', ReportLabels::target('wifi'));
     }
 
     // ---- Summary -------------------------------------------------------------------

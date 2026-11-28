@@ -22,7 +22,7 @@ class ReportLabels
             'directions' => 'Cómo llegar'.($site ? " ({$site})" : ''),
             'call', 'phone' => 'Llamar'.($site ? " ({$site})" : ''),
             'wifi' => 'Wi-Fi',
-            'manager' => 'Avisar al gerente',
+            'manager', 'manager_open' => 'Abrió «Avisar al gerente»',
             default => ucfirst(str_replace(['_', ':'], [' ', ' · '], $target)),
         };
     }
