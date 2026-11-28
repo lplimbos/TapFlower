@@ -61,8 +61,8 @@ svg { display: block; }
 .hero { position: relative; background: var(--band); color: var(--band-ink); overflow: hidden; isolation: isolate; padding-top: env(safe-area-inset-top, 0px); }
 .hero-art { position: absolute; inset: 0 0 auto 0; height: calc(var(--art-h) + env(safe-area-inset-top, 0px)); z-index: -1; overflow: hidden; }
 .hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: {{ $heroPos }}; animation: settle 2.4s cubic-bezier(.2,.7,.2,1) both; }
-.hero-art::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--band) 55%, transparent) 0%, transparent 20%, transparent 42%, color-mix(in srgb, var(--band) 72%, transparent) 70%, var(--band) 96%); }
+.hero-art::after { content: ""; position: absolute; inset: 0 0 -2px 0; /* past the fractional edge: no seam */
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--band) 55%, transparent) 0%, transparent 20%, transparent 42%, color-mix(in srgb, var(--band) 72%, transparent) 70%, var(--band) 94%); }
 @keyframes settle { from { transform: scale(1.07); } to { transform: none; } }
 .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
   background: radial-gradient(12px 8px at 12px 14px, var(--bg) 98%, transparent 100%) 0 0 / 24px 14px repeat-x; }
