@@ -5,7 +5,7 @@ Never commit credentials; SSH/DB secrets live outside the repo.
 
 ## One-time setup (per environment)
 
-1. hPanel: set PHP to 8.3+ for the domain; enable SSH. Create the subdomain and a MySQL database + user.
+1. hPanel: set PHP to 8.4+ (the lockfile requires >= 8.4.1; the default CLI is 8.2). Web: add `AddHandler application/x-httpd-php84 .php` as the first line of `public/.htaccess` ON THE SERVER (host-specific, not committed). CLI/cron: use `/opt/alt/php84/usr/bin/php`; enable SSH. Create the subdomain and a MySQL database + user.
 2. Point the subdomain's document root at the app's `public/` directory (hPanel → Domains → Subdomains → edit document root, e.g. `~/domains/marketingsunflower.com/tap-staging/public`). If the root can't be changed, deploy the app one level up and symlink `public_html` to `public/`.
 3. SSH in, clone the repo (deploy key or HTTPS token) into the directory above `public/`:
    ```sh
@@ -37,3 +37,11 @@ php artisan config:cache && php artisan route:cache && php artisan view:cache
 
 - `https://tap-staging.marketingsunflower.com/tunaazul` shows the Tuna Azul placeholder.
 - `storage/logs/scheduler-heartbeat.log` gains one line per minute (`tapflower:heartbeat`).
+
+## Staging notes (Hostinger)
+
+- Staging app lives in `~/domains/marketingsunflower.com/tapflower-staging/` (outside `public_html`); `public_html/tap/staging` is a symlink to its `public/`. Symlinks are followed by the host.
+- `crontab` is not available over SSH. Add the cron in hPanel -> Cron Jobs (every minute):
+  `* * * * * cd /home/u304710597/domains/marketingsunflower.com/tapflower-staging && /opt/alt/php84/usr/bin/php artisan schedule:run >> /dev/null 2>&1`
+- `public_html` is a git checkout of the marketing site with `tap/` untracked: `git clean -fd` there would delete `tap/staging`.
+- Non-production environments emit `noindex,nofollow`.
