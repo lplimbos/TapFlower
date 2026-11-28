@@ -25,3 +25,9 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Local deploy key (never commit)
+/.deploy/
+# Claude Desktop scratch output and old Paperclip notes
+/Claude outputs/
+/CLAUDE.paperclip-backup.md
