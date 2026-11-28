@@ -118,7 +118,7 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - Alerts: a visit is emailed only once its newest open alert is past the 3-minute grace period (rating + message seconds apart = one email).
 - Auto-mode blocks destructive database commands (e.g. `migrate:fresh`) and searching other domains; prefer non-destructive alternatives.
 - Laravel's base `TestCase` has a public `view()` method: a private test helper named `view()` is a fatal error (the suite exits 255).
-- Git Bash rewrites arguments that start with `/` (e.g. `/admin/...` in curl `-w`) into Windows paths: set `MSYS_NO_PATHCONV=1`. `.deploy/staging-admin.txt` holds a label line plus the full admin URL; extract the URL, never print it.
+- Git Bash rewrites arguments that start with `/` (e.g. `/admin/...` in curl `-w`) into Windows paths: set `MSYS_NO_PATHCONV=1`. `.deploy/staging-admin.txt` holds a label line plus the full admin URL; extract the URL, never print it. With `MSYS_NO_PATHCONV=1`, file arguments such as curl's cookie jar must be Windows paths (`C:/…`), not `/tmp/…` (otherwise the login silently doesn't stick and admin pages return 404).
 - Don't put the owner's real email next to client names in test files (a privacy plugin blocks the write); tests use `example.test` addresses.
 
 ## Code map
