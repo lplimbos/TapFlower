@@ -65,11 +65,13 @@ class TapPageTest extends TestCase
         $this->get('/tunaazul', ['Accept-Language' => 'fr-FR'])->assertSee('<html lang="es"', false);
         $this->get('/tunaazul')->assertSee('<html lang="es"', false);
         $this->get('/tunaazul?lang=en', ['Accept-Language' => 'es-MX'])->assertSee('See the menu');
-        $this->withUnencryptedCookie('tf_lang', 'en')->get('/tunaazul', ['Accept-Language' => 'es-MX'])->assertSee('See the menu');
         $this->get('/tunaazul?lang=de')->assertSee('<html lang="es"', false);
 
         // Both languages are in the page for the toggle.
         $this->get('/tunaazul')->assertSee('data-es="Ver menú" data-en="See the menu"', false);
+
+        // Last: the cookie sticks to every later request in this test.
+        $this->withUnencryptedCookie('tf_lang', 'en')->get('/tunaazul', ['Accept-Language' => 'es-MX'])->assertSee('See the menu');
     }
 
     public function test_card_opens_its_branch_and_falls_back_to_default_review_links(): void
