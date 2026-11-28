@@ -105,7 +105,7 @@ main .wrap { padding-block: 18px 30px; }
 .link { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 16px; border-radius: 16px; text-decoration: none;
   background: var(--surface); color: var(--ink); box-shadow: var(--shadow); -webkit-tap-highlight-color: transparent; transition: transform .12s; }
 .link:active { transform: scale(.98); }
-.link .ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--chip); color: var(--band); flex: none; }
+.link .ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--chip); color: var(--ink); flex: none; }
 .link .ic svg { width: 22px; height: 22px; }
 .link b { display: block; font: 700 1.1rem/1.2 var(--display); }
 .link small { display: block; color: var(--muted); font-size: .86rem; }
@@ -120,7 +120,7 @@ main .wrap { padding-block: 18px 30px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .act { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 15px 8px 12px; border-radius: 999px;
   background: var(--chip); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .92rem; }
-.act svg { width: 18px; height: 18px; color: var(--band); }
+.act svg { width: 18px; height: 18px; color: var(--ink); }
 
 .wifi { margin-top: 16px; background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; display: grid; gap: 10px; }
 .wifi-row { display: flex; align-items: center; gap: 10px; }
