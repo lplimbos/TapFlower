@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Card;
+use App\Services\TapPage;
 use App\Support\CardCode;
 use Illuminate\Http\Request;
 
 /** /c/{code}: what a chip tap or QR scan opens. */
 class CardController extends Controller
 {
-    public function show(Request $request, string $code)
+    public function show(Request $request, string $code, TapPage $page)
     {
         $normalized = CardCode::normalize($code);
         $card = $normalized ? Card::with('restaurant')->where('code', $normalized)->first() : null;
@@ -25,7 +26,7 @@ class CardController extends Controller
 
         $source = CardCode::sourceFromQuery($request->query->all());
 
-        // The real tap page and event tracking arrive with WP3/WP5.
-        return view('placeholder', ['restaurant' => $card->restaurant, 'source' => $source]);
+        // Event tracking (tap/scan, branch and waiter at tap time) arrives with WP5.
+        return $page->response($request, $card->restaurant, $card, $source);
     }
 }

@@ -15,4 +15,5 @@ class Waiter extends Model
     }
 
     public function restaurant(): BelongsTo { return $this->belongsTo(Restaurant::class); }
+    public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
 }

@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Branch;
 use App\Models\Card;
 use App\Models\Event;
 use App\Models\Restaurant;
+use App\Models\Waiter;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,7 +21,10 @@ class FoundationTest extends TestCase
         $r = Restaurant::where('slug', 'tunaazul')->firstOrFail();
 
         $this->assertCount(3, $r->questions);
-        $this->assertCount(3, $r->waiters);
+        $this->assertCount(0, $r->waiters);      // names pending from the owner
+        $this->assertSame(0, Card::count());     // cards come from batches, not the seed
+        $this->assertSame(['versalles', 'olas-altas'], $r->branches->pluck('slug')->all());
+        $this->assertSame('versalles', $r->defaultBranch()->slug);
         $this->get('/tunaazul')->assertOk()->assertSee('Tuna Azul');
         $this->get('/nope')->assertNotFound();
         $this->get('/')->assertOk();
@@ -29,23 +34,28 @@ class FoundationTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
-        $this->assertSame(3, Card::count());
+        $this->assertSame(1, Restaurant::count());
+        $this->assertSame(2, Branch::count());
         $this->assertSame(3, Restaurant::first()->questions()->count());
     }
 
     public function test_tap_is_credited_to_holder_at_tap_time(): void
     {
         $this->seed(DatabaseSeeder::class);
-        $card = Card::first();
-        $first = $card->holderAt();
         $r = Restaurant::first();
-        $other = $r->waiters()->where('id', '!=', $first->waiter_id)->first();
+        [$versalles, $olas] = $r->branches->all();
+        $ana = Waiter::create(['restaurant_id' => $r->id, 'branch_id' => $versalles->id, 'name' => 'Ana']);
+        $luis = Waiter::create(['restaurant_id' => $r->id, 'branch_id' => $olas->id, 'name' => 'Luis']);
+        $card = Card::create(['code' => 'K7Q2MX']);
+        $card->assignTo($r, $ana);
 
         $this->travel(1)->hours();
-        $card->assignTo($r, $other);
+        $card->assignTo($r, $luis);
 
-        $this->assertSame($other->id, $card->holderAt()->waiter_id);
-        $this->assertSame($first->waiter_id, $card->holderAt(now()->subMinutes(30))->waiter_id);
+        $this->assertSame($luis->id, $card->holderAt()->waiter_id);
+        $this->assertSame($olas->id, $card->holderAt()->branch_id);   // branch follows the waiter
+        $this->assertSame($ana->id, $card->holderAt(now()->subMinutes(30))->waiter_id);
+        $this->assertSame($versalles->id, $card->holderAt(now()->subMinutes(30))->branch_id);
     }
 
     public function test_ip_is_hashed_not_stored_raw(): void

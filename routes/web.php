@@ -3,8 +3,8 @@
 use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
 use App\Http\Controllers\CardController;
+use App\Http\Controllers\TapController;
 use App\Http\Middleware\AdminKey;
-use App\Models\Restaurant;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('placeholder', ['restaurant' => null]));
@@ -24,7 +24,8 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
 // A card: chip tap (?n), QR scan (?q) or typed link (no marker).
 Route::get('/c/{code}', [CardController::class, 'show'])->name('card')->where('code', '[A-Za-z0-9]{1,12}');
 
-// Diner page placeholder; the real page arrives with WP3.
-Route::get('/{slug}', function (string $slug) {
-    return view('placeholder', ['restaurant' => Restaurant::where('slug', $slug)->where('active', true)->firstOrFail()]);
-})->where('slug', '[a-z0-9-]+');
+// Aviso de privacidad (ES/EN), linked from every tap page.
+Route::view('/privacidad', 'privacy')->name('privacy');
+
+// The restaurant's readable link, e.g. /tunaazul. Registered last so fixed paths win.
+Route::get('/{slug}', [TapController::class, 'show'])->name('restaurant')->where('slug', '[a-z0-9-]+');

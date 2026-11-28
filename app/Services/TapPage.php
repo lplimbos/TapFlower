@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Branch;
+use App\Models\Card;
+use App\Models\Restaurant;
+use App\Support\TapLocale;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/** Builds the diner tap page for a restaurant, optionally reached through a card. */
+class TapPage
+{
+    public const BLOCKS = ['menu', 'survey', 'reviews', 'branches', 'wifi'];
+
+    public function response(Request $request, Restaurant $restaurant, ?Card $card = null, ?string $source = null): Response
+    {
+        $locale = TapLocale::detect($request, $restaurant);
+        app()->setLocale($locale);
+
+        $branches = $restaurant->branches()->where('active', true)->get();
+        $branch = ($card?->branch_id ? $branches->firstWhere('id', $card->branch_id) : null)
+            ?? $branches->firstWhere('is_default', true)
+            ?? $branches->first();
+
+        $blocks = array_values(array_intersect($restaurant->enabled_blocks ?: self::BLOCKS, self::BLOCKS));
+        $branding = (array) $restaurant->branding;
+
+        $response = response()->view('tap.page', [
+            'restaurant' => $restaurant,
+            'branding' => $branding,
+            'locale' => $locale,
+            'locales' => array_values(array_intersect($restaurant->locales ?: ['es', 'en'], ['es', 'en'])),
+            'branch' => $branch,
+            'branches' => $branches,
+            'blocks' => $blocks,
+            'reviews' => $restaurant->reviewLinksFor($branch),
+            'social' => $this->social($restaurant),
+            'menuUrl' => $restaurant->links['menu'] ?? null,
+            'wifi' => $this->wifi($restaurant),
+            'cssVars' => $this->cssVars((array) ($branding['colors'] ?? [])),
+            'cssVarsDark' => $this->cssVars((array) ($branding['colors_dark'] ?? [])),
+            'fonts' => $this->fonts((array) ($branding['fonts'] ?? [])),
+            'card' => $card,
+            'source' => $source,
+        ]);
+
+        // Per-visit page (taps are recorded server-side in WP5): never serve it from a cache.
+        return $response
+            ->header('Cache-Control', 'no-cache, private')
+            ->header('Vary', 'Accept-Language, Cookie')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    /** @return list<array{id: string, url: string, handle: ?string}> */
+    private function social(Restaurant $restaurant): array
+    {
+        $out = [];
+        foreach ((array) ($restaurant->links['social'] ?? []) as $item) {
+            if (is_array($item) && ! empty($item['url']) && in_array($item['id'] ?? null, ['instagram', 'facebook', 'tiktok', 'youtube', 'x', 'whatsapp'], true)) {
+                $out[] = ['id' => $item['id'], 'url' => $item['url'], 'handle' => $item['handle'] ?? null];
+            }
+        }
+
+        return $out;
+    }
+
+    private function wifi(Restaurant $restaurant): ?array
+    {
+        $wifi = (array) ($restaurant->links['wifi'] ?? []);
+
+        return ! empty($wifi['enabled']) && ! empty($wifi['ssid'])
+            ? ['ssid' => (string) $wifi['ssid'], 'password' => (string) ($wifi['password'] ?? '')]
+            : null;
+    }
+
+    /** "--name:value;" for safe-looking colour values only (branding is data, keep CSS injection out). */
+    private function cssVars(array $colors): string
+    {
+        $css = '';
+        foreach ($colors as $name => $value) {
+            if (preg_match('/^[a-z][a-z0-9-]{0,30}$/', (string) $name) && preg_match('/^(#[0-9a-fA-F]{3,8}|(rgb|hsl)a?\([0-9.,% \/]+\))$/', (string) $value)) {
+                $css .= "--{$name}:{$value};";
+            }
+        }
+
+        return $css;
+    }
+
+    /** Font stacks: letters, digits, spaces, quotes, commas and hyphens only. */
+    private function fonts(array $fonts): array
+    {
+        $defaults = [
+            'display' => 'system-ui, -apple-system, "Segoe UI", sans-serif',
+            'body' => 'system-ui, -apple-system, "Segoe UI", sans-serif',
+            'script' => 'cursive',
+        ];
+        foreach ($defaults as $key => $fallback) {
+            $value = (string) ($fonts[$key] ?? '');
+            $defaults[$key] = preg_match('/^[A-Za-z0-9 ",\-]{1,200}$/', $value) ? $value : $fallback;
+        }
+
+        return $defaults;
+    }
+}

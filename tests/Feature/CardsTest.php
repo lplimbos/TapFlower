@@ -238,6 +238,7 @@ class CardsTest extends TestCase
 
     public function test_check_endpoints_need_the_key(): void
     {
+        app(CardBatches::class)->create($this->restaurant(), 1);
         $code = Card::first()->code;
         config(['tapflower.admin_key' => self::KEY]);
         $this->getJson("/admin/revisar/{$code}")->assertNotFound();

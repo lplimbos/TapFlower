@@ -15,6 +15,7 @@ class Restaurant extends Model
             'branding' => 'array',
             'enabled_blocks' => 'array',
             'links' => 'array',
+            'texts' => 'array',
             'locales' => 'array',
             'active' => 'boolean',
         ];
@@ -23,4 +24,41 @@ class Restaurant extends Model
     public function waiters(): HasMany { return $this->hasMany(Waiter::class); }
     public function cards(): HasMany { return $this->hasMany(Card::class); }
     public function questions(): HasMany { return $this->hasMany(SurveyQuestion::class); }
+    public function branches(): HasMany { return $this->hasMany(Branch::class)->orderBy('position')->orderBy('id'); }
+
+    /**
+     * Wording for $key as ['es' => .., 'en' => ..]: the restaurant's own text if set,
+     * otherwise the default wording from lang/{es,en}/tap.php.
+     */
+    public function text(string $key): array
+    {
+        $own = $this->texts[$key] ?? null;
+        if (is_array($own) && ($own['es'] ?? '') !== '') {
+            return ['es' => $own['es'], 'en' => ($own['en'] ?? '') !== '' ? $own['en'] : $own['es']];
+        }
+
+        return ['es' => __("tap.{$key}", [], 'es'), 'en' => __("tap.{$key}", [], 'en')];
+    }
+
+    /** The branch /{slug} opens, and the one cards without a branch belong to. */
+    public function defaultBranch(): ?Branch
+    {
+        return $this->branches()->where('active', true)->orderByDesc('is_default')->first();
+    }
+
+    /**
+     * Review links shown for $branch. A branch without its own links uses the default branch's,
+     * so a new branch works before its Google/TripAdvisor pages exist (data change only, no code).
+     *
+     * @return array<string, string>
+     */
+    public function reviewLinksFor(?Branch $branch): array
+    {
+        $links = $branch?->ownReviewLinks() ?? [];
+        if ($links === [] && ($default = $this->defaultBranch()) && $default->id !== $branch?->id) {
+            $links = $default->ownReviewLinks();
+        }
+
+        return $links;
+    }
 }

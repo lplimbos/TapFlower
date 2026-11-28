@@ -24,6 +24,7 @@ class Card extends Model
 
     public function restaurant(): BelongsTo { return $this->belongsTo(Restaurant::class); }
     public function waiter(): BelongsTo { return $this->belongsTo(Waiter::class); }
+    public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
     public function assignments(): HasMany { return $this->hasMany(CardAssignment::class); }
 
     /** The assignment that was open at $at (defaults to now): the holder a tap is credited to. */
@@ -38,15 +39,25 @@ class Card extends Model
             ->first();
     }
 
-    /** Assign to a restaurant/waiter, closing any open assignment. */
-    public function assignTo(Restaurant $restaurant, ?Waiter $waiter = null, ?Carbon $at = null): CardAssignment
+    /**
+     * Assign to a restaurant (and optionally a waiter and/or branch), closing any open assignment.
+     * The branch defaults to the waiter's branch; null means the restaurant's default branch.
+     */
+    public function assignTo(Restaurant $restaurant, ?Waiter $waiter = null, ?Carbon $at = null, ?Branch $branch = null): CardAssignment
     {
         $at ??= now();
+        $branchId = $branch?->id ?? $waiter?->branch_id;
         $this->assignments()->whereNull('ends_at')->update(['ends_at' => $at]);
-        $this->update(['restaurant_id' => $restaurant->id, 'waiter_id' => $waiter?->id, 'status' => 'active']);
+        $this->update([
+            'restaurant_id' => $restaurant->id,
+            'branch_id' => $branchId,
+            'waiter_id' => $waiter?->id,
+            'status' => 'active',
+        ]);
 
         return $this->assignments()->create([
             'restaurant_id' => $restaurant->id,
+            'branch_id' => $branchId,
             'waiter_id' => $waiter?->id,
             'starts_at' => $at,
         ]);

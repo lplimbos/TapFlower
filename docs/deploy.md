@@ -57,3 +57,11 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 - Chip URL: `<card domain>/c/<CODE>?n`; QR: `<card domain>/c/<CODE>?q`. Cards are created at the restaurant with no waiter (they open its default page).
 - `/admin/revisar`: card check before hand-over. Chrome on Android can scan the QR, read, write and lock the chip (Web NFC); other browsers can paste the URLs. A card is marked checked only when chip, QR and printed code all match.
 - Because cards point at the production domain, a chip tap or QR scan only opens the new app after go-live. The check page works on staging regardless (it reads the URLs, it doesn't follow them).
+
+## Tap page and branches (WP3)
+
+- `/{slug}` (e.g. `/tunaazul`) opens the restaurant's default branch; `/c/{code}` opens the card's branch (or the default). `/privacidad` is the aviso de privacidad (ES/EN).
+- Restaurant content (branding, links, wording, branches) lives in `database/seed-data/<slug>.php` until the Phase 2 admin. Edit it and rerun `php artisan db:seed --force`; the seeder updates in place.
+- A branch without its own review links shows the default branch's links, so adding a branch's Google/Tripadvisor links later is a data change only.
+- Brand images are self-hosted in `public/brand/<slug>/` (Tuna Azul: mural, colour logo and sea line-art from the new web menu, compressed). Fonts come from Google Fonts, loaded without blocking the first paint.
+- Staging was seeded in WP1 with three placeholder waiters and cards. The new seed has none (cards come from batches), so on staging run `php artisan migrate:fresh --seed --force` once when deploying WP3. **Never on production.**
