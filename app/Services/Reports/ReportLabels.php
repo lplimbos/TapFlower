@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Services\Reports;
+
+/** Spanish names for what diners click on the tap page (data-track targets). */
+class ReportLabels
+{
+    private const SITES = [
+        'google' => 'Google', 'tripadvisor' => 'TripAdvisor', 'facebook' => 'Facebook', 'instagram' => 'Instagram',
+        'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'whatsapp' => 'WhatsApp', 'x' => 'X', 'yelp' => 'Yelp',
+    ];
+
+    public static function target(string $target): string
+    {
+        [$kind, $detail] = array_pad(explode(':', $target, 2), 2, null);
+        $site = $detail === null ? null : (self::SITES[$detail] ?? ucfirst(str_replace(['-', '_'], ' ', $detail)));
+
+        return match ($kind) {
+            'review' => 'Reseña '.$site,
+            'social' => $site ?? 'Redes',
+            'menu' => 'Menú',
+            'directions' => 'Cómo llegar'.($site ? " ({$site})" : ''),
+            'call', 'phone' => 'Llamar'.($site ? " ({$site})" : ''),
+            'wifi' => 'Wi-Fi',
+            'manager' => 'Avisar al gerente',
+            default => ucfirst(str_replace(['_', ':'], [' ', ' · '], $target)),
+        };
+    }
+}

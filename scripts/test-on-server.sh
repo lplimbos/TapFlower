@@ -20,5 +20,5 @@ git archive --format=tar HEAD | ssh ${SSH_CONFIG:+-F "$SSH_CONFIG"} "$HOST" "
   tar -x -C \$CI && cd \$CI
   php /usr/local/bin/composer install --no-progress --prefer-dist --quiet
   [ -f .env ] || { cp .env.example .env; php artisan key:generate --force --quiet; }
-  php artisan test --compact ${FILTER:+--filter=$FILTER}
+  php -d display_errors=stderr artisan test --compact ${FILTER:+--filter=$FILTER}  # fatals would otherwise exit 255 silently
 "

@@ -1,0 +1,396 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Middleware\AdminKey;
+use App\Mail\WeeklyReportMail;
+use App\Models\Branch;
+use App\Models\Event;
+use App\Models\ManagerMessage;
+use App\Models\Report;
+use App\Models\Restaurant;
+use App\Models\SurveyAnswer;
+use App\Models\SurveyQuestion;
+use App\Models\Waiter;
+use App\Services\Reports\ReportSummarizer;
+use App\Services\Reports\WeeklyReport;
+use Carbon\CarbonImmutable;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Tests\TestCase;
+
+class ReportsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const KEY = 'test-admin-key-0123456789';
+    private const TZ = 'America/Mexico_City';
+    private const WEEK = '2026-11-16'; // a Monday
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        $this->restaurant()->update(['alert_email' => 'alertas@example.test', 'report_email' => null]);
+    }
+
+    private function restaurant(): Restaurant
+    {
+        return Restaurant::where('slug', 'tunaazul')->firstOrFail();
+    }
+
+    private function question(string $key): SurveyQuestion
+    {
+        return $this->restaurant()->questions()->where('key', $key)->firstOrFail();
+    }
+
+    private function admin(): static
+    {
+        config(['tapflower.admin_key' => self::KEY]);
+
+        return $this->withSession([AdminKey::SESSION => hash('sha256', self::KEY)]);
+    }
+
+    /** Local (restaurant) time → stored UTC timestamp. */
+    private static function at(string $local): CarbonImmutable
+    {
+        return CarbonImmutable::parse($local, self::TZ)->utc();
+    }
+
+    private function seen(string $local, string $type = 'tap', ?Waiter $waiter = null, ?string $visitor = null): Event
+    {
+        $r = $this->restaurant();
+
+        return Event::create([
+            'type' => $type, 'source' => ['tap' => 'nfc', 'scan' => 'qr'][$type] ?? null,
+            'restaurant_id' => $r->id, 'branch_id' => $waiter?->branch_id ?? $r->defaultBranch()->id,
+            'waiter_id' => $waiter?->id, 'locale' => 'es', 'session_token' => Str::random(20),
+            'visitor_hash' => $visitor ?? Str::random(64), 'occurred_at' => self::at($local),
+        ]);
+    }
+
+    private function click(string $local, string $target, ?Waiter $waiter = null): void
+    {
+        $r = $this->restaurant();
+        Event::create([
+            'type' => 'click', 'target' => $target, 'restaurant_id' => $r->id, 'waiter_id' => $waiter?->id,
+            'branch_id' => $waiter?->branch_id ?? $r->defaultBranch()->id,
+            'session_token' => Str::random(20), 'occurred_at' => self::at($local),
+        ]);
+    }
+
+    private function answer(string $local, string $key, int|string $value, ?Waiter $waiter = null, ?string $other = null): void
+    {
+        $q = $this->question($key);
+        $r = $this->restaurant();
+        SurveyAnswer::create([
+            'restaurant_id' => $r->id, 'branch_id' => $waiter?->branch_id, 'question_id' => $q->id,
+            'waiter_id' => $waiter?->id, 'session_token' => Str::random(20),
+            'value_int' => match ($q->type) { 'rating' => (int) $value, 'yesno' => $value === 'yes' ? 1 : 0, default => null },
+            'value_text' => in_array($q->type, ['yesno', 'choice'], true) ? (string) $value : null,
+            'value_other' => $other, 'locale' => 'es', 'answered_at' => self::at($local),
+        ]);
+    }
+
+    private function waiter(string $name, string $branch = 'versalles'): Waiter
+    {
+        $r = $this->restaurant();
+
+        return Waiter::create(['restaurant_id' => $r->id, 'name' => $name,
+            'branch_id' => Branch::where('restaurant_id', $r->id)->where('slug', $branch)->value('id')]);
+    }
+
+    private function build(string $week = self::WEEK): array
+    {
+        return app(WeeklyReport::class)->build($this->restaurant(), CarbonImmutable::parse($week, self::TZ));
+    }
+
+    private function fakeSummarizer(?string $text = 'Buena semana.', ?\Throwable $error = null): object
+    {
+        $fake = new class($text, $error) extends ReportSummarizer {
+            public array $seen = [];
+
+            public function __construct(private ?string $text, private ?\Throwable $error) {}
+
+            public function enabled(): bool { return true; }
+
+            public function model(): string { return 'test-model'; }
+
+            public function summarize(array $data): string
+            {
+                $this->seen[] = $this->input($data);
+                if ($this->error) {
+                    throw $this->error;
+                }
+
+                return $this->text;
+            }
+        };
+        $this->app->instance(ReportSummarizer::class, $fake);
+
+        return $fake;
+    }
+
+    // ---- Numbers -------------------------------------------------------------------
+
+    public function test_week_numbers_per_waiter_and_branch_in_the_restaurant_time_zone(): void
+    {
+        $ana = $this->waiter('Ana');
+        $luis = $this->waiter('Luis', 'olas-altas');
+
+        $this->seen('2026-11-16 00:05', 'tap', $ana, 'phone-1');   // Monday just after midnight: in
+        $this->seen('2026-11-18 14:00', 'scan', $ana, 'phone-1');  // same phone again
+        $this->seen('2026-11-22 23:30', 'tap', $luis);             // Sunday 23:30 local = Monday UTC: still in
+        $this->seen('2026-11-20 20:00', 'visit');                  // direct link, no waiter
+        $this->seen('2026-11-15 23:59', 'tap', $ana);              // Sunday before: previous week
+        $this->seen('2026-11-23 00:00', 'tap', $ana);              // next Monday: out
+
+        $this->click('2026-11-17 13:00', 'review:google', $ana);
+        $this->click('2026-11-17 13:01', 'review:tripadvisor', $ana);
+        $this->click('2026-11-19 13:00', 'menu');
+
+        $this->answer('2026-11-16 21:00', 'food_taste', 5, $ana);
+        $this->answer('2026-11-17 21:00', 'food_taste', 4, $ana);
+        $this->answer('2026-11-18 21:00', 'wait_time', 2, $luis);
+        $this->answer('2026-11-19 21:00', 'waiter_intro', 'yes', $ana);
+        $this->answer('2026-11-19 21:05', 'waiter_intro', 'no', $luis);
+        $this->answer('2026-11-19 21:06', 'how_found', 'other', $ana, 'Un blog');
+        $this->answer('2026-11-12 21:00', 'food_taste', 1, $ana); // previous week
+
+        ManagerMessage::create(['restaurant_id' => $this->restaurant()->id, 'waiter_id' => $luis->id, 'branch_id' => $luis->branch_id,
+            'message' => 'Tardaron mucho', 'contact_phone' => '3220000000', 'created_at' => self::at('2026-11-18 21:10')]);
+
+        $d = $this->build();
+
+        $this->assertSame('2026-11-16', $d['period']['start']);
+        $this->assertSame('2026-11-22', $d['period']['end']);
+        $this->assertSame('Semana del 16 al 22 de noviembre de 2026', $d['period']['label']);
+        $this->assertSame(['total' => 4, 'tap' => 2, 'scan' => 1, 'link' => 1], array_intersect_key($d['visits'], array_flip(['total', 'tap', 'scan', 'link'])));
+        $this->assertSame(3, $d['visits']['unique_phones']);
+        $this->assertSame(1, $d['visits']['by_day'][0]['visits']);
+        $this->assertSame(1, $d['visits']['by_day'][6]['visits']); // the Sunday-night tap
+
+        $this->assertSame(2, $d['clicks']['reviews']);
+        $this->assertSame(['google' => 1, 'tripadvisor' => 1], $d['clicks']['review_sites']);
+        $this->assertSame(1, $d['clicks']['menu']);
+
+        $this->assertSame(6, $d['survey']['responses']);
+        $this->assertEquals(3.67, $d['survey']['rating_avg']);
+        $this->assertSame(1, $d['survey']['low_ratings']);
+        $food = collect($d['survey']['questions'])->firstWhere('key', 'food_taste');
+        $this->assertEquals(4.5, $food['avg']);
+        $this->assertSame(2, $food['answers']);
+        $intro = collect($d['survey']['questions'])->firstWhere('key', 'waiter_intro');
+        $this->assertSame([1, 1], [$intro['yes'], $intro['no']]);
+        $found = collect($d['survey']['questions'])->firstWhere('key', 'how_found');
+        $this->assertSame(['Un blog'], $found['other_texts']);
+
+        $waiters = collect($d['waiters'])->keyBy('name');
+        $this->assertSame(['Ana', 'Luis', 'Sin mesero asignado'], array_column($d['waiters'], 'name'));
+        $this->assertSame(2, $waiters['Ana']['visits']);
+        $this->assertSame(2, $waiters['Ana']['review_clicks']);
+        $this->assertEquals(4.5, $waiters['Ana']['rating_avg']);
+        $this->assertEquals(1.0, $waiters['Ana']['intro_yes_share']);
+        $this->assertSame(1, $waiters['Luis']['low_ratings']);
+        $this->assertSame(1, $waiters['Luis']['messages']);
+        $this->assertSame(['Olas Altas', 'Versalles'], collect($d['branches'])->pluck('name')->sort()->values()->all());
+
+        $this->assertSame('Tardaron mucho', $d['messages'][0]['message']);
+        $this->assertTrue($d['messages'][0]['has_contact']);
+        $this->assertArrayNotHasKey('contact_phone', $d['messages'][0]);
+
+        $this->assertSame(1, $d['previous']['visits']);
+        $this->assertEquals(1.0, $d['previous']['rating_avg']);
+    }
+
+    public function test_pain_points_need_enough_answers(): void
+    {
+        $ana = $this->waiter('Ana');
+        $this->answer('2026-11-17 20:00', 'wait_time', 2, $ana);
+        $this->answer('2026-11-17 20:10', 'wait_time', 1, $ana);
+        $this->answer('2026-11-17 20:20', 'cleanliness', 1, $ana);
+
+        $this->assertSame([], $this->build()['pain_points'], 'two answers is too few to call it a pattern');
+
+        $this->answer('2026-11-18 20:00', 'wait_time', 3, $ana);
+        foreach (['yes', 'no', 'no'] as $v) {
+            $this->answer('2026-11-18 21:00', 'waiter_intro', $v, $ana);
+        }
+        $points = $this->build()['pain_points'];
+
+        $this->assertCount(2, $points);
+        $this->assertSame('yesno', $points[0]['kind']); // 33% "yes" ranks below an average of 2/5
+        $this->assertStringContainsString('33%', $points[0]['text']);
+        $this->assertSame('rating', $points[1]['kind']);
+        $this->assertStringContainsString('promedio 2/5 con 2 de 3', $points[1]['text']);
+    }
+
+    // ---- Summary -------------------------------------------------------------------
+
+    public function test_summary_input_has_no_contact_data_and_no_message_text_by_default(): void
+    {
+        $fake = $this->fakeSummarizer();
+        ManagerMessage::create(['restaurant_id' => $this->restaurant()->id, 'message' => 'Me llamo Pedro, 322 111 2222',
+            'contact_name' => 'Pedro', 'contact_email' => 'pedro@example.test', 'created_at' => self::at('2026-11-18 21:10')]);
+
+        $this->artisan('tapflower:weekly-report', ['slug' => 'tunaazul', '--week' => '2026-11-18'])->assertSuccessful();
+
+        $report = Report::sole();
+        $this->assertSame('Buena semana.', $report->summary);
+        $this->assertSame('test-model', $report->summary_model);
+        $sent = json_encode($fake->seen[0]);
+        $this->assertStringNotContainsString('Pedro', $sent);
+        $this->assertStringNotContainsString('example.test', $sent);
+        $this->assertSame(['count' => 1], $fake->seen[0]['messages']);
+
+        config(['tapflower.report.summary_includes_messages' => true]);
+        $this->artisan('tapflower:weekly-report', ['slug' => 'tunaazul', '--week' => '2026-11-18'])->assertSuccessful();
+        $this->assertSame('Me llamo Pedro, 322 111 2222', $fake->seen[1]['messages'][0]['message']);
+        $this->assertStringNotContainsString('pedro@example.test', json_encode($fake->seen[1]));
+        $this->assertSame(1, Report::count(), 'rebuilding replaces the stored report');
+    }
+
+    public function test_summary_failure_still_stores_the_report(): void
+    {
+        $this->fakeSummarizer(null, new RuntimeException('Error de la API de Claude: overloaded'));
+
+        $this->artisan('tapflower:weekly-report', ['slug' => 'tunaazul', '--week' => self::WEEK])->assertSuccessful();
+
+        $report = Report::sole();
+        $this->assertNull($report->summary);
+        $this->assertStringContainsString('overloaded', $report->summary_error);
+    }
+
+    public function test_without_an_api_key_there_is_no_summary(): void
+    {
+        config(['tapflower.report.anthropic_key' => null]);
+        $this->assertFalse(app(ReportSummarizer::class)->enabled());
+
+        $this->artisan('tapflower:weekly-report', ['slug' => 'tunaazul', '--week' => self::WEEK])->assertSuccessful();
+        $this->assertNull(Report::sole()->summary);
+        $this->assertNull(Report::sole()->summary_error);
+    }
+
+    // ---- Schedule and email --------------------------------------------------------
+
+    public function test_scheduled_run_emails_last_week_once_after_monday_send_time(): void
+    {
+        Mail::fake();
+        config(['tapflower.report.anthropic_key' => null]);
+        $this->restaurant()->update(['report_email' => 'dueno@example.test, gerente@example.test']);
+        $this->travelTo(self::at('2026-11-19 12:00'));
+        $this->seen('2026-11-19 11:00', 'tap', $this->waiter('Ana'));
+
+        $this->travelTo(self::at('2026-11-23 07:30')); // Monday, before 08:00
+        $this->artisan('tapflower:weekly-report', ['--scheduled' => true])->assertSuccessful();
+        Mail::assertNothingSent();
+        $this->assertSame(0, Report::count());
+
+        $this->travelTo(self::at('2026-11-23 08:05'));
+        $this->artisan('tapflower:weekly-report', ['--scheduled' => true])->assertSuccessful();
+        Mail::assertSent(WeeklyReportMail::class, fn ($m) => $m->hasTo('dueno@example.test') && $m->hasTo('gerente@example.test')
+            && str_contains($m->envelope()->subject, 'Semana del 16 al 22 de noviembre de 2026'));
+        $report = Report::sole();
+        $this->assertSame('2026-11-16', $report->period_start->toDateString());
+        $this->assertNotNull($report->emailed_at);
+        $this->assertSame('dueno@example.test, gerente@example.test', $report->recipients);
+
+        $this->travelTo(self::at('2026-11-23 09:05'));
+        $this->artisan('tapflower:weekly-report', ['--scheduled' => true])->assertSuccessful();
+        Mail::assertSentCount(1);
+    }
+
+    public function test_quiet_weeks_are_stored_but_not_emailed(): void
+    {
+        Mail::fake();
+        config(['tapflower.report.anthropic_key' => null]);
+        $this->travelTo(self::at('2026-11-23 08:05'));
+
+        $this->artisan('tapflower:weekly-report', ['--scheduled' => true])->assertSuccessful();
+        $this->artisan('tapflower:weekly-report', ['--scheduled' => true])->assertSuccessful();
+
+        Mail::assertNothingSent();
+        $this->assertNull(Report::sole()->emailed_at);
+    }
+
+    public function test_report_email_renders_numbers_summary_and_messages(): void
+    {
+        $this->fakeSummarizer("Semana tranquila.\n- Revisar tiempos de espera.");
+        $this->seen('2026-11-17 14:00', 'tap', $this->waiter('Ana'));
+        ManagerMessage::create(['restaurant_id' => $this->restaurant()->id, 'message' => 'La sopa llegó fría',
+            'created_at' => self::at('2026-11-18 21:10')]);
+        $this->artisan('tapflower:weekly-report', ['slug' => 'tunaazul', '--week' => self::WEEK])->assertSuccessful();
+
+        $mail = new WeeklyReportMail(Report::sole());
+        $mail->assertSeeInHtml('Semana tranquila.');
+        $mail->assertSeeInHtml('La sopa llegó fría');
+        $mail->assertSeeInHtml('Ana');
+        $mail->assertSeeInText('Visitas: 1 (chip 1');
+        $mail->assertSeeInText('La sopa llegó fría');
+        $mail->assertDontSeeInHtml('/admin');
+    }
+
+    // ---- Admin ---------------------------------------------------------------------
+
+    public function test_admin_report_pages_and_downloads(): void
+    {
+        config(['tapflower.report.anthropic_key' => null]);
+        $this->get('/admin/reportes')->assertNotFound();
+
+        $ana = $this->waiter('Ana');
+        $this->seen('2026-11-17 14:00', 'tap', $ana);
+        $this->answer('2026-11-17 21:00', 'food_taste', 5, $ana);
+        ManagerMessage::create(['restaurant_id' => $this->restaurant()->id, 'message' => '=HYPERLINK("http://x")',
+            'created_at' => self::at('2026-11-18 21:10')]);
+
+        $this->travelTo(self::at('2026-11-25 10:00'));
+        $this->admin()->get('/admin')->assertRedirect('/admin/reportes');
+        $this->admin()->get('/admin/reportes')->assertOk()
+            ->assertSee('Semana del 16 al 22 de noviembre de 2026')
+            ->assertSee('alertas@example.test');
+
+        // Any day redirects to its Monday; the page is a live preview until generated.
+        $this->admin()->get('/admin/reportes/tunaazul/2026-11-18')->assertRedirect('/admin/reportes/tunaazul/2026-11-16');
+        $this->admin()->get('/admin/reportes/tunaazul/'.self::WEEK)->assertOk()
+            ->assertSee('Vista previa')->assertSee('Ana')->assertSee('Puntos a atender');
+        $this->assertSame(0, Report::count());
+
+        $this->admin()->post('/admin/reportes/tunaazul/'.self::WEEK.'/generar', ['summary' => 0])
+            ->assertRedirect('/admin/reportes/tunaazul/'.self::WEEK);
+        $this->assertSame(1, Report::count());
+
+        Mail::fake();
+        $this->admin()->post('/admin/reportes/tunaazul/'.self::WEEK.'/enviar')->assertRedirect();
+        Mail::assertSent(WeeklyReportMail::class, fn ($m) => $m->hasTo('alertas@example.test'));
+
+        $json = $this->admin()->get('/admin/reportes/tunaazul/'.self::WEEK.'/json')->assertOk();
+        $this->assertSame(1, $json->json('visits.total'));
+
+        $csv = $this->admin()->get('/admin/reportes/tunaazul/'.self::WEEK.'/csv?tabla=meseros')->assertOk()->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBFMesero,Visitas", $csv);
+        $this->assertStringContainsString('Ana,1,1,0,1,1,5', $csv);
+
+        $messages = $this->admin()->get('/admin/reportes/tunaazul/'.self::WEEK.'/csv?tabla=mensajes')->streamedContent();
+        $this->assertStringContainsString("'=HYPERLINK", $messages, 'formulas from diners are neutralised');
+
+        $this->admin()->get('/admin/reportes/tunaazul/'.self::WEEK.'/csv?tabla=nope')->assertNotFound();
+    }
+
+    public function test_admin_sets_report_recipients(): void
+    {
+        $this->admin()->post('/admin/reportes/tunaazul/destinatarios', ['report_email' => 'a@example.test, no-es-correo'])
+            ->assertSessionHasErrors('report_email');
+        $this->assertNull($this->restaurant()->report_email);
+
+        $this->admin()->post('/admin/reportes/tunaazul/destinatarios', ['report_email' => ' a@example.test ,b@example.test '])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('a@example.test, b@example.test', $this->restaurant()->report_email);
+        $this->assertSame(['a@example.test', 'b@example.test'], Report::recipientsFor($this->restaurant()));
+
+        $this->admin()->post('/admin/reportes/tunaazul/destinatarios', ['report_email' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(['alertas@example.test'], Report::recipientsFor($this->restaurant()));
+    }
+}

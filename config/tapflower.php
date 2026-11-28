@@ -25,4 +25,16 @@ return [
 
     // Most cards one batch may create (print-shop runs are 100–200 cards).
     'max_batch' => 500,
+
+    // Weekly report: built for the week that just ended (Monday–Sunday, restaurant time zone)
+    // and emailed on Monday at send_time. The summary is written by Claude when an API key is
+    // set (ANTHROPIC_API_KEY); without one the report goes out with the numbers only.
+    'report' => [
+        'send_time' => '08:00',
+        'anthropic_key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('TAPFLOWER_REPORT_MODEL') ?: 'claude-opus-5-5',
+        // Manager messages can contain names and phone numbers. Off: Claude sees only how many
+        // there were. On: the message texts (never the contact fields) are included.
+        'summary_includes_messages' => (bool) env('TAPFLOWER_REPORT_SUMMARY_MESSAGES', false),
+    ],
 ];

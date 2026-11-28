@@ -38,6 +38,7 @@
 <body>
 <nav>
     <strong>TapFlower admin</strong>
+    <a href="{{ route('admin.reports') }}" @class(['on' => request()->routeIs('admin.reports*')])>Reportes</a>
     <a href="{{ route('admin.cards') }}" @class(['on' => request()->routeIs('admin.cards*')])>Tarjetas</a>
     <a href="{{ route('admin.check') }}" @class(['on' => request()->routeIs('admin.check*')])>Revisar tarjeta</a>
 </nav>

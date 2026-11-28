@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\TapController;
@@ -15,7 +16,7 @@ Route::get('/', fn () => view('placeholder', ['restaurant' => null]));
 
 // Admin (shared key until Phase 2 logins). Registered before /{slug} so "admin" never resolves as a slug.
 Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
-    Route::get('/', fn () => redirect()->route('admin.cards'));
+    Route::get('/', fn () => redirect()->route('admin.reports'));
     Route::get('tarjetas', [CardBatchController::class, 'index'])->name('admin.cards');
     Route::post('tarjetas', [CardBatchController::class, 'store'])->name('admin.cards.store');
     Route::get('tarjetas/{batch}/zip', [CardBatchController::class, 'download'])->name('admin.cards.zip')->where('batch', '[a-z0-9-]+');
@@ -23,6 +24,16 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
     Route::get('revisar', [CardCheckController::class, 'show'])->name('admin.check');
     Route::get('revisar/{code}', [CardCheckController::class, 'lookup'])->name('admin.check.lookup');
     Route::post('revisar/{code}', [CardCheckController::class, 'confirm'])->name('admin.check.confirm');
+
+    Route::get('reportes', [ReportController::class, 'index'])->name('admin.reports');
+    Route::post('reportes/{restaurant:slug}/destinatarios', [ReportController::class, 'recipients'])->name('admin.reports.recipients');
+    Route::prefix('reportes/{restaurant:slug}/{week}')->where(['week' => '\d{4}-\d{2}-\d{2}'])->group(function () {
+        Route::get('/', [ReportController::class, 'show'])->name('admin.reports.show');
+        Route::post('generar', [ReportController::class, 'generate'])->name('admin.reports.generate');
+        Route::post('enviar', [ReportController::class, 'send'])->name('admin.reports.send');
+        Route::get('json', [ReportController::class, 'json'])->name('admin.reports.json');
+        Route::get('csv', [ReportController::class, 'csv'])->name('admin.reports.csv');
+    });
 });
 
 // Diner-facing routes: no session, no CSRF cookie. Diners only get the tf_lang cookie if they
