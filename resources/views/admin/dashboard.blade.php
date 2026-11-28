@@ -85,7 +85,7 @@
     <section class="kpi">
         <div class="k">Calificación</div>
         <div class="v">{{ $d['survey']['rating_avg'] !== null ? WR::num($d['survey']['rating_avg']) : '—' }}<small> / 5</small></div>
-        <div class="d">{!! $delta($d['survey']['rating_avg'], $prev['rating_avg'], true, 2) ?: 'sin calificaciones aún' !!}</div>
+        <div class="d">{!! $delta($d['survey']['rating_avg'], $prev['rating_avg'], true, 2) ?: ($d['survey']['rating_avg'] === null ? 'sin calificaciones aún' : 'sin datos de la semana pasada') !!}</div>
     </section>
     <section class="kpi">
         <div class="k">Clics a reseñas</div>
