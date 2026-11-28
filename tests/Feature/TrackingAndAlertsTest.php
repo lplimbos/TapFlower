@@ -213,6 +213,30 @@ class TrackingAndAlertsTest extends TestCase
         Mail::assertSent(VisitAlert::class, 1);
     }
 
+    public function test_rating_and_message_seconds_apart_still_send_one_email(): void
+    {
+        // Found on staging: the rating's grace period ended before the message's, so the visit got
+        // two emails (the second repeating the rating).
+        Mail::fake();
+        $token = $this->token($this->phone()->get('/tunaazul'));
+        $this->answer($token, 'food_taste', 1);
+        $this->travel(20)->seconds();
+        $this->phone()->postJson('/s/manager', ['token' => $token, 'message' => 'Tardaron mucho'])->assertOk();
+
+        $this->travel(170)->seconds(); // rating ready, message not yet
+        $this->artisan('tapflower:send-alerts');
+        Mail::assertNothingSent();
+
+        $this->travel(30)->seconds();  // both ready
+        $this->artisan('tapflower:send-alerts');
+        $this->travel(5)->minutes();
+        $this->artisan('tapflower:send-alerts');
+
+        Mail::assertSent(VisitAlert::class, 1);
+        Mail::assertSent(VisitAlert::class, fn (VisitAlert $m) => $m->alert['low'] && $m->alert['messages']);
+        $this->assertSame(['sent', 'sent'], Alert::orderBy('id')->pluck('status')->all());
+    }
+
     public function test_no_alert_for_good_ratings_or_a_no_on_the_waiter_introduction(): void
     {
         Mail::fake();

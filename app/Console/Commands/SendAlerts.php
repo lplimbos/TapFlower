@@ -31,13 +31,16 @@ class SendAlerts extends Command
 
     public function handle(): int
     {
+        // One email per visit, sent once the visit's NEWEST open alert has waited the grace period,
+        // so a rating and a message sent seconds apart go out together (and only once).
+        $cutoff = now()->subSeconds((int) config('tapflower.alert_grace_seconds'));
         $ready = Alert::query()
             ->where(fn ($q) => $q->where('status', 'pending')
                 ->orWhere(fn ($q) => $q->where('status', 'failed')->where('attempts', '<', self::MAX_ATTEMPTS)))
-            ->where('updated_at', '<=', now()->subSeconds((int) config('tapflower.alert_grace_seconds')))
             ->orderBy('id')
             ->get()
-            ->groupBy(fn (Alert $a) => $a->restaurant_id.'|'.$a->session_token);
+            ->groupBy(fn (Alert $a) => $a->restaurant_id.'|'.$a->session_token)
+            ->filter(fn (Collection $alerts) => $alerts->max('updated_at') <= $cutoff);
 
         $sent = 0;
         foreach ($ready as $alerts) {
