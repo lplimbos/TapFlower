@@ -63,9 +63,10 @@ class TapPageTest extends TestCase
     {
         $this->get('/tunaazul', ['Accept-Language' => 'en-US,en;q=0.9'])->assertSee('<html lang="en"', false)->assertSee('See the menu');
         $this->get('/tunaazul', ['Accept-Language' => 'fr-FR'])->assertSee('<html lang="es"', false);
-        $this->get('/tunaazul')->assertSee('<html lang="es"', false);
+        // (Laravel test requests send "Accept-Language: en-us" unless told otherwise.)
+        $this->get('/tunaazul', ['Accept-Language' => ''])->assertSee('<html lang="es"', false); // no header: restaurant default
         $this->get('/tunaazul?lang=en', ['Accept-Language' => 'es-MX'])->assertSee('See the menu');
-        $this->get('/tunaazul?lang=de')->assertSee('<html lang="es"', false);
+        $this->get('/tunaazul?lang=de', ['Accept-Language' => 'es-MX'])->assertSee('<html lang="es"', false); // unsupported ?lang ignored
 
         // Both languages are in the page for the toggle.
         $this->get('/tunaazul')->assertSee('data-es="Ver menú" data-en="See the menu"', false);
