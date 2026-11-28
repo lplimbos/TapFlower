@@ -23,6 +23,10 @@ return [
     // (and a rating changed right away isn't reported).
     'alert_grace_seconds' => 180,
 
+    // db:seed creates missing restaurants from database/seed-data/ but leaves existing ones alone
+    // (the admin pages own their content). true: re-apply the seed files over the database.
+    'seed_overwrite' => (bool) env('TAPFLOWER_SEED_OVERWRITE', false),
+
     // Most cards one batch may create (print-shop runs are 100–200 cards).
     'max_batch' => 500,
 

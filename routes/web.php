@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
+use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\TapController;
@@ -24,6 +26,21 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
     Route::get('revisar', [CardCheckController::class, 'show'])->name('admin.check');
     Route::get('revisar/{code}', [CardCheckController::class, 'lookup'])->name('admin.check.lookup');
     Route::post('revisar/{code}', [CardCheckController::class, 'confirm'])->name('admin.check.confirm');
+
+    // Per restaurant: team, cards, messages. /admin/equipo etc. open the first restaurant.
+    Route::prefix('r/{restaurant:slug}')->group(function () {
+        Route::get('equipo', [TeamController::class, 'waiters'])->name('admin.team');
+        Route::post('equipo', [TeamController::class, 'storeWaiter'])->name('admin.team.store');
+        Route::post('equipo/{waiter}', [TeamController::class, 'updateWaiter'])->name('admin.team.update')->whereNumber('waiter');
+        Route::get('tarjetas', [TeamController::class, 'cards'])->name('admin.rcards');
+        Route::post('tarjetas/asignar', [TeamController::class, 'assign'])->name('admin.rcards.assign');
+        Route::post('tarjetas/{code}/estado', [TeamController::class, 'status'])->name('admin.rcards.status')->where('code', '[A-Za-z0-9]{1,12}');
+        Route::get('mensajes', [MessageController::class, 'index'])->name('admin.messages');
+        Route::post('mensajes/{message}', [MessageController::class, 'update'])->name('admin.messages.update')->whereNumber('message');
+    });
+    foreach (['equipo' => 'admin.team', 'mensajes' => 'admin.messages'] as $path => $name) {
+        Route::get($path, fn () => redirect()->route($name, \App\Models\Restaurant::orderBy('name')->firstOrFail()));
+    }
 
     Route::get('reportes', [ReportController::class, 'index'])->name('admin.reports');
     Route::post('reportes/{restaurant:slug}/destinatarios', [ReportController::class, 'recipients'])->name('admin.reports.recipients');

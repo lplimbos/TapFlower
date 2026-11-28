@@ -32,14 +32,36 @@
         .flash{background:#e6f4ea;color:var(--ok);border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem}
         .error{background:#fce8e6;color:var(--bad);border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem}
         .muted{color:var(--muted);font-size:.9rem}
+        .badge{display:inline-block;min-width:1.4em;padding:0 .4em;border-radius:1em;background:var(--bad);color:#fff;font-size:.75rem;font-weight:700;text-align:center}
+        .pill{display:inline-block;padding:.1rem .5rem;border-radius:1em;font-size:.8rem;background:#e8f0fe;color:var(--brand)}
+        .pill.off{background:#f1f3f4;color:var(--muted)}
+        .pill.bad{background:#fce8e6;color:var(--bad)}
+        .pill.ok{background:#e6f4ea;color:var(--ok)}
+        .tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem}
+        .tabs a{padding:.35rem .75rem;border-radius:1em;text-decoration:none;color:var(--brand);background:#fff;border:1px solid var(--line)}
+        .tabs a.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+        td form{margin:0}
+        .inline{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}
+        .inline>*{flex:0 1 auto;width:auto}
+        button.small,.btn.small{padding:.4rem .7rem;font-size:.9rem}
         code,.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace}
     </style>
 </head>
 <body>
 <nav>
     <strong>TapFlower admin</strong>
-    <a href="{{ route('admin.reports') }}" @class(['on' => request()->routeIs('admin.reports*')])>Reportes</a>
-    <a href="{{ route('admin.cards') }}" @class(['on' => request()->routeIs('admin.cards*')])>Tarjetas</a>
+    @php
+        $navR = request()->route('restaurant');
+        $navR = $navR instanceof \App\Models\Restaurant ? $navR : \App\Models\Restaurant::orderBy('name')->first();
+        $navPending = $navR ? \App\Models\ManagerMessage::where('restaurant_id', $navR->id)->whereNull('handled_at')->count() : 0;
+    @endphp
+    <a href="{{ route('admin.reports', $navR ? ['r' => $navR->slug] : []) }}" @class(['on' => request()->routeIs('admin.reports*')])>Reportes</a>
+    @if ($navR)
+    <a href="{{ route('admin.team', $navR) }}" @class(['on' => request()->routeIs('admin.team*')])>Equipo</a>
+    <a href="{{ route('admin.rcards', $navR) }}" @class(['on' => request()->routeIs('admin.rcards*')])>Tarjetas</a>
+    <a href="{{ route('admin.messages', $navR) }}" @class(['on' => request()->routeIs('admin.messages*')])>Mensajes @if ($navPending)<span class="badge">{{ $navPending }}</span>@endif</a>
+    @endif
+    <a href="{{ route('admin.cards') }}" @class(['on' => request()->routeIs('admin.cards*')])>Lotes</a>
     <a href="{{ route('admin.check') }}" @class(['on' => request()->routeIs('admin.check*')])>Revisar tarjeta</a>
 </nav>
 <main>

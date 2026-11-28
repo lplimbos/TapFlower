@@ -61,7 +61,7 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 ## Tap page and branches (WP3)
 
 - `/{slug}` (e.g. `/tunaazul`) opens the restaurant's default branch; `/c/{code}` opens the card's branch (or the default). `/privacidad` is the aviso de privacidad (ES/EN).
-- Restaurant content (branding, links, wording, branches) lives in `database/seed-data/<slug>.php` until the Phase 2 admin. Edit it and rerun `php artisan db:seed --force`; the seeder updates in place.
+- Restaurant content starts from `database/seed-data/<slug>.php`. `php artisan db:seed --force` only creates restaurants that don't exist yet; existing ones belong to the admin pages and are left alone. To re-apply a seed file on purpose: `TAPFLOWER_SEED_OVERWRITE=true php artisan db:seed --force` (overwrites admin edits to that restaurant's content).
 - A branch without its own review links shows the default branch's links, so adding a branch's Google/Tripadvisor links later is a data change only.
 - Brand images are self-hosted in `public/brand/<slug>/` (Tuna Azul: mural, colour logo and sea line-art from the new web menu, compressed). Fonts come from Google Fonts, loaded without blocking the first paint.
 - Staging was seeded in WP1 with three placeholder waiters and cards. They were deactivated (waiters `active=0`, cards `disabled`), not deleted, when WP3 was released. Production starts clean.

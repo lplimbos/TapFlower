@@ -10,7 +10,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 
 ## Where things stand
 
-Phase 1 is built, tested (PHP 8.4, on the server; 61 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
+Phase 1 is built, tested (PHP 8.4, on the server; 70 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
 
 **Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
 
@@ -22,7 +22,8 @@ Phase 1 is built, tested (PHP 8.4, on the server; 61 tests incl. Phase 2) and ru
 | WP4 | Survey modes, "Avisar al gerente", no-gating tests | Done, on staging |
 | WP5 | Tracking, bot filter, duplicate collapse, alert emails | Done, on staging. Real email (SMTP) working on staging and production |
 | P2-A | Weekly report: numbers, Claude-written summary, admin page, CSV/JSON, email, weekly schedule | Done, on staging (test email sent 2026-11-28). Claude summary waits for an Anthropic API key |
-| P2-B | Admin screens: waiters + card assignment, branches, restaurant links/blocks, survey editor, manager-message inbox | **Next** |
+| P2-B | Admin screens: waiters + card assignment, card disable/enable, manager-message inbox | Done, on staging |
+| P2-B2 | Admin screens: branches, restaurant links/blocks/texts, survey editor | **Next** |
 | P2-C | Real admin logins (replace the shared key; restaurant-owner access to their own reports) | After P2-B; needs owner decisions |
 | P2-D | Google Business Profile reviews | Blocked on API access |
 | WP6 | QA on real phones + owner sign-off | After printing (end) |
@@ -48,7 +49,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 61 tests incl. Phase 2) and ru
 - [ ] Review the aviso de privacidad (`/privacidad`), incl. retention: 12 months for manager messages/contacts, 24 for visit records.
 - [ ] Which social accounts and Tripadvisor page are right. The tap page uses the old tap site's links (instagram.com/tunaazul, a facebook.com/share link, TikTok @tuna.azul.oficial, Tripadvisor d26724927 = Versalles). The web menu uses instagram.com/tunaazulpv, facebook.com/tunaazulpv and Tripadvisor d10132485 (maybe the Olas Altas listing).
 - [ ] Olas Altas Google + Tripadvisor review links (until then Versalles' links show; adding them is a data change).
-- [ ] Waiter names and branches (cards start unassigned; assigning is a data change).
+- [ ] Waiter names and branches (cards start unassigned; add them in `/admin/r/tunaazul/equipo`, assign cards in `/admin/r/tunaazul/tarjetas` by printed code).
 - [ ] Google Business Profile API access request (Phase 2; approval takes weeks).
 - [ ] Setup fee and monthly price amounts.
 - [ ] Anthropic API key for the weekly-report summary (`ANTHROPIC_API_KEY` in staging's and production's `.env`, passed on stdin, then `config:cache`). Until then reports are numbers only.
@@ -123,14 +124,14 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 ## Code map
 
 - `app/Support/CardCode.php` (codes + chip/QR URLs), `app/Support/QrCode.php` (dependency-free QR encoder, SVG, verified by decoding), `app/Support/VisitToken.php` (encrypted per-visit token), `app/Support/TapLocale.php`, `app/Support/BotDetector.php`.
-- `app/Services/`: `CardBatches` (batches + print files), `TapPage` (builds the diner page), `SurveyPlanner` (off/percent/rotate/full), `EventRecorder`, `Alerts`.
+- `app/Services/`: `Team` (waiters + card holders, history-safe), `CardBatches` (batches + print files), `TapPage` (builds the diner page), `SurveyPlanner` (off/percent/rotate/full), `EventRecorder`, `Alerts`.
 - `app/Services/Reports/`: `WeeklyReport` (the numbers + rule-based pain points), `ReportSummarizer` (Claude summary, anthropic-ai/sdk), `WeeklyReports` (store + email), `ReportLabels`. Model `Report` (`reports` table). Mail `WeeklyReportMail`; views `reports/body.blade.php` (shared by email and admin), `mail/weekly-report*.blade.php`, `admin/reports/`.
 - Commands: `tapflower:cards {slug} {count}`, `tapflower:cards:export {batch}`, `tapflower:send-alerts`, `tapflower:heartbeat`, `tapflower:weekly-report [slug] [--week] [--send] [--no-summary] [--scheduled]`.
-- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (shared key until Phase 2): `/admin/reportes` (weekly reports; `/admin` opens it), `/admin/tarjetas` (batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
+- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (shared key until Phase 2): `/admin/reportes` (weekly reports; `/admin` opens it), `/admin/r/{slug}/equipo` (waiters), `/admin/r/{slug}/tarjetas` (who holds which card, disable/enable), `/admin/r/{slug}/mensajes` (manager-message inbox, mark handled), `/admin/tarjetas` ("Lotes": batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
 - Views: `resources/views/tap/` (page, survey, manager form, icons), `privacy.blade.php`, `mail/visit-alert*.blade.php`, `admin/`. Wording in `lang/{es,en}/tap.php`.
-- Restaurant content is **data**: `database/seed-data/tunaazul.php` (branding, links, wording, branches, survey questions and mode), applied with `php artisan db:seed --force` (updates in place; removed questions are deactivated). Brand images in `public/brand/tunaazul/`.
+- Restaurant content is **data**: `database/seed-data/tunaazul.php` (branding, links, wording, branches, survey questions and mode) is the starting point. `php artisan db:seed --force` creates a missing restaurant but **leaves an existing one alone** (the admin pages own it); `TAPFLOWER_SEED_OVERWRITE=true` re-applies the file (updates in place; removed questions are deactivated). Brand images in `public/brand/tunaazul/`.
 - Design follows the Tuna Azul web menu (Claude artifact "Tuna Azul Menú"): mural hero, wave edges, Bricolage Grotesque / Figtree / Yellowtail, same palette incl. dark mode.
-- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts,Reports}Test.php`.
+- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts,Reports,AdminTeam}Test.php`.
 - `legacy/tap-site/`: snapshot of the old static tap pages (styling reference; foodpark/tuktuk still live there).
 
 ### Tuna Azul setup

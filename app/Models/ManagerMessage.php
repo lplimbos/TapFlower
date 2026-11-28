@@ -11,7 +11,7 @@ class ManagerMessage extends Model
 
     protected function casts(): array
     {
-        return ['alerted_at' => 'datetime'];
+        return ['alerted_at' => 'datetime', 'handled_at' => 'datetime'];
     }
 
     public function restaurant(): BelongsTo { return $this->belongsTo(Restaurant::class); }
