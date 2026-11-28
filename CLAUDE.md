@@ -10,7 +10,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 
 ## Where things stand
 
-Phase 1 is built, tested (50 tests, PHP 8.4, on the server) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
+Phase 1 is built, tested (PHP 8.4, on the server; 61 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
 
 **Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
 
@@ -21,8 +21,8 @@ Phase 1 is built, tested (50 tests, PHP 8.4, on the server) and running on stagi
 | WP3 | Tap page (web-menu design, branches, ES/EN, aviso de privacidad) | Done, on staging. Aviso awaits owner/lawyer review |
 | WP4 | Survey modes, "Avisar al gerente", no-gating tests | Done, on staging |
 | WP5 | Tracking, bot filter, duplicate collapse, alert emails | Done, on staging. Real email (SMTP) working on staging and production |
-| P2-A | Weekly report: numbers, Claude-written summary, admin page, CSV/JSON, email, weekly schedule | **Next** |
-| P2-B | Admin screens: waiters + card assignment, branches, restaurant links/blocks, survey editor, manager-message inbox | After P2-A |
+| P2-A | Weekly report: numbers, Claude-written summary, admin page, CSV/JSON, email, weekly schedule | Done, on staging (test email sent 2026-11-28). Claude summary waits for an Anthropic API key |
+| P2-B | Admin screens: waiters + card assignment, branches, restaurant links/blocks, survey editor, manager-message inbox | **Next** |
 | P2-C | Real admin logins (replace the shared key; restaurant-owner access to their own reports) | After P2-B; needs owner decisions |
 | P2-D | Google Business Profile reviews | Blocked on API access |
 | WP6 | QA on real phones + owner sign-off | After printing (end) |
@@ -31,7 +31,7 @@ Phase 1 is built, tested (50 tests, PHP 8.4, on the server) and running on stagi
 ## Next steps (in order)
 
 1. **Print the cards (owner, week of 2026-11-30).** Zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
-2. **Phase 2 dev while printing (P2-A, then P2-B, then P2-C).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK. The weekly report runs from the same per-minute cron via Laravel's scheduler (no new cron entry). The Claude summary needs an Anthropic API key in each `.env`; without it the report goes out with numbers only.
+2. **Phase 2 dev while printing (P2-B, then P2-C).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production gets P2-A and later at go-live, or earlier with the owner's OK). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
 3. **WP6, QA on real phones on staging (once cards are printed).** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit, plus the new Phase 2 screens. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
 4. **WP7, go-live.** Plan it first and confirm with the owner (production change):
    - Back up `public_html/tap/` (e.g. `tar` into `~/backups/`). Never touch the `public_html` git repo itself.
@@ -51,6 +51,8 @@ Phase 1 is built, tested (50 tests, PHP 8.4, on the server) and running on stagi
 - [ ] Waiter names and branches (cards start unassigned; assigning is a data change).
 - [ ] Google Business Profile API access request (Phase 2; approval takes weeks).
 - [ ] Setup fee and monthly price amounts.
+- [ ] Anthropic API key for the weekly-report summary (`ANTHROPIC_API_KEY` in staging's and production's `.env`, passed on stdin, then `config:cache`). Until then reports are numbers only.
+- [ ] Aviso de privacidad: the weekly summary sends aggregated, anonymous report numbers to Anthropic (Claude). Manager-message texts are not sent unless `TAPFLOWER_REPORT_SUMMARY_MESSAGES=true`; turning that on means the aviso must name Anthropic as a processor.
 - [ ] Optional: remove the old Paperclip SSH key (`tapflower-deploy@limbosoft`) in hPanel.
 
 ## Product rules (don't break these)
@@ -114,18 +116,21 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - CSS: an element's own `display` overrides the `hidden` attribute; the page has `[hidden]{display:none!important}`. The `x-tr` component wraps text in its own `<span>`: style chips with `> span`.
 - Alerts: a visit is emailed only once its newest open alert is past the 3-minute grace period (rating + message seconds apart = one email).
 - Auto-mode blocks destructive database commands (e.g. `migrate:fresh`) and searching other domains; prefer non-destructive alternatives.
+- Laravel's base `TestCase` has a public `view()` method: a private test helper named `view()` is a fatal error (the suite exits 255).
+- Git Bash rewrites arguments that start with `/` (e.g. `/admin/...` in curl `-w`) into Windows paths: set `MSYS_NO_PATHCONV=1`. `.deploy/staging-admin.txt` holds a label line plus the full admin URL; extract the URL, never print it.
 - Don't put the owner's real email next to client names in test files (a privacy plugin blocks the write); tests use `example.test` addresses.
 
 ## Code map
 
 - `app/Support/CardCode.php` (codes + chip/QR URLs), `app/Support/QrCode.php` (dependency-free QR encoder, SVG, verified by decoding), `app/Support/VisitToken.php` (encrypted per-visit token), `app/Support/TapLocale.php`, `app/Support/BotDetector.php`.
 - `app/Services/`: `CardBatches` (batches + print files), `TapPage` (builds the diner page), `SurveyPlanner` (off/percent/rotate/full), `EventRecorder`, `Alerts`.
-- Commands: `tapflower:cards {slug} {count}`, `tapflower:cards:export {batch}`, `tapflower:send-alerts`, `tapflower:heartbeat`.
-- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (shared key until Phase 2): `/admin/tarjetas` (batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
+- `app/Services/Reports/`: `WeeklyReport` (the numbers + rule-based pain points), `ReportSummarizer` (Claude summary, anthropic-ai/sdk), `WeeklyReports` (store + email), `ReportLabels`. Model `Report` (`reports` table). Mail `WeeklyReportMail`; views `reports/body.blade.php` (shared by email and admin), `mail/weekly-report*.blade.php`, `admin/reports/`.
+- Commands: `tapflower:cards {slug} {count}`, `tapflower:cards:export {batch}`, `tapflower:send-alerts`, `tapflower:heartbeat`, `tapflower:weekly-report [slug] [--week] [--send] [--no-summary] [--scheduled]`.
+- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (shared key until Phase 2): `/admin/reportes` (weekly reports; `/admin` opens it), `/admin/tarjetas` (batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
 - Views: `resources/views/tap/` (page, survey, manager form, icons), `privacy.blade.php`, `mail/visit-alert*.blade.php`, `admin/`. Wording in `lang/{es,en}/tap.php`.
 - Restaurant content is **data**: `database/seed-data/tunaazul.php` (branding, links, wording, branches, survey questions and mode), applied with `php artisan db:seed --force` (updates in place; removed questions are deactivated). Brand images in `public/brand/tunaazul/`.
 - Design follows the Tuna Azul web menu (Claude artifact "Tuna Azul Menú"): mural hero, wave edges, Bricolage Grotesque / Figtree / Yellowtail, same palette incl. dark mode.
-- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts}Test.php`.
+- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts,Reports}Test.php`.
 - `legacy/tap-site/`: snapshot of the old static tap pages (styling reference; foodpark/tuktuk still live there).
 
 ### Tuna Azul setup
