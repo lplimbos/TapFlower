@@ -14,7 +14,7 @@ Never commit credentials; SSH/DB secrets live outside the repo.
    composer install --no-dev --optimize-autoloader
    cp .env.example .env && php artisan key:generate   # use the PHP 8.4 binary on the host
    ```
-4. Edit `.env` on the server: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, `DB_CONNECTION=mysql` with `DB_HOST/DB_DATABASE/DB_USERNAME/DB_PASSWORD`, `TAPFLOWER_IP_SALT` (random string; if left empty it falls back to `APP_KEY`, and hashing refuses to run with no salt at all), `QUEUE_CONNECTION=database`.
+4. Edit `.env` on the server: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, `DB_CONNECTION=mysql` with `DB_HOST/DB_DATABASE/DB_USERNAME/DB_PASSWORD`, `TAPFLOWER_IP_SALT` (random string; if left empty it falls back to `APP_KEY`, and hashing refuses to run with no salt at all), `QUEUE_CONNECTION=database`, `TAPFLOWER_ADMIN_KEY` (random, 16+ characters; enables `/admin`). Leave `TAPFLOWER_CARD_URL` empty: cards always point at the production domain, even when created on staging.
 5. `php artisan migrate --force && php artisan db:seed --force && php artisan storage:link`
 6. Cron (hPanel → Advanced → Cron Jobs, every minute):
    ```
@@ -48,3 +48,12 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
   `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-staging/scripts/cron.sh` (hPanel rejects `>` and `&`, so use the script, not an inline redirect)
 - `public_html` is a git checkout of the marketing site with `tap/` untracked: `git clean -fd` there would delete `tap/staging`.
 - Non-production environments emit `noindex,nofollow`.
+
+## Cards (print runs and check)
+
+- Admin pages: open `https://<host>/admin?key=<TAPFLOWER_ADMIN_KEY>` once per browser; the key is remembered in the session and removed from the URL. Without the key every `/admin` URL is a 404.
+- `/admin/tarjetas`: create a batch (restaurant + quantity) and download its zip for the print shop. Same thing from SSH: `php artisan tapflower:cards tunaazul 50` (files land in `storage/app/private/cards/<batch>/`; `tapflower:cards:export <batch>` rewrites them).
+- The zip holds `qr/<CODE>.svg`, `imprenta.csv` (code, QR file, QR URL), `chips.csv` (code, chip URL), `hoja-de-prueba.html` and `LEEME.txt` with print-shop instructions.
+- Chip URL: `<card domain>/c/<CODE>?n`; QR: `<card domain>/c/<CODE>?q`. Cards are created at the restaurant with no waiter (they open its default page).
+- `/admin/revisar`: card check before hand-over. Chrome on Android can scan the QR, read, write and lock the chip (Web NFC); other browsers can paste the URLs. A card is marked checked only when chip, QR and printed code all match.
+- Because cards point at the production domain, a chip tap or QR scan only opens the new app after go-live. The check page works on staging regardless (it reads the URLs, it doesn't follow them).

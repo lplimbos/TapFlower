@@ -6,6 +6,7 @@ use App\Models\Card;
 use App\Models\Restaurant;
 use App\Models\SurveyTemplate;
 use App\Models\Waiter;
+use App\Support\CardCode;
 use Illuminate\Database\Seeder;
 
 class TunaAzulSeeder extends Seeder
@@ -37,11 +38,7 @@ class TunaAzulSeeder extends Seeder
     private function uniqueCode(): string
     {
         do {
-            // Unambiguous alphabet (no 0/O/1/I/L).
-            $code = '';
-            for ($i = 0; $i < 6; $i++) {
-                $code .= 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[random_int(0, 30)];
-            }
+            $code = CardCode::generate();
         } while (Card::where('code', $code)->exists());
 
         return $code;

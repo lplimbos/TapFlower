@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title') · TapFlower</title>
+    <style>
+        :root{--ok:#137333;--bad:#b3261e;--muted:#5f6368;--line:#dadce0;--brand:#0b5fa5}
+        *{box-sizing:border-box}
+        body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:#202124;background:#f8f9fa;line-height:1.4}
+        nav{background:#fff;border-bottom:1px solid var(--line);padding:.75rem 1rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+        nav strong{margin-right:auto}
+        nav a{color:var(--brand);text-decoration:none}
+        nav a.on{font-weight:700}
+        main{max-width:56rem;margin:0 auto;padding:1rem}
+        h1{font-size:1.35rem;margin:.5rem 0 1rem}
+        h2{font-size:1.05rem;margin:0 0 .75rem}
+        section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1rem;margin-bottom:1rem}
+        table{width:100%;border-collapse:collapse;font-size:.95rem}
+        th,td{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--line)}
+        th{color:var(--muted);font-weight:600;font-size:.85rem}
+        label{display:block;font-size:.9rem;color:var(--muted);margin-bottom:.25rem}
+        input,select{font:inherit;padding:.55rem .6rem;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff}
+        button,.btn{font:inherit;font-weight:600;padding:.7rem 1rem;border-radius:8px;border:0;background:var(--brand);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+        button.secondary,.btn.secondary{background:#e8f0fe;color:var(--brand)}
+        button.danger{background:var(--bad)}
+        button:disabled{opacity:.45;cursor:not-allowed}
+        .row{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end}
+        .row>*{flex:1 1 10rem}
+        .flash{background:#e6f4ea;color:var(--ok);border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem}
+        .error{background:#fce8e6;color:var(--bad);border-radius:8px;padding:.75rem 1rem;margin-bottom:1rem}
+        .muted{color:var(--muted);font-size:.9rem}
+        code,.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace}
+    </style>
+</head>
+<body>
+<nav>
+    <strong>TapFlower admin</strong>
+    <a href="{{ route('admin.cards') }}" @class(['on' => request()->routeIs('admin.cards*')])>Tarjetas</a>
+    <a href="{{ route('admin.check') }}" @class(['on' => request()->routeIs('admin.check*')])>Revisar tarjeta</a>
+</nav>
+<main>
+    @if (session('status'))<div class="flash">{{ session('status') }}</div>@endif
+    @if ($errors->any())<div class="error">{{ $errors->first() }}</div>@endif
+    @yield('content')
+</main>
+</body>
+</html>

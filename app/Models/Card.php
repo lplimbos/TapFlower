@@ -11,6 +11,17 @@ class Card extends Model
 {
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['checked_at' => 'datetime'];
+    }
+
+    /** A card a diner can use: active and placed at a restaurant. */
+    public function isLive(): bool
+    {
+        return $this->status === 'active' && $this->restaurant_id !== null;
+    }
+
     public function restaurant(): BelongsTo { return $this->belongsTo(Restaurant::class); }
     public function waiter(): BelongsTo { return $this->belongsTo(Waiter::class); }
     public function assignments(): HasMany { return $this->hasMany(CardAssignment::class); }
