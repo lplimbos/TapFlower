@@ -359,7 +359,7 @@ class ReportsTest extends TestCase
             'created_at' => self::at('2026-11-18 21:10')]);
 
         $this->travelTo(self::at('2026-11-25 10:00'));
-        $this->admin()->get('/admin')->assertRedirect('/admin/reportes');
+        $this->admin()->get('/admin')->assertRedirect('/admin/r/tunaazul');
         $this->admin()->get('/admin/reportes')->assertOk()
             ->assertSee('Semana del 16 al 22 de noviembre de 2026')
             ->assertSee('alertas@example.test');

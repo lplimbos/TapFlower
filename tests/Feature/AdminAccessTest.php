@@ -207,6 +207,23 @@ class AdminAccessTest extends TestCase
         $this->assertTrue($super->refresh()->active);
     }
 
+    public function test_dashboard_shows_this_week_and_is_gated(): void
+    {
+        $owner = $this->user('owner');
+        $ana = Waiter::create(['restaurant_id' => $this->tuna->id, 'branch_id' => $this->tuna->defaultBranch()->id, 'name' => 'Ana Dashboard']);
+        $card = Card::create(['code' => 'K7Q2MX']);
+        $card->assignTo($this->tuna, $ana);
+        $this->get('/c/K7Q2MX?n', ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1']);
+        ManagerMessage::create(['restaurant_id' => $this->tuna->id, 'message' => 'Mensaje pendiente de prueba']);
+
+        $this->actingAs($owner)->get('/admin')->assertRedirect('/admin/r/tunaazul');
+        $this->actingAs($owner)->get('/admin/r/tunaazul')->assertOk()
+            ->assertSee('Mensajes pendientes')->assertSee('Mensaje pendiente de prueba')
+            ->assertSee('Ana Dashboard')->assertSee('id="petals"', false)->assertSee('Visitas por semana');
+        $this->actingAs($owner)->get('/admin/r/otro')->assertNotFound();
+        $this->get('/admin/r/tunaazul')->assertOk();   // same session, still signed in
+    }
+
     public function test_login_link_email_renders(): void
     {
         $owner = $this->user('owner');

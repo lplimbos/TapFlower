@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LoginLinkController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\ReportController;
@@ -28,7 +29,7 @@ Route::get('/entrar/{token}', [LoginLinkController::class, 'enter'])->name('logi
 // Admin. Registered before /{slug} so "admin" never resolves as a slug. AdminKey signs in;
 // restaurant.access checks the user's role for the {restaurant} in the URL (404 otherwise).
 Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
-    Route::get('/', fn () => redirect()->route('admin.reports'))->name('admin.home');
+    Route::get('/', [DashboardController::class, 'home'])->name('admin.home');
     Route::post('salir', [LoginLinkController::class, 'logout'])->name('admin.logout');
 
     // Marketing Sunflower only: card batches, card check, users.
@@ -50,6 +51,7 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
     // Per restaurant. manage = owner + manager; content = owner.
     Route::prefix('r/{restaurant:slug}')->group(function () {
         Route::middleware('restaurant.access:manage')->group(function () {
+            Route::get('/', [DashboardController::class, 'show'])->name('admin.dashboard');
             Route::get('equipo', [TeamController::class, 'waiters'])->name('admin.team');
             Route::post('equipo', [TeamController::class, 'storeWaiter'])->name('admin.team.store');
             Route::post('equipo/{waiter}', [TeamController::class, 'updateWaiter'])->name('admin.team.update')->whereNumber('waiter');
