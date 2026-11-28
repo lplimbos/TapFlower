@@ -139,6 +139,8 @@
         'batch' => '<rect x="3" y="4" width="13" height="9" rx="1.5"/><rect x="8" y="11" width="13" height="9" rx="1.5"/>',
         'check' => '<path d="M4 12l5 5L20 6"/>',
         'users' => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
+        'brush' => '<path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12.5 6.5l5 5"/>',
+        'store' => '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a3 3 0 01-5.3 2 3 3 0 01-5.4 0A3 3 0 014 11z"/><path d="M5.5 13.5V20h13v-6.5"/>',
     ];
     $navLink = function (string $route, $params, string $label, string $icon, string $match, string $extra = '') use ($ico, $icons) {
         $on = request()->routeIs($match) ? ' on' : '';
@@ -183,11 +185,13 @@
         @if ($navR && $navCan('content'))
             <div class="grp">Restaurante</div>
             {!! $navLink('admin.page', $navR, 'Página', 'page', 'admin.page*') !!}
+            {!! $navLink('admin.design', $navR, 'Diseño', 'brush', 'admin.design*') !!}
             {!! $navLink('admin.branches', $navR, 'Sucursales', 'pin', 'admin.branches*') !!}
             {!! $navLink('admin.survey', $navR, 'Encuesta', 'survey', 'admin.survey*') !!}
         @endif
         @if ($navUser?->is_admin)
             <div class="grp">Marketing Sunflower</div>
+            {!! $navLink('admin.restaurants', [], 'Restaurantes', 'store', 'admin.restaurants*') !!}
             {!! $navLink('admin.cards', [], 'Lotes', 'batch', 'admin.cards*') !!}
             {!! $navLink('admin.check', [], 'Revisar tarjeta', 'check', 'admin.check*') !!}
             {!! $navLink('admin.users', [], 'Usuarios', 'users', 'admin.users*') !!}

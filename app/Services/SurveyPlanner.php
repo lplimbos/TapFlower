@@ -21,13 +21,14 @@ class SurveyPlanner
     public const MODES = ['off', 'percent', 'rotate', 'full'];
 
     /** @return array{main: Collection, followup: Collection}|null */
-    public function plan(Restaurant $restaurant): ?array
+    /** $advance = false (admin preview): show the next rotation question without moving the rotation. */
+    public function plan(Restaurant $restaurant, bool $advance = true): ?array
     {
         $settings = $this->settings($restaurant);
         if ($settings['mode'] === 'off') {
             return null;
         }
-        if ($settings['mode'] === 'percent' && random_int(1, 100) > $settings['percent']) {
+        if ($settings['mode'] === 'percent' && $advance && random_int(1, 100) > $settings['percent']) {
             return null;
         }
 
@@ -43,7 +44,7 @@ class SurveyPlanner
         }
 
         if ($settings['mode'] === 'rotate' && $main->count() > 1) {
-            $main = collect([$main[$this->nextRotation($restaurant) % $main->count()]]);
+            $main = collect([$main[($advance ? $this->nextRotation($restaurant) : 0) % $main->count()]]);
         }
 
         return ['main' => $main, 'followup' => $followup];

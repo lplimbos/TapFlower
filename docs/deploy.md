@@ -97,3 +97,12 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 - The super-admin link stays `/admin?key=<TAPFLOWER_ADMIN_KEY>` (staging: owner's `.deploy/staging-admin.txt`; production: its `.env`). First use creates the `is_admin` user with `TAPFLOWER_ADMIN_EMAIL` (or the alert email).
 - Restaurant users: `/admin/usuarios` → add user (restaurant + role owner/manager) → copy the link shown once, or "Enviar enlace nuevo por correo". Links don't expire; "Nuevo enlace" or deactivating the user revokes them.
 - Sessions are Laravel's (database driver per `.env`); signing out is the "Salir" button.
+
+## Uploaded brand images (P2-F)
+
+- Admin → Diseño uploads go to `storage/app/public/brand/{slug}/` (kept across releases with the rest of `storage/`) and are served through the `public/storage` symlink. The release script creates the link when it's missing (`artisan storage:link`).
+- Backups: include `storage/app/public` with the database; the designer's own images live in git under `public/brand/{slug}/`.
+
+## Sample restaurant on staging
+
+- Food Park (`/foodpark`) is seeded only on staging: `php artisan db:seed --class=FoodParkSeeder --force`. Never run it in production while the static Food Park page is live.

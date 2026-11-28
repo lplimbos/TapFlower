@@ -9,6 +9,10 @@
     $heroSize = $branding['hero_size'] ?? [800, 800];
     $heroPos = preg_match('/^[0-9]{1,3}% [0-9]{1,3}%$/', (string) ($branding['hero_position'] ?? '')) ? $branding['hero_position'] : '50% 40%';
     $privacyUrl = url('/privacidad');
+    // No logo image: the designer's badge lines (round badge), else the name as text.
+    $badge = array_values(array_filter((array) ($branding['logo_badge'] ?? []), 'is_string'));
+    $badgeLen = $badge ? max(array_map('mb_strlen', $badge)) : 0;
+    $badgeSize = $badgeLen <= 5 ? '3.6rem' : ($badgeLen <= 8 ? '2.5rem' : '1.7rem');
 @endphp
 <!doctype html>
 <html lang="{{ $locale }}" class="no-js">
@@ -18,7 +22,8 @@
 <meta name="robots" content="noindex, nofollow">
 <script>document.documentElement.classList.remove('no-js')</script>
 <title>{{ $title }}</title>
-<meta name="theme-color" content="{{ $branding['colors']['band'] ?? '#163a63' }}">
+<meta name="theme-color" content="{{ $themeColor }}">
+@if ($preview)<base target="_blank">@endif
 @if (! empty($branding['icon']))<link rel="icon" href="{{ $branding['icon'] }}">@endif
 @if (! empty($branding['apple_icon']))<link rel="apple-touch-icon" href="{{ $branding['apple_icon'] }}">@endif
 @if (! empty($branding['hero_image']))<link rel="preload" as="image" href="{{ $branding['hero_image'] }}" fetchpriority="high">@endif
@@ -33,14 +38,14 @@
 :root {
   --bg:#f1f5f8; --surface:#fff; --ink:#10263f; --muted:#586d82; --line:#d6e0e8; --wave:#b7cad9;
   --band:#163a63; --band-ink:#f1f5f8; --band-muted:#a9c0d6; --accent:#c43f22; --fin:#ff8a5c;
-  --sun:#f6b33c; --sun-ink:#2a1c02; --foam:#4fb3c0; --chip:#e2ebf2;
+  --sun:#f6b33c; --sun-ink:#2a1c02; --foam:#4fb3c0; --chip:#e2ebf2; --glow:rgb(160 205 240 / .34);
   {!! $cssVars !!}
-  --shadow: 0 1px 2px rgb(16 38 63 / .06), 0 6px 18px rgb(16 38 63 / .07);
+  @if ($mode === 'dark')--shadow: 0 1px 2px rgb(0 0 0 / .3), 0 8px 22px rgb(0 0 0 / .25);@else--shadow: 0 1px 2px rgb(16 38 63 / .06), 0 6px 18px rgb(16 38 63 / .07);@endif
   --display: {!! $fonts['display'] !!};
   --body: {!! $fonts['body'] !!};
   --script: {!! $fonts['script'] !!};
   --art-h: min(78vw, 420px);
-  color-scheme: light;
+  color-scheme: {{ $mode === 'dark' ? 'dark' : 'light' }};
 }
 @if ($cssVarsDark !== '')
 @media (prefers-color-scheme: dark) {
@@ -50,7 +55,8 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--body); -webkit-font-smoothing: antialiased; font-synthesis-weight: none; }
+/* Single-weight display fonts (e.g. Anton) stay crisp instead of being fake-bolded. */
 a { color: inherit; }
 svg { display: block; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; border-radius: 6px; }
@@ -74,7 +80,13 @@ svg { display: block; }
 .hero-id { display: grid; justify-items: center; text-align: center; gap: 10px; padding-block: calc(var(--art-h) - 150px) 34px; }
 .logo-wrap { position: relative; display: grid; place-items: center; }
 .logo-wrap::before { content: ""; position: absolute; inset: -28% -22%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(160 205 240 / .34), rgb(160 205 240 / .12) 60%, transparent); }
+  background: radial-gradient(closest-side, var(--glow), color-mix(in srgb, var(--glow) 35%, transparent) 60%, transparent); }
+.logo-badge { display: grid; place-content: center; width: min(176px, 46vw); aspect-ratio: 1; border-radius: 50%; padding: 10%;
+  background: var(--sun); color: var(--sun-ink); font: 400 3.6rem/.88 var(--display); text-transform: uppercase; text-align: center; overflow-wrap: anywhere;
+  box-shadow: 0 0 0 5px var(--band), 0 0 0 8px var(--sun), 0 0 60px -6px var(--glow); }
+.logo-badge span { display: block; }
+.logo-name { font: 800 2rem/1.05 var(--display); }
+.hero.no-art .hero-id { padding-block: 18px 40px; }
 .logo-wrap img { width: min(160px, 44vw); height: auto; filter: drop-shadow(0 2px 10px rgb(0 0 0 / .25)); }
 .tagline { margin: 0; font: 600 .72rem/1 var(--body); letter-spacing: .3em; color: var(--fin); padding-left: .3em; }
 .branch-name { font: 700 1.15rem/1.2 var(--display); }
@@ -186,11 +198,21 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
 .fine { margin: 0; color: var(--band-muted); font-size: .82rem; }
 .fine a { color: var(--band-ink); }
 
+/* ---------- Edges (theme "edge") ---------- */
+.edge-check .hero::after { height: 16px; background: conic-gradient(var(--bg) 25%, var(--wave) 0 50%, var(--bg) 0 75%, var(--wave) 0) 0 0 / 16px 16px; }
+.edge-check .section::before { height: 8px; -webkit-mask: none; mask: none; background: conic-gradient(transparent 25%, var(--wave) 0 50%, transparent 0 75%, var(--wave) 0) 0 0 / 8px 8px; }
+.edge-check footer::before { content: ""; display: block; height: 16px; background: conic-gradient(var(--bg) 25%, var(--wave) 0 50%, var(--bg) 0 75%, var(--wave) 0) 0 0 / 16px 16px; }
+.edge-none .hero::after { display: none; }
+/* The first block right under the header needs no divider: the header edge already is one. */
+main .wrap > .section:first-child { margin-top: 4px; padding-top: 10px; }
+main .wrap > .section:first-child::before { display: none; }
+.edge-none .section::before { -webkit-mask: none; mask: none; height: 1px; background: var(--line); }
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .hero-art img { animation: none; } }
 </style>
 </head>
-<body>
-<header class="hero">
+<body class="edge-{{ $edge }}">
+<header @class(['hero', 'no-art' => empty($branding['hero_image'])])>
     @if (! empty($branding['hero_image']))
     <div class="hero-art" aria-hidden="true"><img src="{{ $branding['hero_image'] }}" alt="" width="{{ $heroSize[0] }}" height="{{ $heroSize[1] }}" fetchpriority="high"></div>
     @endif
@@ -208,8 +230,10 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
             <h1 class="logo-wrap" style="margin:0">
                 @if (! empty($branding['logo']))
                 <img src="{{ $branding['logo'] }}" alt="{{ $restaurant->name }}" width="{{ $logoSize[0] }}" height="{{ $logoSize[1] }}">
+                @elseif ($badge)
+                <span class="logo-badge" role="img" aria-label="{{ $restaurant->name }}" style="font-size:{{ $badgeSize }}">@foreach ($badge as $line)<span aria-hidden="true">{{ $line }}</span>@endforeach</span>
                 @else
-                <span style="font:800 2rem/1 var(--display)">{{ $restaurant->name }}</span>
+                <span class="logo-name">{{ $restaurant->name }}</span>
                 @endif
             </h1>
             @if (! empty($branding['tagline']))<p class="tagline">{{ $branding['tagline'] }}</p>@endif
@@ -333,8 +357,10 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
   });
   // ---- Survey and "tell the manager" ----
   var TOKEN = @json($token);
+  var PREVIEW = @json($preview);
   var URLS = { answers: @json(url('/s/answers')), manager: @json(url('/s/manager')) };
   function post(url, body) {
+    if (PREVIEW) return Promise.resolve({ ok: true });
     return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(Object.assign({ token: TOKEN }, body)) })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
@@ -342,7 +368,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
 
   // Clicks are counted with a beacon: the link itself stays a plain, direct link.
   document.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-track]'); if (!el) return;
+    var el = e.target.closest('[data-track]'); if (!el || PREVIEW) return;
     var body = JSON.stringify({ token: TOKEN, target: el.getAttribute('data-track') });
     var url = @json(url('/s/event'));
     if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' })))) {

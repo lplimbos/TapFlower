@@ -49,7 +49,7 @@ class AdminAccessTest extends TestCase
         return [
             "/admin/r/{$slug}/equipo" => 'manage', "/admin/r/{$slug}/tarjetas" => 'manage', "/admin/r/{$slug}/mensajes" => 'manage',
             "/admin/reportes/{$slug}/2026-11-16" => 'manage', "/admin/reportes/{$slug}/2026-11-16/csv" => 'manage',
-            "/admin/r/{$slug}/pagina" => 'content', "/admin/r/{$slug}/sucursales" => 'content', "/admin/r/{$slug}/encuesta" => 'content',
+            "/admin/r/{$slug}/pagina" => 'content', "/admin/r/{$slug}/sucursales" => 'content', "/admin/r/{$slug}/diseno" => 'content', "/admin/r/{$slug}/encuesta" => 'content',
         ];
     }
 

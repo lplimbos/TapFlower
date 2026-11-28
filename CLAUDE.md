@@ -10,7 +10,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 
 ## Where things stand
 
-Phase 1 is built, tested (PHP 8.4, on the server; 91 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
+Phase 1 is built, tested (PHP 8.4, on the server; 99 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
 
 **Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
 
@@ -26,6 +26,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 91 tests incl. Phase 2) and ru
 | P2-B2 | Admin screens: branches (incl. review links), page (menu, social, Wi-Fi, blocks, headings, alert emails), survey editor | Done, on staging |
 | P2-C | Accounts and per-restaurant access: super-admin (key link) + restaurant users (owner/manager) with personal sign-in links | Done, on staging. A login page (email + link) can come later |
 | P2-D2 | Admin look: sunflower theme, sidebar, generative falling-petal background, "Inicio" dashboard (`/admin/r/{slug}`) | Done, on staging |
+| P2-F | Design system: theme record per restaurant (`branding` + `branding_original`), owner self-service **Diseño** page with guardrails and live preview, super-admin **Restaurantes** list + "Nuevo restaurante", Food Park as a staging sample | Done, on staging |
 | P2-E | Next feature ideas (owner to pick): login page, owner self-service users, report PDF, card replacement flow, data retention job | Open |
 | P2-D | Google Business Profile reviews | Blocked on API access |
 | WP6 | QA on real phones + owner sign-off | After printing (end) |
@@ -39,6 +40,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 91 tests incl. Phase 2) and ru
 4. **WP7, go-live.** Plan it first and confirm with the owner (production change):
    - Back up `public_html/tap/` (e.g. `tar` into `~/backups/`). Never touch the `public_html` git repo itself.
    - Find how tap.marketingsunflower.com is served (likely a subdomain whose root is `public_html/tap`; check with the Hostinger connector or hPanel). Preferred switch: point the subdomain's document root at `tapflower-prod/public`.
+   - Production has no Food Park restaurant (sample is staging-only), so the static `/foodpark/` folder keeps serving that venue.
    - **Keep the other venues working:** copy the static `foodpark/` and `tuktuk/` folders from `public_html/tap/` into `tapflower-prod/public/` (Laravel's `.htaccess` serves real directories before routing). The old `/tunaazul/` becomes the app's `/tunaazul` (trailing slash redirects).
    - Add the production cron in hPanel → Cron Jobs, every minute: `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-prod/scripts/cron.sh`. Check `storage/logs/scheduler-heartbeat.log` ticks once a minute.
    - Smoke test: `/tunaazul`, `/c/<code>?n`, `/privacidad`, `/admin?key=…` (production admin key is in production's `.env`), one survey answer + one manager message → one alert email.
@@ -71,6 +73,14 @@ Phase 1 is built, tested (PHP 8.4, on the server; 91 tests incl. Phase 2) and ru
 - **Data hygiene:** bots, link previews and prefetches are not counted; same phone + same card within 60 s is one event.
 - **Speed:** tap page under 1 second on a phone (staging: ~0.4 s server time; brand images self-hosted and compressed).
 
+## Design (P2-F)
+
+- **Each restaurant's design is data**: `restaurants.branding` (palette light/dark, fonts, logo or round text badge, hero photo, edge style, mode). Marketing Sunflower designs it with Claude at onboarding in `database/seed-data/{slug}.php`; `branding_original` keeps that version. Keys are documented in `app/Support/Theme.php`.
+- **Owners change only the safe parts** in `/admin/r/{slug}/diseno` (owner role): hero photo and logo (resized/compressed to WebP by `App\Support\BrandImage`, stored on the public disk under `storage/app/public/brand/{slug}/`, served from `/storage/...`), main colour (designer's shades or a custom one that must reach 3:1 contrast with the header in every palette; text colour picked automatically), mode (auto/light/dark), edges (wave/check/none), tagline, photo focal point. "Restaurar diseño original" copies `branding_original` back. Review links, privacy link and block rules are not design and can't be hidden from there.
+- The Diseño preview (`/diseno/vista`) is the real tap page with `TapPage::response(..., preview: true)`: no event, survey rotation not advanced, posts and click beacons off, links open in a new tab.
+- Bigger redesigns (palette, fonts) are a Marketing Sunflower service: edit the seed file and re-apply it, or update `branding` and `branding_original` together.
+- New restaurants: `/admin/restaurantes` → "Nuevo restaurante" (super-admin) creates it with `Theme::starter()` (sunflower palette, name as badge), the default survey and one branch. Reserved slugs: `RestaurantsController::RESERVED`.
+
 ## Admin access (P2-C)
 
 - **Everything under `/admin` is gated per restaurant**: several restaurants run on this system. No access answers 404 (same as an unknown page), so one restaurant can't learn another exists.
@@ -99,7 +109,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 91 tests incl. Phase 2) and ru
 | Cron | yes (hPanel) | **not yet** (add at go-live) |
 | Mail | SMTP | SMTP |
 | Admin key | owner's `.deploy/staging-admin.txt` | production `.env` only |
-| Data | Tuna Azul + test data (messages marked "PRUEBA"); 3 WP1 placeholder waiters/cards deactivated | Tuna Azul + batch `tunaazul-1` (20 cards) |
+| Data | Tuna Azul + test data (messages marked "PRUEBA"); 3 WP1 placeholder waiters/cards deactivated; Food Park sample (`/foodpark`) | Tuna Azul + batch `tunaazul-1` (20 cards) |
 
 Both live outside `public_html`, have no `.git`, and keep secrets only in their own `.env` (mode 600).
 
@@ -132,6 +142,8 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - Auto-mode blocks destructive database commands (e.g. `migrate:fresh`) and searching other domains; prefer non-destructive alternatives.
 - Laravel's auth guard caches the user between requests in one test: `AdminKey` re-reads it (`refresh()`) so deactivation takes effect immediately (and in tests).
 - Blade directives right after a letter (`TapFlower@if`) aren't parsed: build the string in `@php` first.
+- Headless Chrome's user agent contains "HeadlessChrome", so screenshots of tap pages show no survey (bot filter). Pass a phone `--user-agent` and use `/admin/r/{slug}/diseno/vista` so no visit is recorded.
+- In the Bash tool, heredocs collapse `\\` to `\`: in Python fix scripts use `chr(92)` for backslashes.
 - Laravel's base `TestCase` has a public `view()` method: a private test helper named `view()` is a fatal error (the suite exits 255).
 - Git Bash rewrites arguments that start with `/` (e.g. `/admin/...` in curl `-w`) into Windows paths: set `MSYS_NO_PATHCONV=1`. `.deploy/staging-admin.txt` holds a label line plus the full admin URL; extract the URL, never print it. With `MSYS_NO_PATHCONV=1`, file arguments such as curl's cookie jar must be Windows paths (`C:/…`), not `/tmp/…` (otherwise the login silently doesn't stick and admin pages return 404).
 - `Restaurant::branches()` orders by position, so chaining `orderByDesc('is_default')` onto it doesn't pick the main branch; `defaultBranch()` queries without it.
@@ -140,16 +152,18 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 
 ## Code map
 
+- `app/Support/Theme.php` (theme keys, contrast, starter design), `app/Support/BrandImage.php` (upload → WebP).
 - `app/Support/CardCode.php` (codes + chip/QR URLs), `app/Support/QrCode.php` (dependency-free QR encoder, SVG, verified by decoding), `app/Support/VisitToken.php` (encrypted per-visit token), `app/Support/TapLocale.php`, `app/Support/BotDetector.php`.
 - `app/Services/`: `Team` (waiters + card holders, history-safe), `CardBatches` (batches + print files), `TapPage` (builds the diner page), `SurveyPlanner` (off/percent/rotate/full), `EventRecorder`, `Alerts`.
 - `app/Services/Reports/`: `WeeklyReport` (the numbers + rule-based pain points), `ReportSummarizer` (Claude summary, anthropic-ai/sdk), `WeeklyReports` (store + email), `ReportLabels`. Model `Report` (`reports` table). Mail `WeeklyReportMail`; views `reports/body.blade.php` (shared by email and admin), `mail/weekly-report*.blade.php`, `admin/reports/`.
 - Commands: `tapflower:cards {slug} {count}`, `tapflower:cards:export {batch}`, `tapflower:send-alerts`, `tapflower:heartbeat`, `tapflower:weekly-report [slug] [--week] [--send] [--no-summary] [--scheduled]`.
-- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (signed-in users, see "Admin access"): `/admin` → `/admin/r/{slug}` (Inicio dashboard: this week's KPIs vs last week, 8-week trend, by-day, pain points, top waiters, pending messages; `Admin\DashboardController`), `/admin/usuarios` (super-admin), `/admin/reportes` (weekly reports; `/admin` opens it), `/admin/r/{slug}/equipo` (waiters), `/admin/r/{slug}/tarjetas` (who holds which card, disable/enable), `/admin/r/{slug}/mensajes` (manager-message inbox, mark handled), `/admin/r/{slug}/pagina` (name, menu, social, Wi-Fi, block order, overridable headings, alert emails), `/admin/r/{slug}/sucursales` (branches, review/directions links, main branch), `/admin/r/{slug}/encuesta` (survey mode + question editor; questions are deactivated, never deleted; removed choice options stay stored as `hidden`), `/admin/tarjetas` ("Lotes": batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
+- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (signed-in users, see "Admin access"): `/admin/restaurantes` (super-admin: all restaurants, new restaurant), `/admin/r/{slug}/diseno` (owner design self-service + preview), `/admin` → `/admin/r/{slug}` (Inicio dashboard: this week's KPIs vs last week, 8-week trend, by-day, pain points, top waiters, pending messages; `Admin\DashboardController`), `/admin/usuarios` (super-admin), `/admin/reportes` (weekly reports; `/admin` opens it), `/admin/r/{slug}/equipo` (waiters), `/admin/r/{slug}/tarjetas` (who holds which card, disable/enable), `/admin/r/{slug}/mensajes` (manager-message inbox, mark handled), `/admin/r/{slug}/pagina` (name, menu, social, Wi-Fi, block order, overridable headings, alert emails), `/admin/r/{slug}/sucursales` (branches, review/directions links, main branch), `/admin/r/{slug}/encuesta` (survey mode + question editor; questions are deactivated, never deleted; removed choice options stay stored as `hidden`), `/admin/tarjetas` ("Lotes": batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
 - Views: `resources/views/tap/` (page, survey, manager form, icons), `privacy.blade.php`, `mail/visit-alert*.blade.php`, `admin/`. Wording in `lang/{es,en}/tap.php`.
+- Seeders: `RestaurantDataSeeder` (base) → `TunaAzulSeeder` (in `DatabaseSeeder`, every environment) and `FoodParkSeeder` (**staging sample only**, not in `DatabaseSeeder`; run with `php artisan db:seed --class=FoodParkSeeder --force`). Food Park's real page stays the static one until it's migrated deliberately.
 - Restaurant content is **data**: `database/seed-data/tunaazul.php` (branding, links, wording, branches, survey questions and mode) is the starting point. `php artisan db:seed --force` creates a missing restaurant but **leaves an existing one alone** (the admin pages own it); `TAPFLOWER_SEED_OVERWRITE=true` re-applies the file (updates in place; removed questions are deactivated). Brand images in `public/brand/tunaazul/`.
 - Admin design (`admin/layout.blade.php`): sunflower palette (CSS variables at the top), dark seed-brown sidebar, translucent cards. The background is a `<canvas id="petals">` drawn in plain JS at the bottom of the layout: a phyllotaxis sunflower (golden angle) turning slowly in a corner plus falling, tumbling petals with depth, gusts and pointer avoidance; seeded per day, paused when the tab is hidden, a still frame under `prefers-reduced-motion`. No external fonts or scripts. Page views add CSS via `@section('head')` (it lands after the layout's CSS, so it wins).
 - Design follows the Tuna Azul web menu (Claude artifact "Tuna Azul Menú"): mural hero, wave edges, Bricolage Grotesque / Figtree / Yellowtail, same palette incl. dark mode.
-- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts,Reports,AdminTeam,AdminContent,AdminAccess}Test.php`.
+- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts,Reports,AdminTeam,AdminContent,AdminAccess,AdminDesign}Test.php`.
 - `legacy/tap-site/`: snapshot of the old static tap pages (styling reference; foodpark/tuktuk still live there).
 
 ### Tuna Azul setup

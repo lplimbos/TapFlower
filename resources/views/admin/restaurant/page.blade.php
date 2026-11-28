@@ -3,7 +3,7 @@
 @section('content')
 @use('App\Http\Controllers\Admin\RestaurantController', 'RC')
 <h1>Página · {{ $restaurant->name }}</h1>
-<p class="muted">Lo que ve el cliente en <a href="{{ url('/'.$restaurant->slug) }}" target="_blank" rel="noopener">/{{ $restaurant->slug }}</a> y al tocar sus tarjetas. Los cambios se ven al instante. El diseño (logo, colores, fotos) se cambia con nosotros. Los enlaces de reseñas y la dirección de cada sucursal están en <a href="{{ route('admin.branches', $restaurant) }}">Sucursales</a>.</p>
+<p class="muted">Lo que ve el cliente en <a href="{{ url('/'.$restaurant->slug) }}" target="_blank" rel="noopener">/{{ $restaurant->slug }}</a> y al tocar sus tarjetas. Los cambios se ven al instante. Las fotos, el logo y los colores están en <a href="{{ route('admin.design', $restaurant) }}">Diseño</a>. Los enlaces de reseñas y la dirección de cada sucursal están en <a href="{{ route('admin.branches', $restaurant) }}">Sucursales</a>.</p>
 
 <form method="post" action="{{ route('admin.page.update', $restaurant) }}">
     @csrf

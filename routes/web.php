@@ -3,10 +3,12 @@
 use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DesignController;
 use App\Http\Controllers\Admin\LoginLinkController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RestaurantController;
+use App\Http\Controllers\Admin\RestaurantsController;
 use App\Http\Controllers\Admin\SurveyAdminController;
 use App\Http\Controllers\Admin\TeamController;
 use App\Http\Controllers\Admin\UserController;
@@ -32,8 +34,10 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
     Route::get('/', [DashboardController::class, 'home'])->name('admin.home');
     Route::post('salir', [LoginLinkController::class, 'logout'])->name('admin.logout');
 
-    // Marketing Sunflower only: card batches, card check, users.
+    // Marketing Sunflower only: restaurants, card batches, card check, users.
     Route::middleware('restaurant.access:admin')->group(function () {
+        Route::get('restaurantes', [RestaurantsController::class, 'index'])->name('admin.restaurants');
+        Route::post('restaurantes', [RestaurantsController::class, 'store'])->name('admin.restaurants.store');
         Route::get('tarjetas', [CardBatchController::class, 'index'])->name('admin.cards');
         Route::post('tarjetas', [CardBatchController::class, 'store'])->name('admin.cards.store');
         Route::get('tarjetas/{batch}/zip', [CardBatchController::class, 'download'])->name('admin.cards.zip')->where('batch', '[a-z0-9-]+');
@@ -71,11 +75,17 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
             Route::post('encuesta/ajustes', [SurveyAdminController::class, 'settings'])->name('admin.survey.settings');
             Route::post('encuesta/preguntas', [SurveyAdminController::class, 'store'])->name('admin.survey.store');
             Route::post('encuesta/preguntas/{question}', [SurveyAdminController::class, 'update'])->name('admin.survey.update')->whereNumber('question');
+            Route::get('diseno', [DesignController::class, 'show'])->name('admin.design');
+            Route::post('diseno', [DesignController::class, 'update'])->name('admin.design.update');
+            Route::get('diseno/vista', [DesignController::class, 'preview'])->name('admin.design.preview');
+            Route::post('diseno/restaurar', [DesignController::class, 'restore'])->name('admin.design.restore');
+            Route::post('diseno/imagen/{kind}', [DesignController::class, 'upload'])->name('admin.design.upload')->whereIn('kind', ['hero', 'logo']);
+            Route::post('diseno/imagen/{kind}/quitar', [DesignController::class, 'remove'])->name('admin.design.remove')->whereIn('kind', ['hero', 'logo']);
         });
     });
 
     // /admin/equipo etc.: the user's first restaurant.
-    foreach (['equipo' => 'admin.team', 'mensajes' => 'admin.messages', 'pagina' => 'admin.page', 'sucursales' => 'admin.branches', 'encuesta' => 'admin.survey'] as $path => $name) {
+    foreach (['equipo' => 'admin.team', 'mensajes' => 'admin.messages', 'pagina' => 'admin.page', 'diseno' => 'admin.design', 'sucursales' => 'admin.branches', 'encuesta' => 'admin.survey'] as $path => $name) {
         Route::get($path, function (Request $request) use ($name) {
             $restaurant = $request->user()->accessibleRestaurants()->first();
             abort_unless($restaurant, 404);

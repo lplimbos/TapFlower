@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Card;
 use App\Models\Restaurant;
 use App\Support\BotDetector;
+use App\Support\Theme;
 use App\Support\TapLocale;
 use App\Support\VisitToken;
 use Illuminate\Http\Request;
@@ -21,7 +22,11 @@ class TapPage
 
     public const BLOCKS = ['menu', 'survey', 'reviews', 'branches', 'wifi'];
 
-    public function response(Request $request, Restaurant $restaurant, ?Card $card = null, ?string $source = null): Response
+    /**
+     * $preview (Admin → Diseño): the same page, but nothing is recorded, the survey rotation doesn't
+     * move and the page's survey / message / click posts are switched off.
+     */
+    public function response(Request $request, Restaurant $restaurant, ?Card $card = null, ?string $source = null, bool $preview = false): Response
     {
         $locale = TapLocale::detect($request, $restaurant);
         app()->setLocale($locale);
@@ -38,7 +43,7 @@ class TapPage
         // the restaurant, branch, card and the waiter holding the card at tap time.
         // Bots and link previews get the page without a survey, so they don't move the rotation.
         $isBot = BotDetector::isBot($request);
-        $survey = in_array('survey', $blocks, true) && ! $isBot ? $this->planner->plan($restaurant) : null;
+        $survey = in_array('survey', $blocks, true) && ! $isBot ? $this->planner->plan($restaurant, advance: ! $preview) : null;
         $holder = $card?->holderAt();
         $visit = [
             'r' => $restaurant->id,
@@ -48,10 +53,18 @@ class TapPage
             'l' => $locale,
             'sid' => VisitToken::newSessionId(),
         ];
-        $token = VisitToken::issue($visit + [
+        $token = $preview ? '' : VisitToken::issue($visit + [
             'q' => $survey ? $survey['main']->concat($survey['followup'])->pluck('id')->all() : [],
         ]);
-        $this->events->view($request, $visit, $source);
+        if (! $preview) {
+            $this->events->view($request, $visit, $source);
+        }
+
+        // Theme: auto = light palette + dark palette by the phone's setting; light / dark = one palette.
+        $mode = Theme::mode($branding);
+        $light = (array) ($branding['colors'] ?? []);
+        $dark = (array) ($branding['colors_dark'] ?? []);
+        $base = $mode === 'dark' ? ($dark ?: $light) : $light;
 
         $response = response()->view('tap.page', [
             'restaurant' => $restaurant,
@@ -65,8 +78,12 @@ class TapPage
             'social' => $this->social($restaurant),
             'menuUrl' => $restaurant->links['menu'] ?? null,
             'wifi' => $this->wifi($restaurant),
-            'cssVars' => $this->cssVars((array) ($branding['colors'] ?? [])),
-            'cssVarsDark' => $this->cssVars((array) ($branding['colors_dark'] ?? [])),
+            'cssVars' => $this->cssVars($base),
+            'cssVarsDark' => $mode === 'auto' ? $this->cssVars($dark) : '',
+            'mode' => $mode,
+            'themeColor' => Theme::isHex($base['band'] ?? null) ? $base['band'] : '#163a63',
+            'edge' => Theme::edge($branding),
+            'preview' => $preview,
             'fonts' => $this->fonts((array) ($branding['fonts'] ?? [])),
             'card' => $card,
             'source' => $source,
