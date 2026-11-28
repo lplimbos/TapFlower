@@ -25,6 +25,7 @@ class Restaurant extends Model
     public function waiters(): HasMany { return $this->hasMany(Waiter::class); }
     public function cards(): HasMany { return $this->hasMany(Card::class); }
     public function questions(): HasMany { return $this->hasMany(SurveyQuestion::class); }
+    public function users(): \Illuminate\Database\Eloquent\Relations\BelongsToMany { return $this->belongsToMany(User::class)->withPivot('role')->withTimestamps(); }
     public function branches(): HasMany { return $this->hasMany(Branch::class)->orderBy('position')->orderBy('id'); }
 
     /**

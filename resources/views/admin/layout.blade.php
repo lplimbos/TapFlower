@@ -56,21 +56,41 @@
 <nav>
     <strong>TapFlower admin</strong>
     @php
+        $navUser = auth()->user();
+        $navList = $navUser?->accessibleRestaurants() ?? collect();
         $navR = request()->route('restaurant');
-        $navR = $navR instanceof \App\Models\Restaurant ? $navR : \App\Models\Restaurant::orderBy('name')->first();
+        $navR = $navR instanceof \App\Models\Restaurant ? $navR
+            : ($navList->firstWhere('slug', request()->query('r')) ?? $navList->first());
         $navPending = $navR ? \App\Models\ManagerMessage::where('restaurant_id', $navR->id)->whereNull('handled_at')->count() : 0;
+        $navCan = fn (string $a) => $navUser && $navUser->allows($a, $navR);
     @endphp
+    @if ($navList->count() > 1 && $navR)
+    <select aria-label="Restaurante" style="width:auto" onchange="location.href=this.value">
+        @foreach ($navList as $r)
+            @php($sameRoute = request()->route('restaurant') && request()->route()->getName() && ! str_contains((string) request()->route()->uri(), '{week}') ? route(request()->route()->getName(), $r) : route('admin.reports', ['r' => $r->slug]))
+            <option value="{{ $sameRoute }}" @selected($r->id === $navR->id)>{{ $r->name }}</option>
+        @endforeach
+    </select>
+    @endif
     <a href="{{ route('admin.reports', $navR ? ['r' => $navR->slug] : []) }}" @class(['on' => request()->routeIs('admin.reports*')])>Reportes</a>
-    @if ($navR)
+    @if ($navR && $navCan('manage'))
+    <a href="{{ route('admin.messages', $navR) }}" @class(['on' => request()->routeIs('admin.messages*')])>Mensajes @if ($navPending)<span class="badge">{{ $navPending }}</span>@endif</a>
     <a href="{{ route('admin.team', $navR) }}" @class(['on' => request()->routeIs('admin.team*')])>Equipo</a>
     <a href="{{ route('admin.rcards', $navR) }}" @class(['on' => request()->routeIs('admin.rcards*')])>Tarjetas</a>
+    @endif
+    @if ($navR && $navCan('content'))
     <a href="{{ route('admin.page', $navR) }}" @class(['on' => request()->routeIs('admin.page*')])>Página</a>
     <a href="{{ route('admin.branches', $navR) }}" @class(['on' => request()->routeIs('admin.branches*')])>Sucursales</a>
     <a href="{{ route('admin.survey', $navR) }}" @class(['on' => request()->routeIs('admin.survey*')])>Encuesta</a>
-    <a href="{{ route('admin.messages', $navR) }}" @class(['on' => request()->routeIs('admin.messages*')])>Mensajes @if ($navPending)<span class="badge">{{ $navPending }}</span>@endif</a>
     @endif
+    @if ($navUser?->is_admin)
     <a href="{{ route('admin.cards') }}" @class(['on' => request()->routeIs('admin.cards*')])>Lotes</a>
     <a href="{{ route('admin.check') }}" @class(['on' => request()->routeIs('admin.check*')])>Revisar tarjeta</a>
+    <a href="{{ route('admin.users') }}" @class(['on' => request()->routeIs('admin.users*')])>Usuarios</a>
+    @endif
+    @if ($navUser)
+    <form method="post" action="{{ route('admin.logout') }}" style="margin:0"><input type="hidden" name="_token" value="{{ csrf_token() }}"><button type="submit" class="small secondary" title="{{ $navUser->email }}">Salir</button></form>
+    @endif
 </nav>
 <main>
     @if (session('status'))<div class="flash">{{ session('status') }}</div>@endif

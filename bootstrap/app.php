@@ -14,6 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Set by the diner page's ES/EN toggle in JavaScript, so it is not encrypted.
         $middleware->encryptCookies(except: ['tf_lang']);
+        $middleware->alias(['restaurant.access' => \App\Http\Middleware\RestaurantAccess::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

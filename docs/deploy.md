@@ -91,3 +91,9 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 - Summary: with `ANTHROPIC_API_KEY` set in `.env` (then `php artisan config:cache`), Claude (`TAPFLOWER_REPORT_MODEL`, default `claude-opus-5-5`, with server-side refusal fallback) writes a short Spanish summary. It sees only the report numbers; manager-message texts only if `TAPFLOWER_REPORT_SUMMARY_MESSAGES=true`, contact fields never. A failed call is logged in `reports.summary_error` and the report goes out without a summary. Without a key there is no summary.
 - By hand: `php artisan tapflower:weekly-report tunaazul [--week=YYYY-MM-DD] [--send] [--no-summary]` (any date in the wanted week; default last complete week). Rebuilding replaces the stored report.
 - Admin: `/admin/reportes` (weeks, sent status, recipients) and `/admin/reportes/{slug}/{monday}` (preview, generate with summary, send, JSON and per-table CSV: meseros, sucursales, preguntas, dias, clics, mensajes).
+
+## Admin accounts (P2-C)
+
+- The super-admin link stays `/admin?key=<TAPFLOWER_ADMIN_KEY>` (staging: owner's `.deploy/staging-admin.txt`; production: its `.env`). First use creates the `is_admin` user with `TAPFLOWER_ADMIN_EMAIL` (or the alert email).
+- Restaurant users: `/admin/usuarios` → add user (restaurant + role owner/manager) → copy the link shown once, or "Enviar enlace nuevo por correo". Links don't expire; "Nuevo enlace" or deactivating the user revokes them.
+- Sessions are Laravel's (database driver per `.env`); signing out is the "Salir" button.

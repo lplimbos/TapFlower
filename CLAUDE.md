@@ -10,7 +10,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 
 ## Where things stand
 
-Phase 1 is built, tested (PHP 8.4, on the server; 81 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
+Phase 1 is built, tested (PHP 8.4, on the server; 90 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
 
 **Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
 
@@ -24,7 +24,8 @@ Phase 1 is built, tested (PHP 8.4, on the server; 81 tests incl. Phase 2) and ru
 | P2-A | Weekly report: numbers, Claude-written summary, admin page, CSV/JSON, email, weekly schedule | Done, on staging (test email sent 2026-11-28). Claude summary waits for an Anthropic API key |
 | P2-B | Admin screens: waiters + card assignment, card disable/enable, manager-message inbox | Done, on staging |
 | P2-B2 | Admin screens: branches (incl. review links), page (menu, social, Wi-Fi, blocks, headings, alert emails), survey editor | Done, on staging |
-| P2-C | Real admin logins (replace the shared key; restaurant-owner access to their own reports) | **Next**; needs owner decisions |
+| P2-C | Accounts and per-restaurant access: super-admin (key link) + restaurant users (owner/manager) with personal sign-in links | Done, on staging. A login page (email + link) can come later |
+| P2-E | Next feature ideas (owner to pick): login page, owner self-service users, report PDF, card replacement flow, data retention job | Open |
 | P2-D | Google Business Profile reviews | Blocked on API access |
 | WP6 | QA on real phones + owner sign-off | After printing (end) |
 | WP7 | Production go-live for Tuna Azul | After WP6 (end) |
@@ -32,7 +33,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 81 tests incl. Phase 2) and ru
 ## Next steps (in order)
 
 1. **Print the cards (owner, week of 2026-11-30).** Zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
-2. **Phase 2 dev while printing (P2-C next).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production gets P2-A and later at go-live, or earlier with the owner's OK). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
+2. **Phase 2 dev while printing (P2-B/P2-C done; next pieces from P2-E with the owner).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production gets P2-A and later at go-live, or earlier with the owner's OK). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
 3. **WP6, QA on real phones on staging (once cards are printed).** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit, plus the new Phase 2 screens. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
 4. **WP7, go-live.** Plan it first and confirm with the owner (production change):
    - Back up `public_html/tap/` (e.g. `tar` into `~/backups/`). Never touch the `public_html` git repo itself.
@@ -68,6 +69,17 @@ Phase 1 is built, tested (PHP 8.4, on the server; 81 tests incl. Phase 2) and ru
 - **Spanish first.** Admin, alerts and reports in Spanish. Diner pages ES/EN (from `?lang`, then the `tf_lang` cookie, then the phone's language), with a toggle.
 - **Data hygiene:** bots, link previews and prefetches are not counted; same phone + same card within 60 s is one event.
 - **Speed:** tap page under 1 second on a phone (staging: ~0.4 s server time; brand images self-hosted and compressed).
+
+## Admin access (P2-C)
+
+- **Everything under `/admin` is gated per restaurant**: several restaurants run on this system. No access answers 404 (same as an unknown page), so one restaurant can't learn another exists.
+- **Super-admin** (Marketing Sunflower): `/admin?key=TAPFLOWER_ADMIN_KEY` signs in the `is_admin` user (`TAPFLOWER_ADMIN_EMAIL`, falls back to the alert email; created on first use). Sees every restaurant plus Lotes, Revisar tarjeta and Usuarios. Changing the key signs those sessions out.
+- **Restaurant users** (`users` + `restaurant_user` with a role per restaurant), created in `/admin/usuarios`:
+  - `owner`: reports, messages, waiters + cards, page, branches, survey, report recipients.
+  - `manager`: reports, messages, waiters + cards.
+- They sign in with a **personal link** `/entrar/{token}` (48 random chars; only the SHA-256 is stored). "Nuevo enlace" invalidates the old one; deactivating a user kills the link and their open session. The link is shown once or emailed (`LoginLinkMail`).
+- Code: `App\Http\Middleware\AdminKey` (sign-in), `RestaurantAccess` (alias `restaurant.access:manage|content|admin`), `User::allows()` / `User::ABILITIES`, `Admin\UserController`, `Admin\LoginLinkController`. Nested ids (waiter, message, branch, question, card code) are also checked against the URL's restaurant.
+- Tests: `tests/Feature/AdminAccessTest.php`. Every new admin route must sit in one of the `restaurant.access` groups in `routes/web.php`.
 
 ## Stack and hosting
 
@@ -117,6 +129,8 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - CSS: an element's own `display` overrides the `hidden` attribute; the page has `[hidden]{display:none!important}`. The `x-tr` component wraps text in its own `<span>`: style chips with `> span`.
 - Alerts: a visit is emailed only once its newest open alert is past the 3-minute grace period (rating + message seconds apart = one email).
 - Auto-mode blocks destructive database commands (e.g. `migrate:fresh`) and searching other domains; prefer non-destructive alternatives.
+- Laravel's auth guard caches the user between requests in one test: `AdminKey` re-reads it (`refresh()`) so deactivation takes effect immediately (and in tests).
+- Blade directives right after a letter (`TapFlower@if`) aren't parsed: build the string in `@php` first.
 - Laravel's base `TestCase` has a public `view()` method: a private test helper named `view()` is a fatal error (the suite exits 255).
 - Git Bash rewrites arguments that start with `/` (e.g. `/admin/...` in curl `-w`) into Windows paths: set `MSYS_NO_PATHCONV=1`. `.deploy/staging-admin.txt` holds a label line plus the full admin URL; extract the URL, never print it. With `MSYS_NO_PATHCONV=1`, file arguments such as curl's cookie jar must be Windows paths (`C:/…`), not `/tmp/…` (otherwise the login silently doesn't stick and admin pages return 404).
 - `Restaurant::branches()` orders by position, so chaining `orderByDesc('is_default')` onto it doesn't pick the main branch; `defaultBranch()` queries without it.
@@ -129,11 +143,11 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - `app/Services/`: `Team` (waiters + card holders, history-safe), `CardBatches` (batches + print files), `TapPage` (builds the diner page), `SurveyPlanner` (off/percent/rotate/full), `EventRecorder`, `Alerts`.
 - `app/Services/Reports/`: `WeeklyReport` (the numbers + rule-based pain points), `ReportSummarizer` (Claude summary, anthropic-ai/sdk), `WeeklyReports` (store + email), `ReportLabels`. Model `Report` (`reports` table). Mail `WeeklyReportMail`; views `reports/body.blade.php` (shared by email and admin), `mail/weekly-report*.blade.php`, `admin/reports/`.
 - Commands: `tapflower:cards {slug} {count}`, `tapflower:cards:export {batch}`, `tapflower:send-alerts`, `tapflower:heartbeat`, `tapflower:weekly-report [slug] [--week] [--send] [--no-summary] [--scheduled]`.
-- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (shared key until Phase 2): `/admin/reportes` (weekly reports; `/admin` opens it), `/admin/r/{slug}/equipo` (waiters), `/admin/r/{slug}/tarjetas` (who holds which card, disable/enable), `/admin/r/{slug}/mensajes` (manager-message inbox, mark handled), `/admin/r/{slug}/pagina` (name, menu, social, Wi-Fi, block order, overridable headings, alert emails), `/admin/r/{slug}/sucursales` (branches, review/directions links, main branch), `/admin/r/{slug}/encuesta` (survey mode + question editor; questions are deactivated, never deleted; removed choice options stay stored as `hidden`), `/admin/tarjetas` ("Lotes": batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
+- Routes (`routes/web.php`): diner routes without session/CSRF (`/{slug}`, `/c/{code}`, `/privacidad`, `POST /s/answers`, `/s/manager`, `/s/event`); `/admin` (signed-in users, see "Admin access"): `/admin/usuarios` (super-admin), `/admin/reportes` (weekly reports; `/admin` opens it), `/admin/r/{slug}/equipo` (waiters), `/admin/r/{slug}/tarjetas` (who holds which card, disable/enable), `/admin/r/{slug}/mensajes` (manager-message inbox, mark handled), `/admin/r/{slug}/pagina` (name, menu, social, Wi-Fi, block order, overridable headings, alert emails), `/admin/r/{slug}/sucursales` (branches, review/directions links, main branch), `/admin/r/{slug}/encuesta` (survey mode + question editor; questions are deactivated, never deleted; removed choice options stay stored as `hidden`), `/admin/tarjetas` ("Lotes": batches, zip, proof sheet), `/admin/revisar` (card check: Web NFC read/write/lock + camera QR on Android Chrome, manual paste elsewhere).
 - Views: `resources/views/tap/` (page, survey, manager form, icons), `privacy.blade.php`, `mail/visit-alert*.blade.php`, `admin/`. Wording in `lang/{es,en}/tap.php`.
 - Restaurant content is **data**: `database/seed-data/tunaazul.php` (branding, links, wording, branches, survey questions and mode) is the starting point. `php artisan db:seed --force` creates a missing restaurant but **leaves an existing one alone** (the admin pages own it); `TAPFLOWER_SEED_OVERWRITE=true` re-applies the file (updates in place; removed questions are deactivated). Brand images in `public/brand/tunaazul/`.
 - Design follows the Tuna Azul web menu (Claude artifact "Tuna Azul Menú"): mural hero, wave edges, Bricolage Grotesque / Figtree / Yellowtail, same palette incl. dark mode.
-- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts,Reports,AdminTeam,AdminContent}Test.php`.
+- Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts,Reports,AdminTeam,AdminContent,AdminAccess}Test.php`.
 - `legacy/tap-site/`: snapshot of the old static tap pages (styling reference; foodpark/tuktuk still live there).
 
 ### Tuna Azul setup

@@ -39,6 +39,7 @@
     <p class="muted">El reporte de la semana anterior se genera y envía solo, cada lunes a las {{ config('tapflower.report.send_time') }} (hora del restaurante). Las semanas sin actividad no se envían.</p>
 </section>
 
+@if (auth()->user()->allows('content', $restaurant))
 <section>
     <h2>Destinatarios</h2>
     <form method="post" action="{{ route('admin.reports.recipients', $restaurant) }}">
@@ -53,8 +54,11 @@
         <p class="muted">Ahora se envía a: {{ implode(', ', $recipients) ?: 'nadie (sin correos válidos)' }}</p>
     </form>
 </section>
+@else
+<p class="muted">El reporte se envía cada lunes a: {{ implode(', ', $recipients) ?: 'nadie' }}.</p>
+@endif
 
-@unless ($summaries)
+@if (! $summaries && auth()->user()->is_admin)
 <p class="muted">El resumen escrito por Claude está desactivado: falta <code>ANTHROPIC_API_KEY</code> en el <code>.env</code> del servidor. Los reportes salen solo con los números.</p>
-@endunless
+@endif
 @endsection

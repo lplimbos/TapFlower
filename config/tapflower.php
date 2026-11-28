@@ -12,9 +12,11 @@ return [
     // production domain on every environment (staging included); only change it for local tests.
     'card_base_url' => env('TAPFLOWER_CARD_URL') ?: 'https://tap.marketingsunflower.com',
 
-    // Shared key for the /admin pages (card batches, card check) until Phase 2 adds real logins.
-    // At least 16 characters; if unset or shorter, /admin answers 404.
+    // The super-admin's sign-in link is /admin?key=TAPFLOWER_ADMIN_KEY (at least 16 characters;
+    // if unset or shorter, that link is off). It signs in the is_admin user with admin_email
+    // (created on first use). Restaurant users sign in with personal links (/admin/usuarios).
     'admin_key' => env('TAPFLOWER_ADMIN_KEY'),
+    'admin_email' => env('TAPFLOWER_ADMIN_EMAIL') ?: (env('TAPFLOWER_ALERT_EMAIL') ?: 'lplimbos@gmail.com'),
 
     // Where low-score / "tell the manager" alerts go when a restaurant has no alert_email of its own.
     'alert_email' => env('TAPFLOWER_ALERT_EMAIL') ?: 'lplimbos@gmail.com',

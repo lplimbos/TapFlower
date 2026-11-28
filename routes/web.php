@@ -2,60 +2,89 @@
 
 use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
+use App\Http\Controllers\Admin\LoginLinkController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RestaurantController;
 use App\Http\Controllers\Admin\SurveyAdminController;
 use App\Http\Controllers\Admin\TeamController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\TapController;
 use App\Http\Middleware\AdminKey;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', fn () => view('placeholder', ['restaurant' => null]));
 
-// Admin (shared key until Phase 2 logins). Registered before /{slug} so "admin" never resolves as a slug.
-Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
-    Route::get('/', fn () => redirect()->route('admin.reports'));
-    Route::get('tarjetas', [CardBatchController::class, 'index'])->name('admin.cards');
-    Route::post('tarjetas', [CardBatchController::class, 'store'])->name('admin.cards.store');
-    Route::get('tarjetas/{batch}/zip', [CardBatchController::class, 'download'])->name('admin.cards.zip')->where('batch', '[a-z0-9-]+');
-    Route::get('tarjetas/{batch}/hoja', [CardBatchController::class, 'sheet'])->name('admin.cards.sheet')->where('batch', '[a-z0-9-]+');
-    Route::get('revisar', [CardCheckController::class, 'show'])->name('admin.check');
-    Route::get('revisar/{code}', [CardCheckController::class, 'lookup'])->name('admin.check.lookup');
-    Route::post('revisar/{code}', [CardCheckController::class, 'confirm'])->name('admin.check.confirm');
+// Personal sign-in links for restaurant users (the super-admin uses /admin?key=…).
+Route::get('/entrar/{token}', [LoginLinkController::class, 'enter'])->name('login.link')
+    ->where('token', '[A-Za-z0-9]{32,64}')->middleware('throttle:20,1');
 
-    // Per restaurant: team, cards, messages. /admin/equipo etc. open the first restaurant.
-    Route::prefix('r/{restaurant:slug}')->group(function () {
-        Route::get('equipo', [TeamController::class, 'waiters'])->name('admin.team');
-        Route::post('equipo', [TeamController::class, 'storeWaiter'])->name('admin.team.store');
-        Route::post('equipo/{waiter}', [TeamController::class, 'updateWaiter'])->name('admin.team.update')->whereNumber('waiter');
-        Route::get('tarjetas', [TeamController::class, 'cards'])->name('admin.rcards');
-        Route::post('tarjetas/asignar', [TeamController::class, 'assign'])->name('admin.rcards.assign');
-        Route::post('tarjetas/{code}/estado', [TeamController::class, 'status'])->name('admin.rcards.status')->where('code', '[A-Za-z0-9]{1,12}');
-        Route::get('pagina', [RestaurantController::class, 'page'])->name('admin.page');
-        Route::post('pagina', [RestaurantController::class, 'updatePage'])->name('admin.page.update');
-        Route::get('sucursales', [RestaurantController::class, 'branches'])->name('admin.branches');
-        Route::post('sucursales', [RestaurantController::class, 'storeBranch'])->name('admin.branches.store');
-        Route::post('sucursales/{branch}', [RestaurantController::class, 'updateBranch'])->name('admin.branches.update')->whereNumber('branch');
-        Route::get('encuesta', [SurveyAdminController::class, 'index'])->name('admin.survey');
-        Route::post('encuesta/ajustes', [SurveyAdminController::class, 'settings'])->name('admin.survey.settings');
-        Route::post('encuesta/preguntas', [SurveyAdminController::class, 'store'])->name('admin.survey.store');
-        Route::post('encuesta/preguntas/{question}', [SurveyAdminController::class, 'update'])->name('admin.survey.update')->whereNumber('question');
-        Route::get('mensajes', [MessageController::class, 'index'])->name('admin.messages');
-        Route::post('mensajes/{message}', [MessageController::class, 'update'])->name('admin.messages.update')->whereNumber('message');
+// Admin. Registered before /{slug} so "admin" never resolves as a slug. AdminKey signs in;
+// restaurant.access checks the user's role for the {restaurant} in the URL (404 otherwise).
+Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
+    Route::get('/', fn () => redirect()->route('admin.reports'))->name('admin.home');
+    Route::post('salir', [LoginLinkController::class, 'logout'])->name('admin.logout');
+
+    // Marketing Sunflower only: card batches, card check, users.
+    Route::middleware('restaurant.access:admin')->group(function () {
+        Route::get('tarjetas', [CardBatchController::class, 'index'])->name('admin.cards');
+        Route::post('tarjetas', [CardBatchController::class, 'store'])->name('admin.cards.store');
+        Route::get('tarjetas/{batch}/zip', [CardBatchController::class, 'download'])->name('admin.cards.zip')->where('batch', '[a-z0-9-]+');
+        Route::get('tarjetas/{batch}/hoja', [CardBatchController::class, 'sheet'])->name('admin.cards.sheet')->where('batch', '[a-z0-9-]+');
+        Route::get('revisar', [CardCheckController::class, 'show'])->name('admin.check');
+        Route::get('revisar/{code}', [CardCheckController::class, 'lookup'])->name('admin.check.lookup');
+        Route::post('revisar/{code}', [CardCheckController::class, 'confirm'])->name('admin.check.confirm');
+        Route::get('usuarios', [UserController::class, 'index'])->name('admin.users');
+        Route::post('usuarios', [UserController::class, 'store'])->name('admin.users.store');
+        Route::post('usuarios/{user}', [UserController::class, 'update'])->name('admin.users.update')->whereNumber('user');
+        Route::post('usuarios/{user}/acceso', [UserController::class, 'access'])->name('admin.users.access')->whereNumber('user');
+        Route::post('usuarios/{user}/enlace', [UserController::class, 'link'])->name('admin.users.link')->whereNumber('user');
     });
+
+    // Per restaurant. manage = owner + manager; content = owner.
+    Route::prefix('r/{restaurant:slug}')->group(function () {
+        Route::middleware('restaurant.access:manage')->group(function () {
+            Route::get('equipo', [TeamController::class, 'waiters'])->name('admin.team');
+            Route::post('equipo', [TeamController::class, 'storeWaiter'])->name('admin.team.store');
+            Route::post('equipo/{waiter}', [TeamController::class, 'updateWaiter'])->name('admin.team.update')->whereNumber('waiter');
+            Route::get('tarjetas', [TeamController::class, 'cards'])->name('admin.rcards');
+            Route::post('tarjetas/asignar', [TeamController::class, 'assign'])->name('admin.rcards.assign');
+            Route::post('tarjetas/{code}/estado', [TeamController::class, 'status'])->name('admin.rcards.status')->where('code', '[A-Za-z0-9]{1,12}');
+            Route::get('mensajes', [MessageController::class, 'index'])->name('admin.messages');
+            Route::post('mensajes/{message}', [MessageController::class, 'update'])->name('admin.messages.update')->whereNumber('message');
+        });
+        Route::middleware('restaurant.access:content')->group(function () {
+            Route::get('pagina', [RestaurantController::class, 'page'])->name('admin.page');
+            Route::post('pagina', [RestaurantController::class, 'updatePage'])->name('admin.page.update');
+            Route::get('sucursales', [RestaurantController::class, 'branches'])->name('admin.branches');
+            Route::post('sucursales', [RestaurantController::class, 'storeBranch'])->name('admin.branches.store');
+            Route::post('sucursales/{branch}', [RestaurantController::class, 'updateBranch'])->name('admin.branches.update')->whereNumber('branch');
+            Route::get('encuesta', [SurveyAdminController::class, 'index'])->name('admin.survey');
+            Route::post('encuesta/ajustes', [SurveyAdminController::class, 'settings'])->name('admin.survey.settings');
+            Route::post('encuesta/preguntas', [SurveyAdminController::class, 'store'])->name('admin.survey.store');
+            Route::post('encuesta/preguntas/{question}', [SurveyAdminController::class, 'update'])->name('admin.survey.update')->whereNumber('question');
+        });
+    });
+
+    // /admin/equipo etc.: the user's first restaurant.
     foreach (['equipo' => 'admin.team', 'mensajes' => 'admin.messages', 'pagina' => 'admin.page', 'sucursales' => 'admin.branches', 'encuesta' => 'admin.survey'] as $path => $name) {
-        Route::get($path, fn () => redirect()->route($name, \App\Models\Restaurant::orderBy('name')->firstOrFail()));
+        Route::get($path, function (Request $request) use ($name) {
+            $restaurant = $request->user()->accessibleRestaurants()->first();
+            abort_unless($restaurant, 404);
+
+            return redirect()->route($name, $restaurant);
+        });
     }
 
     Route::get('reportes', [ReportController::class, 'index'])->name('admin.reports');
-    Route::post('reportes/{restaurant:slug}/destinatarios', [ReportController::class, 'recipients'])->name('admin.reports.recipients');
-    Route::prefix('reportes/{restaurant:slug}/{week}')->where(['week' => '\d{4}-\d{2}-\d{2}'])->group(function () {
+    Route::post('reportes/{restaurant:slug}/destinatarios', [ReportController::class, 'recipients'])->name('admin.reports.recipients')->middleware('restaurant.access:content');
+    Route::prefix('reportes/{restaurant:slug}/{week}')->where(['week' => '\d{4}-\d{2}-\d{2}'])->middleware('restaurant.access:manage')->group(function () {
         Route::get('/', [ReportController::class, 'show'])->name('admin.reports.show');
         Route::post('generar', [ReportController::class, 'generate'])->name('admin.reports.generate');
         Route::post('enviar', [ReportController::class, 'send'])->name('admin.reports.send');
