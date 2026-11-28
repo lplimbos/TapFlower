@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Release the current git HEAD to Hostinger staging (no GitHub access needed on the server).
 # Usage: SSH_KEY=/path/to/key scripts/release-staging.sh   (run from a clean checkout of the branch to ship)
+# First use: add the host key to known_hosts (ssh once manually) - the script keeps strict host checking.
 set -euo pipefail
 
 HOST="${STAGING_SSH:-u304710597@82.198.236.22}"
@@ -17,4 +18,4 @@ git archive HEAD | "${SSH[@]}" "mkdir -p $DIR && tar -x -C $DIR"
 "${SSH[@]}" "cd $DIR && grep -q php84 public/.htaccess || sed -i '1i AddHandler application/x-httpd-php84 .php' public/.htaccess"
 
 # 3. Dependencies, migrations, caches.
-"${SSH[@]}" "cd $DIR && composer install --no-dev --optimize-autoloader && $PHP artisan migrate --force && $PHP artisan config:cache && $PHP artisan route:cache && $PHP artisan view:cache"
+"${SSH[@]}" "cd $DIR && $PHP \$(command -v composer) install --no-dev --optimize-autoloader && $PHP artisan migrate --force && $PHP artisan config:cache && $PHP artisan route:cache && $PHP artisan view:cache"
