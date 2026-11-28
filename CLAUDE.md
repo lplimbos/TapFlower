@@ -33,7 +33,9 @@ Work now continues in Claude Desktop. Earlier planning and build steps were done
 
 ## Server facts (Hostinger)
 
-- SSH: 82.198.236.22, port 65002, user u304710597. A deploy key (`ssh-ed25519 … tapflower-deploy@limbosoft`) is already added in hPanel, but its private key was stored in Paperclip. Either export it to this machine or create a new key and add it in hPanel.
+- SSH: 82.198.236.22, port 65002, user u304710597. Key: `.deploy/tapflower_deploy` in the owner's TapFlower folder (git-ignored), public half added in hPanel. `.deploy/ssh_config` defines host `tf`. Claude reaches it from the Desktop shell (needs the account's full network access setting on). The old Paperclip key (`tapflower-deploy@limbosoft`) is unused and can be removed from hPanel.
+- Run the tests on the server: `scripts/test-on-server.sh` (throwaway `~/tapflower-ci`). Release staging: `STAGING_SSH=tf scripts/release-staging.sh` (with `.deploy/ssh_config` copied to `~/.ssh/config` in the shell).
+- Staging admin link (with key) is in `.deploy/staging-admin.txt`.
 - Staging app: `~/domains/marketingsunflower.com/tapflower-staging/` (outside public_html). `public_html/tap/staging` is a symlink to its `public/`.
 - Staging DB: `u304710597_tapstaging` (database and user). The password is in the server's `.env` only, never in the repo.
 - Staging has no `.git`. Release with `SSH_KEY=/path/to/key scripts/release-staging.sh` (uploads a git archive, re-adds the PHP 8.4 AddHandler line to `public/.htaccess`, runs composer, migrate and caches).
@@ -70,10 +72,10 @@ It can't run shell commands, so `artisan migrate`, `artisan test`, caches and `s
 |----|------|-------|
 | WP1 | Laravel scaffold, schema, Tuna Azul seed, staging deploy, cron | Done, QA approved. On `main`. |
 | — | Copy legacy tap site into repo | Done. On `main` (`legacy/tap-site/`). |
-| WP2 | Card codes, print file, card check page | Code done, on `main`. Tests written, **not run yet** (need PHP 8.4). |
-| WP3 | Tap page (blocks, ES/EN, aviso de privacidad) | Code done, on `main`. Tests written, **not run yet** (need PHP 8.4). Aviso needs owner/lawyer review. |
-| WP4 | Survey modes + no-gating test | Code done, on `main`. Tests written, **not run yet** (need PHP 8.4). |
-| WP5 | Tracking, bot filtering, low-score alerts | Code done, on `main`. Tests written, **not run yet** (need PHP 8.4). |
+| WP2 | Card codes, print file, card check page | Done, on `main`, tests pass (PHP 8.4), **released to staging**. |
+| WP3 | Tap page (blocks, ES/EN, aviso de privacidad) | Done, on `main`, tests pass (PHP 8.4), **released to staging**. Aviso needs owner/lawyer review. |
+| WP4 | Survey modes + no-gating test | Done, on `main`, tests pass (PHP 8.4), **released to staging**. |
+| WP5 | Tracking, bot filtering, low-score alerts | Done, on `main`, tests pass (PHP 8.4), **released to staging**. |
 | WP6 | End-to-end QA on real phones + owner sign-off on staging | Not started |
 | WP7 | Production go-live for Tuna Azul | Not started |
 
@@ -90,16 +92,16 @@ The fastest route to go-live is set by the physical cards: the print shop needs 
 
 - [x] Repo cloned into this folder.
 - [ ] Run `php artisan test` under PHP 8.4. PHPUnit has never been run, including the IP-salt tests. Fix anything that fails before building on top.
-- [ ] Confirm the heartbeat log now shows one line per minute (a duplicate cron entry was removed by the owner; it used to log twice).
+- [x] Confirmed: the heartbeat log shows one line per minute (a duplicate cron entry was removed by the owner; it used to log twice).
 - [x] Everything (WP1–WP5, legacy snapshot) merged into `main`.
 
 ### Step 1 — WP2: Card codes and print file (critical path)
 
 - [x] Artisan command + admin page: create a batch, output a zip with QR SVGs + printed code (`imprenta.csv`), chip-writing list (`chips.csv`), proof sheet and print-shop instructions.
 - [x] Card check page.
-- [ ] Run `php artisan test` under PHP 8.4 (all suites, not just CardsTest).
-- [ ] Deploy to staging, set `TAPFLOWER_ADMIN_KEY` in the server `.env`, run migrations.
-- [ ] Create the Tuna Azul batch on staging (`/admin/tarjetas`), review the proof sheet, send the zip to the print shop (~3 days turnaround).
+- [x] All tests pass on the server under PHP 8.4 (50). Running them caught 3 real bugs (Laravel 13 CSRF middleware rename, a method-name clash in the alert sender, duplicate alert emails), all fixed.
+- [x] Released to staging, `TAPFLOWER_ADMIN_KEY` set, migrations run, Tuna Azul reseeded (placeholder waiters/cards from WP1 deactivated, not deleted). Full diner flow tested on staging: tap page, survey, follow-up, manager message, events, alert emails (log driver).
+- [ ] **Create the real Tuna Azul batch in PRODUCTION, not staging**: printed cards must exist in the production database. So the production app + database must exist before printing. Then review the proof sheet and send the zip to the print shop (~3 days turnaround).
 - Chip URL: `https://tap.marketingsunflower.com/c/CODE?n`; QR: `…/c/CODE?q`. Cards always use the production domain, even when created on staging (they're permanent). Taps only open the new app after go-live; the check page works before that.
 - QR encoder verified here by decoding 270 generated codes and a rendered proof sheet with OpenCV.
 - Tuna Azul has no waiter names yet: cards start unassigned and open the Versalles tap page. Assigning them later is a data change.
@@ -113,7 +115,7 @@ The fastest route to go-live is set by the physical cards: the print shop needs 
 - Wi-Fi: off for Tuna Azul (the block exists but is disabled).
 - Use the Versalles review links everywhere until Zona Romántica's links arrive.
 - [x] Aviso de privacidad draft at `/privacidad`, ES + EN (written to the LFPDPPP of March 2025; regulator is now the Secretaría Anticorrupción y Buen Gobierno). **Owner/lawyer review pending**, incl. retention periods (12 months for messages/contacts, 24 for visit records).
-- [ ] On staging, run `migrate:fresh --seed` once with WP3 (WP1 seeded placeholder waiters/cards). Never on production.
+- [x] Staging reseeded with WP3 data (placeholder rows deactivated instead of a fresh migrate).
 - Responsible party: Sunflower Marketing, Valle Del Nispero 265, Bahía de Banderas, Nayarit 63735, privacy contact lplimbos@gmail.com. Only Sunflower's name appears on it. The owner or a lawyer reviews the draft before launch.
 
 ### Step 3 — WP4: Survey (can run in parallel with WP5)
