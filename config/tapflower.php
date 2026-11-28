@@ -16,6 +16,13 @@ return [
     // At least 16 characters; if unset or shorter, /admin answers 404.
     'admin_key' => env('TAPFLOWER_ADMIN_KEY'),
 
+    // Where low-score / "tell the manager" alerts go when a restaurant has no alert_email of its own.
+    'alert_email' => env('TAPFLOWER_ALERT_EMAIL') ?: 'lplimbos@gmail.com',
+
+    // Alerts wait this long before sending, so a diner's rating and message arrive as one email
+    // (and a rating changed right away isn't reported).
+    'alert_grace_seconds' => 180,
+
     // Most cards one batch may create (print-shop runs are 100–200 cards).
     'max_batch' => 500,
 ];

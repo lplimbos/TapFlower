@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Branch;
 use App\Models\Card;
 use App\Models\Restaurant;
+use App\Support\BotDetector;
 use App\Support\TapLocale;
 use App\Support\VisitToken;
 use Illuminate\Http\Request;
@@ -13,7 +14,10 @@ use Illuminate\Http\Response;
 /** Builds the diner tap page for a restaurant, optionally reached through a card. */
 class TapPage
 {
-    public function __construct(private readonly SurveyPlanner $planner) {}
+    public function __construct(
+        private readonly SurveyPlanner $planner,
+        private readonly EventRecorder $events,
+    ) {}
 
     public const BLOCKS = ['menu', 'survey', 'reviews', 'branches', 'wifi'];
 
@@ -32,16 +36,22 @@ class TapPage
 
         // Survey questions for this visit, and the token that ties answers / manager messages to
         // the restaurant, branch, card and the waiter holding the card at tap time.
-        $survey = in_array('survey', $blocks, true) ? $this->planner->plan($restaurant) : null;
+        // Bots and link previews get the page without a survey, so they don't move the rotation.
+        $isBot = BotDetector::isBot($request);
+        $survey = in_array('survey', $blocks, true) && ! $isBot ? $this->planner->plan($restaurant) : null;
         $holder = $card?->holderAt();
-        $token = VisitToken::issue([
+        $visit = [
             'r' => $restaurant->id,
             'b' => $branch?->id,
             'c' => $card?->id,
             'w' => $holder?->waiter_id,
-            'q' => $survey ? $survey['main']->concat($survey['followup'])->pluck('id')->all() : [],
             'l' => $locale,
+            'sid' => VisitToken::newSessionId(),
+        ];
+        $token = VisitToken::issue($visit + [
+            'q' => $survey ? $survey['main']->concat($survey['followup'])->pluck('id')->all() : [],
         ]);
+        $this->events->view($request, $visit, $source);
 
         $response = response()->view('tap.page', [
             'restaurant' => $restaurant,

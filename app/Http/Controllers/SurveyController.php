@@ -6,9 +6,12 @@ use App\Models\Event;
 use App\Models\ManagerMessage;
 use App\Models\SurveyAnswer;
 use App\Models\SurveyQuestion;
+use App\Services\Alerts;
+use App\Services\EventRecorder;
 use App\Support\VisitToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
@@ -20,7 +23,7 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 class SurveyController extends Controller
 {
-    public function answers(Request $request): JsonResponse
+    public function answers(Request $request, Alerts $alerts): JsonResponse
     {
         $visit = VisitToken::read($request->input('token'));
         if (! $visit) {
@@ -48,7 +51,9 @@ class SurveyController extends Controller
             $rows[] = [$question, $value];
         }
 
+        $low = false;
         foreach ($rows as [$question, $value]) {
+            $low = $low || ($question->type === 'rating' && $value['value_int'] <= Alerts::LOW_SCORE_MAX);
             SurveyAnswer::updateOrCreate(
                 ['session_token' => $visit['sid'], 'question_id' => $question->id],
                 $value + [
@@ -62,10 +67,14 @@ class SurveyController extends Controller
             );
         }
 
+        if ($low) {
+            $alerts->lowScore($visit); // emailed later by tapflower:send-alerts; the diner sees nothing different
+        }
+
         return response()->json(['ok' => true]);
     }
 
-    public function manager(Request $request): JsonResponse
+    public function manager(Request $request, Alerts $alerts): JsonResponse
     {
         $visit = VisitToken::read($request->input('token'));
         if (! $visit) {
@@ -101,9 +110,30 @@ class SurveyController extends Controller
                 'locale' => $visit['l'] ?? null,
                 'ip_hash' => Event::hashIp($request->ip()),
             ]);
+            $alerts->managerMessage($visit);
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Click on the tap page (sent with navigator.sendBeacon, so the link itself stays direct).
+     * Targets: menu, review:google, social:instagram, directions:olas-altas, call:versalles,
+     * wifi, manager_open, ...
+     */
+    public function event(Request $request, EventRecorder $events): Response
+    {
+        $visit = VisitToken::read($request->input('token'));
+        $target = (string) $request->input('target');
+        if (! $visit || ! preg_match('/^[a-z_]{2,24}(:[a-z0-9_-]{1,40})?$/', $target)) {
+            return response()->noContent(422);
+        }
+        if ($this->tooMany($request, 'event', 200)) {
+            return response()->noContent(429);
+        }
+        $events->click($request, $visit, $target);
+
+        return response()->noContent();
     }
 
     /** Column values for an answer, or null if the value doesn't fit the question. */

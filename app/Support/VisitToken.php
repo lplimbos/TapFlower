@@ -14,11 +14,17 @@ final class VisitToken
 {
     public const MAX_AGE = 12 * 3600;
 
-    /** @param array{r: int, b: ?int, c: ?int, w: ?int, q: list<int>, l: string} $visit */
+    /** A new visit id (also stored on the visit's events and answers). */
+    public static function newSessionId(): string
+    {
+        return bin2hex(random_bytes(16));
+    }
+
+    /** @param array{r: int, b: ?int, c: ?int, w: ?int, q: list<int>, l: string, sid?: string} $visit */
     public static function issue(array $visit): string
     {
         return Crypt::encryptString(json_encode($visit + [
-            'sid' => bin2hex(random_bytes(16)),
+            'sid' => self::newSessionId(),
             't' => now()->getTimestamp(),
         ]));
     }

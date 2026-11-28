@@ -219,7 +219,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
             @if ($social)
             <nav class="socials-top" aria-label="{{ $t('social') }}">
                 @foreach ($social as $s)
-                <a href="{{ $s['url'] }}" target="_blank" rel="noopener" aria-label="{{ $socialNames[$s['id']] }}{{ $s['handle'] ? ' '.$s['handle'] : '' }}">@include('tap.icon', ['name' => $s['id']])</a>
+                <a href="{{ $s['url'] }}" target="_blank" rel="noopener" data-track="social:{{ $s['id'] }}" aria-label="{{ $socialNames[$s['id']] }}{{ $s['handle'] ? ' '.$s['handle'] : '' }}">@include('tap.icon', ['name' => $s['id']])</a>
                 @endforeach
             </nav>
             @endif
@@ -230,7 +230,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
 <main><div class="wrap">
 @foreach ($blocks as $block)
     @if ($block === 'menu' && $menuUrl)
-    <a class="menu-cta" href="{{ $menuUrl }}">
+    <a class="menu-cta" href="{{ $menuUrl }}" data-track="menu">
         <span class="ic">@include('tap.icon', ['name' => 'menu'])</span>
         <span><b><x-tr k="tap.menu_title" /></b><small><x-tr k="tap.menu_sub" /></small></span>
         <span class="go">@include('tap.icon', ['name' => 'arrow'])</span>
@@ -246,7 +246,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
         <p class="intro"><x-tr :text="$restaurant->text('reviews_sub')" /></p>
         <div class="links">
             @foreach ($reviews as $site => $url)
-            <a class="link" href="{{ $url }}" target="_blank" rel="noopener" data-review="{{ $site }}">
+            <a class="link" href="{{ $url }}" target="_blank" rel="noopener" data-review="{{ $site }}" data-track="review:{{ $site }}">
                 <span class="ic">@include('tap.icon', ['name' => $site])</span>
                 <span><b>{{ $reviewNames[$site] ?? ucfirst($site) }}</b><small><x-tr k="tap.review_cta" /></small></span>
                 <span class="go">@include('tap.icon', ['name' => 'arrow'])</span>
@@ -271,10 +271,10 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
                 @if ($b->address)<p><x-tr :text="$b->address" /></p>@endif
                 <div class="actions">
                     @if ($b->directionsUrl())
-                    <a class="act" href="{{ $b->directionsUrl() }}" target="_blank" rel="noopener">@include('tap.icon', ['name' => 'pin'])<x-tr k="tap.directions" /></a>
+                    <a class="act" href="{{ $b->directionsUrl() }}" target="_blank" rel="noopener" data-track="directions:{{ $b->slug }}">@include('tap.icon', ['name' => 'pin'])<x-tr k="tap.directions" /></a>
                     @endif
                     @if ($b->phone)
-                    <a class="act" href="tel:{{ preg_replace('/[^0-9+]/', '', $b->phone) }}">@include('tap.icon', ['name' => 'phone'])<x-tr k="tap.call" /></a>
+                    <a class="act" href="tel:{{ preg_replace('/[^0-9+]/', '', $b->phone) }}" data-track="call:{{ $b->slug }}">@include('tap.icon', ['name' => 'phone'])<x-tr k="tap.call" /></a>
                     @endif
                 </div>
             </div>
@@ -289,7 +289,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
             <div class="wifi-row"><span><x-tr k="tap.wifi_network" /></span><b>{{ $wifi['ssid'] }}</b></div>
             @if ($wifi['password'] !== '')
             <div class="wifi-row"><span><x-tr k="tap.wifi_password" /></span><b id="wifi-pass">{{ $wifi['password'] }}</b>
-                <button type="button" class="copy" id="wifi-copy"><x-tr k="tap.copy" /></button></div>
+                <button type="button" class="copy" id="wifi-copy" data-track="wifi"><x-tr k="tap.copy" /></button></div>
             @endif
         </div>
     </section>
@@ -306,7 +306,7 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
         @if ($social)
         <ul class="socials-foot" aria-label="{{ $t('social') }}">
             @foreach ($social as $s)
-            <li><a href="{{ $s['url'] }}" target="_blank" rel="noopener">@include('tap.icon', ['name' => $s['id']])<span>{{ $socialNames[$s['id']] }}</span>@if ($s['handle'])<span class="handle">{{ $s['handle'] }}</span>@endif</a></li>
+            <li><a href="{{ $s['url'] }}" target="_blank" rel="noopener" data-track="social:{{ $s['id'] }}">@include('tap.icon', ['name' => $s['id']])<span>{{ $socialNames[$s['id']] }}</span>@if ($s['handle'])<span class="handle">{{ $s['handle'] }}</span>@endif</a></li>
             @endforeach
         </ul>
         @endif
@@ -339,6 +339,16 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
   function show(el, on) { if (el) el.hidden = !on; }
+
+  // Clicks are counted with a beacon: the link itself stays a plain, direct link.
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-track]'); if (!el) return;
+    var body = JSON.stringify({ token: TOKEN, target: el.getAttribute('data-track') });
+    var url = @json(url('/s/event'));
+    if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' })))) {
+      try { fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }); } catch (x) {}
+    }
+  });
 
   var survey = document.querySelector('.survey');
   if (survey) {

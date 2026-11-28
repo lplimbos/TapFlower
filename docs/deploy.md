@@ -73,3 +73,13 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 - Answers go to `survey_answers` (restaurant, branch, card and the waiter holding the card at tap time); "Avisar al gerente directamente" messages go to `manager_messages`. Alert emails for both come with WP5.
 - Diner routes (`/{slug}`, `/c/{code}`, `/privacidad`, `/s/*`) run without session or CSRF cookies; the page carries an encrypted visit token (12 h) instead. Rate limits per hashed IP: 60 answer posts and 5 manager messages per 10 minutes.
 - No review gating: the answer endpoint returns the same `{"ok": true}` whatever the score, and nothing on the page reacts to answers. `tests/Feature/SurveyTest.php` checks this.
+
+## Tracking and alerts (WP5)
+
+- Events (`events` table): `tap` (chip, `?n`), `scan` (QR, `?q`), `visit` (`/{slug}` or a card link with no marker), and `click` (`target` = `menu`, `review:google`, `social:instagram`, `directions:<branch>`, `call:<branch>`, `wifi`, `manager_open`). Each carries restaurant, branch, card, the waiter holding the card at tap time, a visit id (`session_token`, shared with that visit's survey answers) and a coarse device type. Survey answers stay in `survey_answers`, manager messages in `manager_messages`.
+- Not counted: bots and link previews (WhatsApp, Facebook, Google, scripts, empty user agent) and browser prefetches. They still get the page, without a survey.
+- Duplicates: the same phone (salted hash of IP + browser) opening the same card or link again within 60 s is one event; repeated clicks on the same link within 10 s are one click.
+- Clicks are sent with `navigator.sendBeacon` to `POST /s/event`; links stay direct.
+- Alerts: any 1–2 rating or any "Avisar al gerente" message queues an alert. `tapflower:send-alerts` (scheduler, every minute) waits 3 minutes, then sends ONE email per diner visit with the low ratings, messages, waiter, branch, card and the visit's other answers. A rating raised in the meantime is not reported. A "No" to the waiter-introduction question is not an alert. Failed sends retry up to 5 times; see `alerts.status/error`.
+- Recipient: the restaurant's `alert_email`, else `TAPFLOWER_ALERT_EMAIL`. If the diner left an email, replying to the alert goes to them.
+- Mail: keep `MAIL_MAILER=log` until the `donotreply@marketingsunflower.com` mailbox exists (alerts then appear in `storage/logs/laravel.log`). Then set in the server `.env`: `MAIL_MAILER=smtp`, `MAIL_SCHEME=smtps`, `MAIL_HOST=smtp.hostinger.com`, `MAIL_PORT=465`, `MAIL_USERNAME=donotreply@marketingsunflower.com`, `MAIL_PASSWORD=…`, then `php artisan config:cache`.

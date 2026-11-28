@@ -34,6 +34,7 @@ Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, Va
 
     Route::post('/s/answers', [SurveyController::class, 'answers'])->name('survey.answers');
     Route::post('/s/manager', [SurveyController::class, 'manager'])->name('survey.manager');
+    Route::post('/s/event', [SurveyController::class, 'event'])->name('survey.event');
 
     // Aviso de privacidad (ES/EN), linked from every tap page.
     Route::view('/privacidad', 'privacy')->name('privacy');

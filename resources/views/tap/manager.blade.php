@@ -1,5 +1,5 @@
 {{-- "Tell the manager directly": always offered, next to the review links, whatever the survey answers. --}}
-<button type="button" class="link manager-open js-only" aria-expanded="false" aria-controls="manager-form">
+<button type="button" class="link manager-open js-only" aria-expanded="false" aria-controls="manager-form" data-track="manager_open">
     <span class="ic">@include('tap.icon', ['name' => 'chat'])</span>
     <span><b><x-tr k="tap.manager_title" /></b><small><x-tr k="tap.manager_sub" /></small></span>
     <span class="go">@include('tap.icon', ['name' => 'arrow'])</span>

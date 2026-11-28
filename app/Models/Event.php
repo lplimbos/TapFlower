@@ -28,4 +28,10 @@ class Event extends Model
 
         return hash('sha256', $salt.'|'.$ip);
     }
+
+    /** Salted hash of IP + browser: "the same phone" for collapsing duplicate taps. Never reversible. */
+    public static function hashVisitor(?string $ip, ?string $userAgent): ?string
+    {
+        return $ip ? self::hashIp($ip.'|'.substr((string) $userAgent, 0, 300)) : null;
+    }
 }

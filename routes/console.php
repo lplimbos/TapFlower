@@ -9,3 +9,6 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('tapflower:heartbeat')->everyMinute();
+
+// Same-day alerts (low ratings, "tell the manager"): checked every minute, sent after a short grace period.
+Schedule::command('tapflower:send-alerts')->everyMinute()->withoutOverlapping(10);
