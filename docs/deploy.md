@@ -12,26 +12,29 @@ Never commit credentials; SSH/DB secrets live outside the repo.
    git clone git@github.com:lplimbos/TapFlower.git tap-staging
    cd tap-staging
    composer install --no-dev --optimize-autoloader
-   cp .env.example .env && php artisan key:generate
+   cp .env.example .env && php artisan key:generate   # use the PHP 8.4 binary on the host
    ```
-4. Edit `.env` on the server: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, `DB_CONNECTION=mysql` with `DB_HOST/DB_DATABASE/DB_USERNAME/DB_PASSWORD`, `TAPFLOWER_IP_SALT` (random string), `QUEUE_CONNECTION=database`.
+4. Edit `.env` on the server: `APP_ENV=staging`, `APP_DEBUG=false`, `APP_URL`, `DB_CONNECTION=mysql` with `DB_HOST/DB_DATABASE/DB_USERNAME/DB_PASSWORD`, `TAPFLOWER_IP_SALT` (random string; if left empty it falls back to `APP_KEY`, and hashing refuses to run with no salt at all), `QUEUE_CONNECTION=database`.
 5. `php artisan migrate --force && php artisan db:seed --force && php artisan storage:link`
 6. Cron (hPanel → Advanced → Cron Jobs, every minute):
    ```
-   * * * * * cd /home/<user>/domains/marketingsunflower.com/tap-staging && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
+   * * * * * cd /home/<user>/domains/marketingsunflower.com/tap-staging && /opt/alt/php84/usr/bin/php artisan schedule:run >> /dev/null 2>&1
    ```
-   Use the PHP binary path matching the version selected in hPanel.
+   Use the PHP 8.4 binary (`/opt/alt/php84/usr/bin/php`); the default `php` on the host is 8.2 and will not work.
 
 There are no long-running workers: queued work is processed by the scheduler (`queue:work --stop-when-empty`, added when the first queued job exists).
 
 ## Each release
 
+Staging has no `.git` and no GitHub access; it is released by uploading `git archive` over SSH. From a clean checkout of the branch to ship:
+
 ```sh
-cd tap-staging && git pull --ff-only
-composer install --no-dev --optimize-autoloader
-php artisan migrate --force
-php artisan config:cache && php artisan route:cache && php artisan view:cache
+SSH_KEY=/path/to/deploy_key scripts/release-staging.sh
 ```
+
+The script uploads tracked files (the server's `.env`, `vendor/` and `storage/` are untouched), re-applies the server-only `AddHandler application/x-httpd-php84 .php` line to `public/.htaccess` (the upload overwrites it; without it the site falls back to PHP 8.3 and the lockfile check fails), then runs `composer install --no-dev`, `migrate --force` and the caches with PHP 8.4. Host, port and paths can be overridden with `STAGING_SSH`, `STAGING_SSH_PORT`, `STAGING_DIR`, `STAGING_PHP`.
+
+For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `composer install --no-dev --optimize-autoloader`, `php artisan migrate --force`, then the three `*:cache` commands, all with PHP 8.4.
 
 ## Verifying
 

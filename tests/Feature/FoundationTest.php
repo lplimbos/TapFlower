@@ -56,6 +56,26 @@ class FoundationTest extends TestCase
         $this->assertNull(Event::hashIp(null));
     }
 
+    public function test_ip_hash_depends_on_salt(): void
+    {
+        config(['tapflower.ip_salt' => 'salt-a']);
+        $a = Event::hashIp('203.0.113.9');
+        config(['tapflower.ip_salt' => 'salt-b']);
+        $this->assertNotSame($a, Event::hashIp('203.0.113.9'));
+        $this->assertNotSame(hash('sha256', '|203.0.113.9'), $a);
+    }
+
+    public function test_empty_ip_salt_env_falls_back_to_app_key_and_never_hashes_unsalted(): void
+    {
+        // phpunit.xml sets TAPFLOWER_IP_SALT="" (the .env.example default).
+        $this->assertNotSame('', config('tapflower.ip_salt'));
+        $this->assertNotSame(hash('sha256', '|203.0.113.9'), Event::hashIp('203.0.113.9'));
+
+        config(['tapflower.ip_salt' => '']);
+        $this->expectException(\RuntimeException::class);
+        Event::hashIp('203.0.113.9');
+    }
+
     public function test_heartbeat_writes_log_line(): void
     {
         config(['tapflower.heartbeat_log' => $f = tempnam(sys_get_temp_dir(), 'hb')]);
