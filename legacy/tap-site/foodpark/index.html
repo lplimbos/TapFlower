@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Food Park PV · Comida para todos los gustos</title>
+<meta name="description" content="Food Park PV: más de 10 opciones de comida, abierto todos los días en Puerto Vallarta.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B0B0B">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0B0B;--card:#161616;--yel:#FFE500;--ink:#FFFFFF;--mut:#B9B9B9;--line:#2A2A2A}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Poppins",sans-serif;min-height:100vh}
+main{max-width:460px;margin:0 auto;padding:0 18px 36px}
+.check{height:16px;margin:0 -18px;background:conic-gradient(var(--bg) 25%,var(--yel) 0 50%,var(--bg) 0 75%,var(--yel) 0) 0 0/16px 16px}
+.top{position:relative;text-align:center;padding:26px 0 24px}
+.lang{position:absolute;right:0;top:18px;display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:#111}
+.lang button{border:0;background:transparent;font:600 12px "Poppins",sans-serif;letter-spacing:.1em;color:var(--mut);padding:5px 11px;border-radius:999px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--yel);color:#000}
+.logo{width:190px;height:190px;margin:30px auto 0;border-radius:50%;background:var(--yel);border:5px solid #000;outline:3px solid var(--yel);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 60px -10px rgba(255,229,0,.45);position:relative}
+.logo span{font:400 64px/.86 "Anton",sans-serif;color:#000;letter-spacing:.005em}
+.logo small{position:absolute;right:14px;bottom:44px;font:700 9px "Poppins",sans-serif;color:#000;border:1.5px solid #000;border-radius:50%;width:18px;height:18px;display:flex;align-items:center;justify-content:center}
+.tag{margin-top:20px;font:400 30px/1.05 "Anton",sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.tag b{color:var(--yel);font-weight:400}
+.pills{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.pill{font:600 13px "Poppins",sans-serif;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;gap:7px}
+.dot{width:8px;height:8px;border-radius:50%;background:#777}
+.pill.open .dot{background:#34D058;box-shadow:0 0 8px #34D058}
+.pill.closed .dot{background:#FF5A4F}
+.badge{display:none;margin:14px auto 0;width:max-content;font:400 18px "Anton",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#000;background:var(--yel);padding:5px 16px;border-radius:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-decoration:none;border-radius:14px;padding:15px 12px;font:400 21px/1 "Anton",sans-serif;letter-spacing:.04em;text-transform:uppercase;transition:transform .12s ease;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:scale(.97)}
+.btn svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.btn.y{background:var(--yel);color:#000}
+.btn.d{background:#000;color:var(--ink);border:1.5px solid var(--line)}
+.btn.d svg{color:var(--yel)}
+.stack{display:flex;flex-direction:column;gap:14px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 16px 16px}
+.card.yel{background:var(--yel);border-color:var(--yel);color:#000}
+.card h2{font:400 30px/1 "Anton",sans-serif;text-transform:uppercase;letter-spacing:.02em;text-align:center}
+.card p.s{text-align:center;font-size:14px;color:var(--mut);margin:6px 0 14px}
+.card.yel p.s{color:#2b2b2b;font-weight:500}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row .btn{font-size:18px;padding:13px 8px}
+.food{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.food span{font:600 14px "Poppins",sans-serif;padding:8px 13px;border-radius:999px;border:1.5px solid var(--yel);color:var(--yel)}
+.ev{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ev a{text-decoration:none;color:var(--ink);background:#000;border:1px solid var(--line);border-radius:14px;padding:12px;font:600 14px "Poppins",sans-serif;display:flex;align-items:center;gap:10px}
+.ev a i{font-style:normal;width:34px;height:34px;flex:none;border-radius:50%;background:var(--yel);display:flex;align-items:center;justify-content:center;font-size:17px}
+.addr{font-size:14px;line-height:1.5;color:var(--mut);text-align:center;margin:6px 0 14px}
+.addr b{color:var(--ink);font-weight:600}
+footer{text-align:center;margin-top:24px;font-size:12px;color:var(--mut)}
+footer a{color:var(--yel)}
+</style>
+</head>
+<body>
+<main>
+  <div class="check"></div>
+  <header class="top">
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <div class="logo" role="img" aria-label="Food Park PV"><span>FOOD</span><span>PARK</span><small>PV</small></div>
+    <div class="tag" data-t="tag"><b>Comida</b> para todos los gustos</div>
+    <div class="pills">
+      <div class="pill" id="openPill"><span class="dot"></span><span id="openTxt">3:00 pm – 11:00 pm</span></div>
+      <div class="pill" data-t="options">+10 opciones de comida</div>
+    </div>
+    <div class="badge" id="badge"></div>
+  </header>
+
+  <div class="stack">
+    <section class="card yel">
+      <h2 data-t="enjoyed">¿Te gustó?</h2>
+      <p class="s" data-t="reviewSub">Déjanos tu reseña, nos ayuda muchísimo</p>
+      <div class="row" style="grid-template-columns:1fr">
+        <a class="btn d" href="https://search.google.com/local/writereview?placeid=ChIJ2dMMRr9FIYQRjrf9toUhJzg" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z"/></svg>Google</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-t="follow">Síguenos</h2>
+      <p class="s" data-t="followSub">Etiquétanos en tus fotos · @foodparkpv</p>
+      <div class="row">
+        <a class="btn y" href="https://www.instagram.com/foodparkpv/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8v.01"/></svg>Instagram</a>
+        <a class="btn y" href="https://www.facebook.com/share/19xNXcnZVb/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M14.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H8.9v3h2.6V21"/></svg>Facebook</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-t="whatsHere">¿Qué se te antoja?</h2>
+      <p class="s" data-t="whatsSub">Elige, comparte y repite</p>
+      <div class="food" id="food"></div>
+    </section>
+
+    <section class="card">
+      <h2 data-t="events">Eventos</h2>
+      <p class="s" data-t="eventsSub">Siempre pasa algo en Food Park</p>
+      <div class="ev">
+        <a href="https://www.instagram.com/foodparkpv/" target="_blank" rel="noopener"><i>🛍️</i>Bazar Day</a>
+        <a href="https://www.instagram.com/foodparkpv/" target="_blank" rel="noopener"><i>🧸</i>Kids Bazar</a>
+        <a href="https://www.instagram.com/foodparkpv/" target="_blank" rel="noopener"><i>🧘</i>Yoga</a>
+        <a href="https://www.instagram.com/foodparkpv/" target="_blank" rel="noopener"><i>🎨</i>BazART</a>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 data-t="visit">Visítanos</h2>
+      <p class="addr"><b>Francisco Medina Ascencio 2450</b><br>Zona Hotelera Norte, Puerto Vallarta, Jal. 48312<br><span data-t="daily">Abierto todos los días · 3:00 pm – 11:00 pm</span></p>
+      <a class="btn y" href="https://www.google.com/maps/search/?api=1&query=Food+Park+Puerto+Vallarta&query_place_id=ChIJ2dMMRr9FIYQRjrf9toUhJzg" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg><span data-t="directions">Cómo llegar</span></a>
+    </section>
+  </div>
+
+  <footer><span data-t="by">Tarjeta inteligente por</span> <a href="https://marketingsunflower.com">Marketing Sunflower</a></footer>
+  <div class="check" style="margin-top:22px"></div>
+</main>
+<script>
+(function(){
+var T={
+ es:{tag:"<b>Comida</b> para todos los gustos",options:"+10 opciones de comida",enjoyed:"¿Te gustó?",reviewSub:"Déjanos tu reseña, nos ayuda muchísimo",follow:"Síguenos",followSub:"Etiquétanos en tus fotos · @foodparkpv",whatsHere:"¿Qué se te antoja?",whatsSub:"Elige, comparte y repite",events:"Eventos",eventsSub:"Siempre pasa algo en Food Park",visit:"Visítanos",daily:"Abierto todos los días · 3:00 pm – 11:00 pm",directions:"Cómo llegar",by:"Tarjeta inteligente por",open:"Abierto ahora · cierra 11 pm",closed:"Cerrado · abre a las 3 pm",table:"Mesa ",food:["Sushi","Hamburguesas","Alitas","Pasta","Snacks","Postres","Café","Mixología"]},
+ en:{tag:"<b>Food</b> for every taste",options:"10+ food options",enjoyed:"Enjoyed it?",reviewSub:"Leave us a review, it means a lot",follow:"Follow us",followSub:"Tag us in your photos · @foodparkpv",whatsHere:"What are you craving?",whatsSub:"Pick, share, repeat",events:"Events",eventsSub:"There's always something on at Food Park",visit:"Visit us",daily:"Open every day · 3:00 pm – 11:00 pm",directions:"Directions",by:"Smart card by",open:"Open now · closes 11 pm",closed:"Closed · opens at 3 pm",table:"Table ",food:["Sushi","Burgers","Wings","Pasta","Snacks","Desserts","Coffee","Cocktails"]}
+};
+var params=new URLSearchParams(location.search),saved=null;
+try{saved=localStorage.getItem("fp_lang");}catch(e){}
+var lang=params.get("lang")||(((navigator.languages&&navigator.languages[0])||navigator.language||"es").toLowerCase().indexOf("es")===0?"es":"en");
+var table=params.get("mesa")||params.get("table");
+function isOpen(){try{var h=parseInt(new Intl.DateTimeFormat("en-US",{hour:"numeric",hour12:false,timeZone:"America/Mexico_City"}).format(new Date()),10)%24;return h>=15&&h<23;}catch(e){return null;}}
+function render(){
+ var t=T[lang];document.documentElement.lang=lang;
+ document.querySelectorAll("[data-t]").forEach(function(el){var v=t[el.getAttribute("data-t")];if(typeof v==="string"){el.innerHTML=v;}});
+ document.querySelectorAll(".lang button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.lang===lang?"true":"false");});
+ document.getElementById("food").innerHTML=t.food.map(function(f){return"<span>"+f+"</span>";}).join("");
+ var o=isOpen(),p=document.getElementById("openPill");
+ if(o!==null){p.className="pill "+(o?"open":"closed");document.getElementById("openTxt").textContent=o?t.open:t.closed;}
+ var b=document.getElementById("badge");
+ if(table){b.style.display="block";b.textContent=t.table+table.replace(/[^\w-]/g,"").slice(0,6);}
+ try{localStorage.setItem("fp_lang",lang);}catch(e){}
+}
+document.querySelectorAll(".lang button").forEach(function(b){b.addEventListener("click",function(){lang=b.dataset.lang;render();});});
+render();
+})();
+</script>
+</body>
+</html>

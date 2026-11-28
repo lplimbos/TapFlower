@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tuk Tuk's · Un sabor de Asia</title>
+<meta name="description" content="Menú, reseñas y ubicación de Tuk Tuk's, Puerto Vallarta.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0F0D0C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&family=Barlow+Semi+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&text=%E5%89%8D%E8%8F%9C%E6%B9%AF%E4%B8%BB%E5%92%96%E5%96%B1%E5%AF%BF%E5%8F%B8%E5%91%B3&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F0D0C;--ink:#F3EADB;--mut:#CDBFAA;--gold:#E6B85C;--gold2:#F6CF7A;--rule:#6B5A44;--red:#9C1C25;--red2:#7C141C;--chili:#EE5A47;--cream:#F1E6D3}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font-family:"Barlow Semi Condensed",sans-serif;font-size:16px;min-height:100vh}
+main{max-width:460px;margin:0 auto;padding:0 18px 40px;position:relative}
+.top{position:relative;padding:22px 0 26px;text-align:center;overflow:hidden}
+.top .frame{position:absolute;inset:12px 0 0;border:1px solid rgba(230,184,92,.45);pointer-events:none}
+.kanji{position:absolute;left:14px;top:26px;font:700 48px/1 "Noto Serif JP",serif;color:var(--gold);opacity:.9}
+.lang{position:absolute;right:12px;top:30px;display:flex;border:1px solid var(--rule);border-radius:999px;padding:3px;background:rgba(15,13,12,.7);z-index:2}
+.lang button{border:0;background:transparent;font:600 12px "Barlow Semi Condensed",sans-serif;letter-spacing:.14em;color:var(--mut);padding:5px 11px;border-radius:999px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--gold);color:var(--bg)}
+.disc{width:250px;height:250px;margin:58px auto 0;border-radius:50%;background:var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 0 0 10px rgba(156,28,37,.18)}
+.disc .wm{font:700 56px/1 "Antonio",sans-serif;letter-spacing:.04em;color:#FBF1E1}
+.disc .sl{font:500 13px "Barlow Semi Condensed",sans-serif;letter-spacing:.3em;color:var(--gold2);text-transform:uppercase}
+.dots{margin-top:26px;font:700 13px "Barlow Semi Condensed",sans-serif;letter-spacing:.32em;color:var(--gold);text-transform:uppercase}
+.hl{margin-top:8px;font:700 40px/1.04 "Antonio",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.cz{margin-top:12px;font:500 14px/1.5 "Barlow Semi Condensed",sans-serif;letter-spacing:.18em;color:var(--mut);text-transform:uppercase}
+.badge{display:none;margin:16px auto 0;width:max-content;font:700 13px "Barlow Semi Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--bg);background:var(--gold);padding:5px 14px;border-radius:999px}
+.wave{position:absolute;left:0;right:0;bottom:0;height:120px;background-image:repeating-radial-gradient(circle at 50% 100%,transparent 0 9px,rgba(230,184,92,.45) 9px 10.5px);background-size:56px 28px;-webkit-mask-image:linear-gradient(to top,#000,transparent);mask-image:linear-gradient(to top,#000,transparent);pointer-events:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-decoration:none;border-radius:12px;padding:14px 12px;font:700 20px/1 "Antonio",sans-serif;letter-spacing:.08em;text-transform:uppercase;transition:transform .12s ease;-webkit-tap-highlight-color:transparent;cursor:pointer;border:0}
+.btn:active{transform:scale(.97)}
+.btn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn.gold{background:var(--gold);color:var(--bg);font-size:24px;padding:17px}
+.btn.line{background:transparent;color:var(--ink);border:1.5px solid var(--gold)}
+.btn.dark{background:var(--bg);color:var(--gold2);border:1.5px solid rgba(246,207,122,.6)}
+.stack{display:flex;flex-direction:column;gap:14px;margin-top:20px}
+.card{position:relative;border-radius:16px;padding:20px 16px 16px;overflow:hidden}
+.card.red{background:var(--red)}
+.card.blk{border:1px solid var(--rule)}
+.card h2{font:700 26px/1.05 "Antonio",sans-serif;letter-spacing:.07em;text-transform:uppercase;text-align:center;color:#FBF1E1}
+.card.blk h2{color:var(--gold)}
+.card p.s{text-align:center;font-size:15px;color:#F4DCCB;margin:4px 0 14px}
+.card.blk p.s{color:var(--mut)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row .btn{font-size:17px;padding:13px 8px}
+.menu{margin-top:30px}
+.menu-h{text-align:center}
+.menu-h .dots{margin:0}
+.menu-h h2{font:700 36px/1.05 "Antonio",sans-serif;letter-spacing:.08em;text-transform:uppercase;margin-top:6px}
+.chips{position:sticky;top:0;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:12px 2px;margin:10px -18px 0;padding-left:18px;padding-right:18px;background:linear-gradient(var(--bg) 80%,rgba(15,13,12,0));scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips a{flex:none;text-decoration:none;font:600 14px "Barlow Semi Condensed",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);border:1px solid var(--rule);border-radius:999px;padding:7px 13px;white-space:nowrap}
+.chips a span{font-family:"Noto Serif JP",serif;color:var(--gold);margin-right:6px;letter-spacing:0}
+.sec{padding-top:18px;scroll-margin-top:58px}
+.sh{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sh .jp{font:700 18px "Noto Serif JP",serif;color:var(--gold)}
+.sh h3{font:700 26px/1.05 "Antonio",sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--gold)}
+.sh i{flex:1;height:1px;background:var(--rule)}
+.sec.red{background:var(--red);margin:18px -18px 0;padding:18px 18px 8px;--gold:#F6CF7A;--mut:#F4DCCB;--rule:#D8808A;--chili:#FFD27A}
+.sec.cream{background:var(--cream);color:#1D1512;margin:18px -18px 0;padding:18px 18px 8px;--gold:#A11D26;--mut:#4E4137;--rule:#B9A68B;--chili:#C2281C}
+.dish{padding:10px 0;border-bottom:1px solid rgba(107,90,68,.45)}
+.sec.cream .dish{border-bottom-color:rgba(185,166,139,.6)}
+.sec.red .dish{border-bottom-color:rgba(216,128,138,.45)}
+.dish:last-child{border-bottom:0}
+.hd{display:flex;align-items:baseline;gap:6px;font:700 18px/1.15 "Antonio",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.hd .n{flex:1}
+.hd small{font:600 12px "Barlow Semi Condensed",sans-serif;letter-spacing:.06em;color:var(--mut);margin-left:5px}
+.hd .pr{color:var(--gold);white-space:nowrap}
+.ds{margin-top:3px;font-size:14.5px;line-height:1.3;color:var(--mut)}
+.op{margin-top:5px;font-size:14px;line-height:1.45}
+.op em{font-style:normal;font-weight:700;color:var(--gold)}
+.op b{font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-right:3px}
+.ic{width:14px;height:14px;fill:currentColor;vertical-align:-1px;margin-left:5px}
+.ch{color:var(--chili)}
+.cw{color:var(--gold)}
+.lg{display:flex;gap:18px;justify-content:center;font-size:14px;color:var(--mut);margin-top:14px}
+.lg .ic{margin:0 5px 0 0}
+footer{text-align:center;margin-top:28px;font-size:13px;letter-spacing:.06em;color:var(--mut)}
+footer a{color:var(--gold)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="ch" viewBox="0 0 16 16"><path d="M13 1.5c.8-.3 1.5.4 1.1 1.1-.2.4-.6.7-1 .8.2 1.2 0 2.6-.8 4C10.8 10.8 7 14 1.8 14.6c-.5.1-.7-.4-.4-.8 2.9-2.7 3.8-4.7 4.3-7.2.3-1.7 1.5-2.9 3.1-3.2.9-.2 1.5-.6 2.1-1.4.4-.5.9-.5 1.100-.5z"/></symbol>
+<symbol id="cw" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1.5 2.5l2.8 1.6C5.4 3.8 6.7 3.6 8 3.6s2.6.2 3.7.5l2.8-1.6-.6 3.4c.4.7.6 1.5.6 2.4 0 3.1-2.7 5.7-6.5 5.7S1.5 11 1.5 7.900c0-.9.2-1.7.6-2.4l-.6-3zM5.5 8.8a1 1 0 100-2 1 1 0 000 2zm5 0a1 1 0 100-2 1 1 0 000 2zM6 11.2c0 .5.9 1 2 1s2-.5 2-1H6z"/></symbol>
+</defs></svg>
+<main>
+  <header class="top">
+    <div class="frame"></div>
+    <div class="kanji" aria-hidden="true">味</div>
+    <div class="lang" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="es" aria-pressed="true">ES</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
+    <div class="disc"><div class="wm">TUK TUK'S</div><div class="sl" data-t="slogan">Un sabor de Asia</div></div>
+    <div class="dots">· · ·&nbsp; <span data-t="menuWord">Menú</span> &nbsp;· · ·</div>
+    <div class="hl" data-t="headline" data-html>Un viaje<br>de sabores</div>
+    <div class="cz" data-t="cuisines">Tailandesa · Vietnamita<br>Japonesa · Coreana</div>
+    <div class="badge" id="badge"></div>
+    <div class="wave"></div>
+  </header>
+
+  <div class="stack">
+    <a class="btn gold" href="#menu"><svg viewBox="0 0 24 24"><path d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M8 8h6M8 12h6M8 16h4"/></svg><span data-t="seeMenu">Ver menú</span></a>
+
+    <section class="card red">
+      <h2 data-t="enjoyed">¿Te gustó?</h2>
+      <p class="s" data-t="reviewSub">Tu reseña nos ayuda muchísimo</p>
+      <div class="row">
+        <a class="btn dark" href="https://www.google.com/maps/search/?api=1&query=Tuk+Tuk%27s+Puerto+Vallarta" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1L3.2 9.4l6.1-.8z"/></svg>Google</a>
+        <a class="btn dark" href="https://www.tripadvisor.com/Search?q=Tuk%20Tuk%20Puerto%20Vallarta" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><circle cx="7.5" cy="13" r="3.5"/><circle cx="16.5" cy="13" r="3.5"/><path d="M4 8.5C6.5 6.8 9.2 6 12 6s5.5.8 8 2.5"/></svg>TripAdvisor</a>
+      </div>
+    </section>
+
+    <section class="card blk">
+      <h2 data-t="visit">Visítanos</h2>
+      <p class="s">Puerto Vallarta, Jalisco</p>
+      <a class="btn line" href="https://www.google.com/maps/search/?api=1&query=Tuk+Tuk%27s+Puerto+Vallarta" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.4"/></svg><span data-t="directions">Cómo llegar</span></a>
+    </section>
+  </div>
+
+  <section class="menu" id="menu">
+    <div class="menu-h"><div class="dots">· · ·&nbsp; Tuk Tuk's &nbsp;· · ·</div><h2 data-t="menuTitle">Nuestro menú</h2></div>
+    <nav class="chips" id="chips"></nav>
+    <div id="menuBody"></div>
+    <div class="lg" id="legend"></div>
+  </section>
+
+  <footer><span data-t="by">Tarjeta inteligente por</span> <a href="https://marketingsunflower.com">Marketing Sunflower</a></footer>
+</main>
+
+<script>
+(function(){
+var T={
+ es:{slogan:"Un sabor de Asia",menuWord:"Menú",headline:"Un viaje<br>de sabores",cuisines:"Tailandesa · Vietnamita<br>Japonesa · Coreana",seeMenu:"Ver menú",enjoyed:"¿Te gustó?",reviewSub:"Tu reseña nos ayuda muchísimo",visit:"Visítanos",directions:"Cómo llegar",menuTitle:"Nuestro menú",by:"Tarjeta inteligente por",spicy:"Picante",dairy:"Contiene lácteos",table:"Mesa "},
+ en:{slogan:"A taste of Asia",menuWord:"Menu",headline:"A journey<br>of flavors",cuisines:"Thai · Vietnamese<br>Japanese · Korean",seeMenu:"See the menu",enjoyed:"Enjoyed it?",reviewSub:"Your review means the world to us",visit:"Visit us",directions:"Directions",menuTitle:"Our menu",by:"Smart card by",spicy:"Spicy",dairy:"Contains dairy",table:"Table "}
+};
+// [es name, en name, qty, price, flags, es desc, en desc, es opts, en opts]
+var M=[
+ {id:"entradas",jp:"前菜",es:"Entradas",en:"Appetizers",cls:"",items:[
+  ["Rollo primavera vietnamita","Vietnamese spring roll","3","160","c","Fritos y rellenos de cerdo molido, camarón, verduras, fideos y champiñones, con salsa de pescado de la casa.","Deep fried, filled with ground pork, shrimp, vegetables, noodles and mushrooms, served with house fish sauce."],
+  ["Gyozas","Gyoza","5","160","c","Rellenas de cerdo molido y verduras, doradas a la sartén y servidas con salsa.","Filled with ground pork and vegetables, pan fried and served with sauce."],
+  ["Rollo primavera","Spring roll","3","140","","Fritos y rellenos de verduras encurtidas, con salsa de chile dulce.","Deep fried, filled with pickled vegetables, served with sweet chilli sauce."],
+  ["Korokke","Korokke","3","150","d","Croqueta japonesa de papa con sabor a curry, rellena de queso fundido y elote, con salsa tonkatsu.","Japanese curry-flavored potato croquette filled with melted cheese and corn, served with tonkatsu sauce."],
+  ["Brochetas de pollo","Chicken skewers","3","160","","A la parrilla, servidas con salsa de cacahuate.","Grilled and served with peanut sauce."],
+  ["Camarones bang bang","Bang bang shrimp","6","200","c","Camarones empanizados y fritos, bañados en salsa bang bang, sobre arroz.","Deep fried breaded shrimp covered with bang bang sauce, served on rice."],
+  ["Alitas Tuk Tuks","Tuk Tuks wings","6","170","","Alitas crujientes; elige una de tres opciones.","Perfectly fried crispy wings; choose one of three options.","<b>Secas</b> ajo, cebollín y salsa picante de mango<br><b>Búfalo vietnamita</b> con miso ranch<br><b>Thai sticky</b> agridulce con ajonjolí","<b>Dry</b> garlic, green onion and spicy mango sauce<br><b>Buffalo Vietnamese</b> with miso ranch<br><b>Thai sticky</b> sweet and sour with sesame"],
+  ["Arroz crujiente","Crispy rice cakes","4","150","","Con aguacate, mayonesa picante, salsa de anguila, cebollín y atún poke, salmón picante o tampico.","Topped with avocado, spicy mayo, eel sauce, green onion and poke tuna, spicy salmon or tampico."],
+  ["Platón vietnamita","Vietnamese share platter","2P","290","c","2 brochetas de pollo, 2 rollos vietnamitas, 70 g de cerdo asado y jamón vietnamita, con vermicelli, verduras y salsa de pescado.","2 chicken skewers, 2 Vietnamese spring rolls, 70 g grilled pork and Vietnamese ham, with vermicelli, vegetables and fish sauce."],
+  ["Ensalada de papaya","Papaya salad","","160","c","Papaya verde, cebolla, zanahoria, ejotes, jitomate, aderezo thai, cacahuate y hierbas frescas.","Green papaya, onion, carrot, green beans, tomatoes, Thai dressing, peanuts and fresh herbs.","<b>Extra</b> Camarón <em>$70</em> · Panceta <em>$60</em>","<b>Add</b> Shrimp <em>$70</em> · Pork belly <em>$60</em>"],
+  ["Yam som o","Yam som o","","150","c","Ensalada thai de pomelo con hierbas, zanahoria, cebolla y cacahuate en aderezo dulce, ácido y picante.","Thai pomelo salad with herbs, carrots, onion and roasted peanuts in a sweet, sour and spicy dressing.","<b>Extra</b> Camarón <em>$70</em>","<b>Add</b> Shrimp <em>$70</em>"],
+  ["Rollos frescos","Rolling fresh","","150","","Papel de arroz con lechuga, vermicelli, verduras, jícama y hierbas, con salsas de la casa y camarón, res, pollo, cerdo o mixto.","Rice paper roll with lettuce, vermicelli, vegetables, jicama and herbs, house sauces and shrimp, beef, chicken, pork or mix."]
+ ]},
+ {id:"sopas",jp:"湯",es:"Sopas",en:"Soup",cls:"cream",items:[
+  ["Sopa miso","Miso soup","","140","","Fideos de cristal, wakame, aguacate, camarón y cebollín.","Glass noodles, wakame, avocado, shrimp and green onion."],
+  ["Pho","Pho","","270","","Caldo de res aromático con fideos de arroz, 70 g de rib eye, 70 g de brisket, germinado, albahaca y jalapeño.","Aromatic beef broth with rice noodles, 70 g rib eye, 70 g brisket, bean sprouts, basil and jalapeño."],
+  ["Pho especial","Pho special","","330","","Como el pho, más albóndigas asiáticas y cola de res.","Our pho plus Asian meatballs and ox tail."]
+ ]},
+ {id:"fuertes",jp:"主菜",es:"Platos fuertes",en:"Entrees",cls:"",items:[
+  ["Pad Thai","Pad Thai","","","","Fideos de arroz en salsa de tamarindo con tofu, huevo, cacahuate, germinado, cebollín y cilantro.","Rice noodles in tamarind sauce with tofu, egg, peanuts, bean sprouts, green onion and cilantro.","Vegetariano <em>$190</em> · Pollo <em>$210</em> · Res <em>$230</em> · Camarón <em>$250</em>","Vegetarian <em>$190</em> · Chicken <em>$210</em> · Beef <em>$230</em> · Shrimp <em>$250</em>"],
+  ["Fideos borrachos","Drunken noodles","","","c","Fideos de arroz al wok con albahaca, cebolla, zanahoria, brócoli y salsa de la casa.","Wok-fried rice noodles with basil, onion, carrot, broccoli and house sauce.","Vegetariano <em>$180</em> · Pollo <em>$210</em> · Res <em>$230</em> · Camarón <em>$250</em>","Vegetarian <em>$180</em> · Chicken <em>$210</em> · Beef <em>$230</em> · Shrimp <em>$250</em>"],
+  ["Japchae","Japchae","","","","Fideos coreanos de camote con champiñones, verduras y aceite de ajonjolí.","Korean sweet potato noodles with mushrooms, vegetables and sesame oil.","Vegetariano <em>$170</em> · Rib eye <em>$240</em>","Vegetarian <em>$170</em> · Rib eye <em>$240</em>"],
+  ["Fideos de ajo y chile","Garlic chilli noodles","","","cc","Ramen al wok con zanahoria, col y cebollín en salsa picante de ajo.","Ramen wok-fried with carrot, cabbage and green onion in a spicy garlic sauce.","Sin proteína <em>$170</em> · Pollo <em>$210</em> · Res <em>$220</em> · Camarón <em>$240</em>","No protein <em>$170</em> · Chicken <em>$210</em> · Beef <em>$220</em> · Shrimp <em>$240</em>"],
+  ["Bowl vietnamita","Vietnamese bowl","","250","c","Vermicelli con verduras, 100 g de cerdo asado, rollo primavera, hierbas, encurtidos y cacahuate.","Vermicelli with vegetables, 100 g grilled pork, a spring roll, herbs, pickles and peanuts."],
+  ["Arroz frito","Fried rice","","","d","Estilo hibachi con cebolla, zanahoria, calabacita, soya y mantequilla de ajo.","Hibachi style with onion, carrot, zucchini, soy sauce and garlic butter.","Vegetariano <em>$125</em> · Pollo <em>$140</em> · Res <em>$150</em> · Camarón <em>$170</em> · Mixto <em>$210</em>","Vegetarian <em>$125</em> · Chicken <em>$140</em> · Beef <em>$150</em> · Shrimp <em>$170</em> · Mix <em>$210</em>"],
+  ["Teppanyaki","Teppanyaki","","","d","Verduras a la plancha con ajo y soya, con arroz blanco.","Grilled vegetables with garlic and soy sauce, with white rice.","Vegetariano <em>$175</em> · Pollo <em>$195</em> · Res <em>$225</em> · Camarón <em>$250</em> · Mixto <em>$260</em>","Vegetarian <em>$175</em> · Chicken <em>$195</em> · Beef <em>$225</em> · Shrimp <em>$250</em> · Mix <em>$260</em>"],
+  ["Fideos dan dan","Dan dan noodles","","160","cc","Fideos de huevo con salsa de cacahuate, cebollín y hierbas.","Egg noodles with peanut sauce, green onion and fresh herbs.","<b>Proteína</b> Cerdo <em>$50</em> · Pollo <em>$45</em> · Res <em>$55</em> · Camarón <em>$70</em> · Tofu <em>$40</em>","<b>Add</b> Pork <em>$50</em> · Chicken <em>$45</em> · Beef <em>$55</em> · Shrimp <em>$70</em> · Tofu <em>$40</em>"],
+  ["Costillas vietnamitas","Vietnamese sticky ribs","","270","","400 g de costillas al wok en salsa agridulce ligeramente picante, con arroz y ensalada.","400 g ribs wok-fried in a slightly spicy sweet and sour sauce, with rice and salad."],
+  ["Pollo Singapur","Singapore chicken","","240","","180 g de pollo frito en salsa especial, con arroz y ensalada.","180 g fried chicken in special sauce, with rice and salad."],
+  ["Arrachera salteada","Arrachera stir fry","","250","","150 g de arrachera con cebolla, pimiento y champiñones en salsa de soya, con arroz.","150 g arrachera with onions, bell peppers and mushrooms in soy sauce, with rice."]
+ ]},
+ {id:"curry",jp:"咖喱",es:"Curry",en:"Curry",cls:"red",items:[
+  ["Curry rojo","Red curry","","","cd","Curry rojo con leche de coco y verduras, con arroz blanco.","Red curry with coconut milk and vegetables, with white rice.","Vegetariano <em>$180</em> · Pollo <em>$200</em> · Mariscos <em>$250</em>","Vegetarian <em>$180</em> · Chicken <em>$200</em> · Seafood <em>$250</em>"],
+  ["Curry katsu de pollo","Chicken katsu curry","","250","","Curry japonés con papa y verduras, arroz, 150 g de pollo empanizado, jengibre y col.","Japanese curry with potato and vegetables, rice, 150 g breaded chicken, ginger and cabbage."],
+  ["Curry panang","Panang curry","","250","cd","140 g de res guisada en curry, con arroz, cacahuate y albahaca.","140 g stewed beef in curry, with rice, peanuts and basil."]
+ ]},
+ {id:"sushi",jp:"寿司",es:"Sushi",en:"Sushi rolls",cls:"",items:[
+  ["Banana roll","Banana roll","","150","d","Camarón panko, queso crema, aguacate y pepino con salsa de anguila.","Panko shrimp, cream cheese, avocado and cucumber with eel sauce."],
+  ["California roll","California roll","","125","","Camarón, aguacate y pepino con ajonjolí.","Shrimp, avocado and cucumber with sesame seeds."],
+  ["Spicy tuna","Spicy tuna","","185","c","Pepino y aguacate, cubierto de atún picante.","Cucumber and avocado topped with spicy tuna."],
+  ["Tampico supreme","Tampico supreme","","190","d","Rollo empanizado con tampico, camarón tempura, mayonesa picante y katsuobushi.","Deep fried roll with tampico, tempura shrimp, spicy mayo and katsuobushi."],
+  ["Maguro roll","Maguro roll","","195","","Tampico y camarón, cubierto de atún con limón y sriracha.","Tampico and shrimp, covered in tuna with lime and sriracha."],
+  ["Thai roll","Thai roll","","180","d","Camarón tempura, queso crema y aguacate con salsa thai de chile dulce.","Tempura shrimp, cream cheese and avocado with Thai sweet chili sauce."],
+  ["Avocado roll","Avocado roll","","170","d","Camarón tempura y queso crema, cubierto de aguacate.","Tempura shrimp and cream cheese, covered in avocado."],
+  ["Volcano roll","Volcano roll","","210","d","Rollo empanizado con camarones al chipotle y queso gratinado.","Deep fried roll with chipotle shrimp and gratin cheese."],
+  ["Aburi salmón roll","Aburi salmon roll","","170","","Cubierto de salmón con salsa aburi, flameado.","Covered in salmon with aburi sauce, torched."]
+ ]}
+];
+function ic(f){var s="";for(var i=0;i<f.length;i++){s+='<svg class="ic '+(f[i]=="c"?"ch":"cw")+'" aria-hidden="true"><use href="#'+(f[i]=="c"?"ch":"cw")+'"/></svg>';}return s;}
+function qty(q,l){if(!q)return"";if(q=="2P")return"<small>"+(l=="es"?"2 PERS.":"2 PAX")+"</small>";return"<small>"+q+(l=="es"?" PZAS":" PCS")+"</small>";}
+var params=new URLSearchParams(location.search),saved=null;
+try{saved=localStorage.getItem("tt_lang");}catch(e){}
+var lang=params.get("lang")||(((navigator.languages&&navigator.languages[0])||navigator.language||"es").toLowerCase().indexOf("es")===0?"es":"en");
+var table=params.get("mesa")||params.get("table");
+function render(){
+ document.documentElement.lang=lang;
+ var t=T[lang];
+ document.querySelectorAll("[data-t]").forEach(function(el){var v=t[el.getAttribute("data-t")];if(v!=null){el.innerHTML=v;}});
+ document.querySelectorAll(".lang button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.lang===lang?"true":"false");});
+ var b=document.getElementById("badge");
+ if(table){b.style.display="block";b.textContent=t.table+table.replace(/[^\w-]/g,"").slice(0,6);}
+ var ch="",body="",ni=lang=="es"?0:1,di=lang=="es"?5:6,oi=lang=="es"?7:8;
+ M.forEach(function(c){
+  ch+='<a href="#'+c.id+'"><span>'+c.jp+'</span>'+c[lang]+'</a>';
+  body+='<section class="sec '+c.cls+'" id="'+c.id+'"><div class="sh"><span class="jp">'+c.jp+'</span><h3>'+c[lang]+'</h3><i></i></div>';
+  c.items.forEach(function(d){
+   body+='<div class="dish"><div class="hd"><span class="n">'+d[ni]+qty(d[2],lang)+ic(d[4])+'</span>'+(d[3]?'<span class="pr">$'+d[3]+'</span>':'')+'</div><p class="ds">'+d[di]+'</p>'+(d[oi]?'<div class="op">'+d[oi]+'</div>':'')+'</div>';
+  });
+  body+='</section>';
+ });
+ document.getElementById("chips").innerHTML=ch;
+ document.getElementById("menuBody").innerHTML=body;
+ document.getElementById("legend").innerHTML='<span>'+ic("c")+t.spicy+'</span><span>'+ic("d")+t.dairy+'</span>';
+ try{localStorage.setItem("tt_lang",lang);}catch(e){}
+}
+document.querySelectorAll(".lang button").forEach(function(b){b.addEventListener("click",function(){lang=b.dataset.lang;render();});});
+render();
+})();
+</script>
+</body>
+</html>
