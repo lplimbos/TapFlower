@@ -31,3 +31,5 @@ Thumbs.db
 # Claude Desktop scratch output and old Paperclip notes
 /Claude outputs/
 /CLAUDE.paperclip-backup.md
+# Print-shop files downloaded from the server (card batches)
+/Imprenta/
