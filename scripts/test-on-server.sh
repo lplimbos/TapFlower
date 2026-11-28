@@ -2,16 +2,17 @@
 # Run the test suite on the Hostinger server under PHP 8.4, in a throwaway folder
 # (~/tapflower-ci, never the staging or live site). Uses the committed HEAD.
 #
-#   SSH_CONFIG=.deploy/ssh_config scripts/test-on-server.sh [phpunit filter]
+#   scripts/test-on-server.sh [phpunit filter]
 #
-# .deploy/ssh_config defines host "tf" (see docs/deploy.md); .deploy/ is git-ignored.
+# Needs an SSH host "tf" (see CLAUDE.md "How to work here"). Set SSH_CONFIG to use another
+# ssh config file instead of ~/.ssh/config.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SSH_CONFIG="${SSH_CONFIG:-.deploy/ssh_config}"
+SSH_CONFIG="${SSH_CONFIG:-}"
 HOST="${HOST:-tf}"
 FILTER="${1:-}"
 
-git archive --format=tar HEAD | ssh -F "$SSH_CONFIG" "$HOST" "
+git archive --format=tar HEAD | ssh ${SSH_CONFIG:+-F "$SSH_CONFIG"} "$HOST" "
   set -e
   export PATH=/opt/alt/php84/usr/bin:\$PATH COMPOSER_NO_INTERACTION=1
   CI=\$HOME/tapflower-ci

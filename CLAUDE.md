@@ -10,7 +10,9 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 
 ## Where things stand
 
-Phase 1 is built, tested (50 tests, PHP 8.4, on the server) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop. What's left is printing, QA on real phones, and the go-live switch.
+Phase 1 is built, tested (50 tests, PHP 8.4, on the server) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
+
+**Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
 
 | WP | What | State |
 |----|------|-------|
@@ -19,22 +21,26 @@ Phase 1 is built, tested (50 tests, PHP 8.4, on the server) and running on stagi
 | WP3 | Tap page (web-menu design, branches, ES/EN, aviso de privacidad) | Done, on staging. Aviso awaits owner/lawyer review |
 | WP4 | Survey modes, "Avisar al gerente", no-gating tests | Done, on staging |
 | WP5 | Tracking, bot filter, duplicate collapse, alert emails | Done, on staging. Real email (SMTP) working on staging and production |
-| WP6 | QA on real phones + owner sign-off | **Next** |
-| WP7 | Production go-live for Tuna Azul | After WP6 and the printed cards |
+| P2-A | Weekly report: numbers, Claude-written summary, admin page, CSV/JSON, email, weekly schedule | **Next** |
+| P2-B | Admin screens: waiters + card assignment, branches, restaurant links/blocks, survey editor, manager-message inbox | After P2-A |
+| P2-C | Real admin logins (replace the shared key; restaurant-owner access to their own reports) | After P2-B; needs owner decisions |
+| P2-D | Google Business Profile reviews | Blocked on API access |
+| WP6 | QA on real phones + owner sign-off | After printing (end) |
+| WP7 | Production go-live for Tuna Azul | After WP6 (end) |
 
 ## Next steps (in order)
 
-1. **Print the cards (owner, critical path, ~3 days).** Zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
-2. **WP6, QA on real phones on staging.** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
-3. **WP7, go-live.** Plan it first and confirm with the owner (production change):
+1. **Print the cards (owner, week of 2026-11-30).** Zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
+2. **Phase 2 dev while printing (P2-A, then P2-B, then P2-C).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK. The weekly report runs from the same per-minute cron via Laravel's scheduler (no new cron entry). The Claude summary needs an Anthropic API key in each `.env`; without it the report goes out with numbers only.
+3. **WP6, QA on real phones on staging (once cards are printed).** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit, plus the new Phase 2 screens. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
+4. **WP7, go-live.** Plan it first and confirm with the owner (production change):
    - Back up `public_html/tap/` (e.g. `tar` into `~/backups/`). Never touch the `public_html` git repo itself.
    - Find how tap.marketingsunflower.com is served (likely a subdomain whose root is `public_html/tap`; check with the Hostinger connector or hPanel). Preferred switch: point the subdomain's document root at `tapflower-prod/public`.
    - **Keep the other venues working:** copy the static `foodpark/` and `tuktuk/` folders from `public_html/tap/` into `tapflower-prod/public/` (Laravel's `.htaccess` serves real directories before routing). The old `/tunaazul/` becomes the app's `/tunaazul` (trailing slash redirects).
    - Add the production cron in hPanel → Cron Jobs, every minute: `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-prod/scripts/cron.sh`. Check `storage/logs/scheduler-heartbeat.log` ticks once a minute.
    - Smoke test: `/tunaazul`, `/c/<code>?n`, `/privacidad`, `/admin?key=…` (production admin key is in production's `.env`), one survey answer + one manager message → one alert email.
-4. **Write, lock and check the chips** (owner, after go-live so the check page sees production cards): `/admin/revisar` on production with Chrome on Android writes the chip, locks it and confirms chip + QR + printed code match. Alternative before go-live: copy the 20 `tunaazul-1` card rows (and their `card_assignments`) into staging and check there.
-5. **Hand the cards to Tuna Azul.** Done when live taps show up in production `events`.
-6. **Phase 2 (after launch):** weekly report (numbers + Claude-written summary, email, admin page, CSV/JSON) scheduled from the same per-minute cron via Laravel's scheduler (no new cron entry); admin screens (restaurants, branches, waiters, batches/assignment, blocks, survey editor); Google Business Profile reviews.
+5. **Write, lock and check the chips** (owner, after go-live so the check page sees production cards): `/admin/revisar` on production with Chrome on Android writes the chip, locks it and confirms chip + QR + printed code match. Alternative before go-live: copy the 20 `tunaazul-1` card rows (and their `card_assignments`) into staging and check there.
+6. **Hand the cards to Tuna Azul.** Done when live taps show up in production `events`.
 
 ### Waiting on the owner
 
@@ -83,16 +89,17 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 
 ### Server and access
 
-- SSH: 82.198.236.22, port 65002, user u304710597. Key: `.deploy/tapflower_deploy` in the owner's TapFlower folder (git-ignored; public half added in hPanel). `.deploy/ssh_config` defines host `tf`.
+- SSH: 82.198.236.22, port 65002, user u304710597. Key: `.deploy/tapflower_deploy` in the owner's TapFlower folder (git-ignored; public half added in hPanel). Host `tf`: `~/.ssh/config` on the Windows PC; `.deploy/ssh_config` in the Claude Desktop sandbox (see "How to work here").
 - `~/domains/marketingsunflower.com/public_html` is a git checkout of the live marketing site with `tap/` untracked; the current live tap pages are plain HTML in `public_html/tap/` (tunaazul/, foodpark/, tuktuk/). **Never run `git clean` there and don't modify that repo.**
 - 8 other live domains share this account (incl. menu.tunaazul.mx). Don't touch them (searching them is also blocked).
 - The Hostinger connector (Claude Desktop) can manage databases, mailboxes, PHP settings and read files under document roots. It can't run commands or manage SSH keys or cron on shared hosting. Ask the owner before destructive calls.
 
 ## How to work here (for agents)
 
-- **Shell:** use the Claude Desktop device shell (`device_bash`). The TapFlower folder is at `$HOME/mnt/TapFlower`. Each session: `mkdir -p ~/.ssh && cp $HOME/mnt/TapFlower/.deploy/ssh_config ~/.ssh/config && chmod 600 ~/.ssh/config`, then `ssh tf`. This needs the account's full network access setting ("Use the internet while making files") on; without it SSH fails with "Network is unreachable".
-- **Git:** the device shell can `git pull` from GitHub (public repo) but has no push credentials. Push from a session clone with GitHub write access (attach `lplimbos/TapFlower` with push access), then `git pull` in the owner's folder.
-- **Tests:** `scripts/test-on-server.sh [filter]` uploads the committed HEAD to `~/tapflower-ci` on the server and runs the suite under PHP 8.4. A red test blocks a release.
+- **Two ways to work:**
+  - **Claude Code on the owner's Windows PC (current).** Repo at `C:\Users\limbos\Desktop\TapFlower`; Git Bash and PowerShell. `C:\Users\limbos\.ssh\config` defines host `tf` with Windows paths to the key and `known_hosts` in `.deploy/`, so `ssh tf` works directly (both shells). GitHub: `gh` CLI (`C:\Program Files\GitHub CLI\gh.exe`) signed in as lplimbos with `gh auth setup-git`, so `git push` works. Repo-local git author: Victor Riobo <lplimbos@gmail.com>.
+  - **Claude Desktop device shell (`device_bash`).** Folder at `$HOME/mnt/TapFlower`. Each session: `mkdir -p ~/.ssh && cp $HOME/mnt/TapFlower/.deploy/ssh_config ~/.ssh/config && chmod 600 ~/.ssh/config`, then `ssh tf` (`.deploy/ssh_config` has that sandbox's paths). Needs the account's full network access setting ("Use the internet while making files") on, or SSH fails with "Network is unreachable". No GitHub push credentials there: push from a session clone with write access, then `git pull` in the owner's folder.
+- **Tests:** `scripts/test-on-server.sh [filter]` (host `tf` from `~/.ssh/config`; `SSH_CONFIG=file` to override) uploads the committed HEAD to `~/tapflower-ci` on the server and runs the suite under PHP 8.4. A red test blocks a release.
 - **Release staging:** `STAGING_SSH=tf scripts/release-staging.sh`. **Release production:** `STAGING_SSH=tf STAGING_DIR=domains/marketingsunflower.com/tapflower-prod scripts/release-staging.sh`. Only with the owner's OK. Both upload a git archive, keep `.env`, `vendor/` and `storage/`, run composer, migrate and caches.
 - **Secrets:** never print them. Pass them to the server on stdin (`ssh tf 'bash script' < file`) and write them with a script, not inline `sed`. Files in `.deploy/`: `ssh_config`, `known_hosts`, `tapflower_deploy(.pub)`, `staging-admin.txt`, `prod_db_password`, `mail_password.txt`.
 - **Browser:** the built-in browser has no Hostinger sign-in; hPanel pages need the owner to sign in. When the pane is hidden, screenshots can be stale: read state with `javascript_tool` / `get_page_text`.
