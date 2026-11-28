@@ -1,0 +1,43 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+class Card extends Model
+{
+    protected $guarded = [];
+
+    public function restaurant(): BelongsTo { return $this->belongsTo(Restaurant::class); }
+    public function waiter(): BelongsTo { return $this->belongsTo(Waiter::class); }
+    public function assignments(): HasMany { return $this->hasMany(CardAssignment::class); }
+
+    /** The assignment that was open at $at (defaults to now): the holder a tap is credited to. */
+    public function holderAt(?Carbon $at = null): ?CardAssignment
+    {
+        $at ??= now();
+
+        return $this->assignments()
+            ->where('starts_at', '<=', $at)
+            ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>', $at))
+            ->latest('starts_at')
+            ->first();
+    }
+
+    /** Assign to a restaurant/waiter, closing any open assignment. */
+    public function assignTo(Restaurant $restaurant, ?Waiter $waiter = null, ?Carbon $at = null): CardAssignment
+    {
+        $at ??= now();
+        $this->assignments()->whereNull('ends_at')->update(['ends_at' => $at]);
+        $this->update(['restaurant_id' => $restaurant->id, 'waiter_id' => $waiter?->id, 'status' => 'active']);
+
+        return $this->assignments()->create([
+            'restaurant_id' => $restaurant->id,
+            'waiter_id' => $waiter?->id,
+            'starts_at' => $at,
+        ]);
+    }
+}
