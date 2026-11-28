@@ -45,7 +45,7 @@ class TapPageTest extends TestCase
         $this->get('/tunaazul', ['Accept-Language' => 'es-MX,es;q=0.9'])
             ->assertOk()
             ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
-            ->assertSee('<html lang="es">', false)
+            ->assertSee('<html lang="es"', false)
             ->assertSee('Ver menú')
             ->assertSee('https://menu.tunaazul.mx/', false)
             ->assertSee(self::GOOGLE_VERSALLES, false)
@@ -61,12 +61,12 @@ class TapPageTest extends TestCase
 
     public function test_language_comes_from_query_cookie_then_phone(): void
     {
-        $this->get('/tunaazul', ['Accept-Language' => 'en-US,en;q=0.9'])->assertSee('<html lang="en">', false)->assertSee('See the menu');
-        $this->get('/tunaazul', ['Accept-Language' => 'fr-FR'])->assertSee('<html lang="es">', false);
-        $this->get('/tunaazul')->assertSee('<html lang="es">', false);
+        $this->get('/tunaazul', ['Accept-Language' => 'en-US,en;q=0.9'])->assertSee('<html lang="en"', false)->assertSee('See the menu');
+        $this->get('/tunaazul', ['Accept-Language' => 'fr-FR'])->assertSee('<html lang="es"', false);
+        $this->get('/tunaazul')->assertSee('<html lang="es"', false);
         $this->get('/tunaazul?lang=en', ['Accept-Language' => 'es-MX'])->assertSee('See the menu');
         $this->withUnencryptedCookie('tf_lang', 'en')->get('/tunaazul', ['Accept-Language' => 'es-MX'])->assertSee('See the menu');
-        $this->get('/tunaazul?lang=de')->assertSee('<html lang="es">', false);
+        $this->get('/tunaazul?lang=de')->assertSee('<html lang="es"', false);
 
         // Both languages are in the page for the toggle.
         $this->get('/tunaazul')->assertSee('data-es="Ver menú" data-en="See the menu"', false);
