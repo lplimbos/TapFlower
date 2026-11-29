@@ -177,8 +177,18 @@ class CardsTest extends TestCase
             ->get('/admin/tarjetas')->assertNotFound();
     }
 
+    public function test_a_server_that_isnt_the_card_domain_refuses_new_batches(): void
+    {
+        // Test requests arrive at "localhost"; card URLs point at production: these cards would be dead.
+        $this->admin()->get('/admin/tarjetas')->assertOk()->assertSee('Este servidor no es el de las tarjetas');
+        $this->admin()->post('/admin/tarjetas', ['restaurant_id' => $this->restaurant()->id, 'count' => 3])->assertSessionHasErrors('count');
+        $this->assertSame(0, Card::count());
+    }
+
     public function test_admin_creates_a_batch_and_downloads_the_zip(): void
     {
+        config(['tapflower.card_base_url' => 'http://localhost']);   // this server is the card domain
+        $this->admin()->get('/admin/tarjetas')->assertDontSee('Este servidor no es el de las tarjetas');
         $this->admin()->post('/admin/tarjetas', ['restaurant_id' => $this->restaurant()->id, 'count' => 3])
             ->assertRedirect('/admin/tarjetas');
         $this->assertSame(3, Card::where('batch', 'tunaazul-1')->count());

@@ -27,7 +27,18 @@ class SendAlerts extends Command
     protected $signature = 'tapflower:send-alerts';
     protected $description = 'Email pending low-rating and "tell the manager" alerts';
 
-    public const MAX_ATTEMPTS = 5;
+    /**
+     * Minutes to wait before retrying a failed send, by attempts so far: a mail server that is
+     * down for a few hours still gets the alert out (about 16 hours of tries in all). After the
+     * last one the alert stays "failed" and the admin dashboard says so.
+     */
+    public const RETRY_MINUTES = [1 => 5, 2 => 15, 3 => 30, 4 => 60, 5 => 120, 6 => 240, 7 => 480];
+    public const MAX_ATTEMPTS = 8;
+
+    public static function retryAt(Alert $alert): \Illuminate\Support\Carbon
+    {
+        return $alert->updated_at->copy()->addMinutes(self::RETRY_MINUTES[$alert->attempts] ?? 480);
+    }
 
     public function handle(): int
     {
@@ -40,7 +51,8 @@ class SendAlerts extends Command
             ->orderBy('id')
             ->get()
             ->groupBy(fn (Alert $a) => $a->restaurant_id.'|'.$a->session_token)
-            ->filter(fn (Collection $alerts) => $alerts->max('updated_at') <= $cutoff);
+            ->filter(fn (Collection $alerts) => $alerts->max('updated_at') <= $cutoff
+                && $alerts->where('status', 'failed')->every(fn (Alert $a) => self::retryAt($a) <= now()));
 
         $sent = 0;
         foreach ($ready as $alerts) {
@@ -61,6 +73,11 @@ class SendAlerts extends Command
         $answers = SurveyAnswer::where('session_token', $sid)->where('restaurant_id', $first->restaurant_id)->orderBy('id')->get();
         $questions = SurveyQuestion::whereIn('id', $answers->pluck('question_id'))->get()->keyBy('id');
         $low = $answers->filter(fn ($a) => ($questions[$a->question_id]->type ?? null) === 'rating' && $a->value_int !== null && $a->value_int <= Alerts::LOW_SCORE_MAX);
+        // A later message from a visit that was already emailed: don't report the same low ratings again.
+        $lastSent = Alert::where('restaurant_id', $first->restaurant_id)->where('session_token', $sid)->where('status', 'sent')->max('sent_at');
+        if ($lastSent) {
+            $low = $low->filter(fn ($a) => $a->answered_at === null || $a->answered_at > \Illuminate\Support\Carbon::parse($lastSent));
+        }
         $messages = ManagerMessage::where('session_token', $sid)->where('restaurant_id', $first->restaurant_id)->whereNull('alerted_at')->orderBy('id')->get();
 
         if (! $restaurant || ($low->isEmpty() && $messages->isEmpty())) {

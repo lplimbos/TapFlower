@@ -93,11 +93,24 @@ class AdminDesignTest extends TestCase
         // Too small, or not an image.
         $this->actingAs($owner)->post('/admin/r/tunaazul/diseno/imagen/hero', ['image' => UploadedFile::fake()->image('mini.jpg', 300, 200)])->assertSessionHasErrors('image');
         $this->actingAs($owner)->post('/admin/r/tunaazul/diseno/imagen/logo', ['image' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')])->assertSessionHasErrors('image');
+        // A huge picture is refused from its header, before it's decoded (memory).
+        $huge = UploadedFile::fake()->createWithContent('huge.png', $this->pngHeader(9000, 6000));
+        $this->actingAs($owner)->post('/admin/r/tunaazul/diseno/imagen/logo', ['image' => $huge])->assertSessionHasErrors('image');
+        $this->assertStringContainsString('demasiado grande', session('errors')->first('image'));
 
         // Removing the photo: header without art.
         $this->actingAs($owner)->post('/admin/r/tunaazul/diseno/imagen/hero/quitar')->assertRedirect();
         $this->assertArrayNotHasKey('hero_image', $this->tuna->fresh()->branding);
         $this->get('/tunaazul')->assertSee('hero no-art', false);
+    }
+
+    /** A PNG that declares a size in its header but carries a tiny (invalid) body. */
+    private function pngHeader(int $w, int $h): string
+    {
+        $ihdr = pack('NNCCCCC', $w, $h, 8, 6, 0, 0, 0);
+        $chunk = fn ($type, $data) => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+
+        return "\x89PNG\r\n\x1a\n".$chunk('IHDR', $ihdr).$chunk('IDAT', gzcompress('x')).$chunk('IEND', '');
     }
 
     public function test_main_colour_choices_and_contrast_guard(): void
@@ -187,6 +200,14 @@ class AdminDesignTest extends TestCase
 
         $this->admin()->post('/admin/restaurantes', ['name' => 'Otra', 'slug' => 'casagirasol'])->assertSessionHasErrors('slug');
         $this->admin()->post('/admin/restaurantes', ['name' => 'Otra', 'slug' => 'admin'])->assertSessionHasErrors('slug');
+        // A static folder in public/ (e.g. an old venue page) would hide the restaurant's page.
+        @mkdir(public_path('zz-estatico'));
+        try {
+            $this->admin()->post('/admin/restaurantes', ['name' => 'Otra', 'slug' => 'zz-estatico'])->assertSessionHasErrors('slug');
+        } finally {
+            @rmdir(public_path('zz-estatico'));
+        }
+        $this->assertContains('foodpark', \App\Http\Controllers\Admin\RestaurantsController::RESERVED);
         $this->admin()->post('/admin/restaurantes', ['name' => 'Otra', 'slug' => 'Con Espacios'])->assertSessionHasErrors('slug');
 
         // Restaurant users never see the list.

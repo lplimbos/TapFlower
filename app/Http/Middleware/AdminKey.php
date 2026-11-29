@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Response;
 class AdminKey
 {
     public const SESSION = 'tapflower_admin';
+    public const LINK_SESSION = 'tapflower_link';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -48,7 +49,11 @@ class AdminKey
         }
 
         $user = Auth::user()?->refresh();   // fresh flags: a deactivated user is out on the next request
-        if (! $user instanceof User || ! $user->active) {
+        // Restaurant users: the session belongs to one sign-in link; "Nuevo enlace" ends it.
+        // (Only LoginLinkController sets it; sessions without it are the key link's.)
+        $link = $request->session()->get(self::LINK_SESSION);
+        $linkOk = $link === null || ($user && is_string($user->login_token_hash) && hash_equals($user->login_token_hash, (string) $link));
+        if (! $user instanceof User || ! $user->active || ! $linkOk) {
             if ($user) {
                 $this->signOut($request);
             }

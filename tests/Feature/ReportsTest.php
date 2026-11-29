@@ -265,6 +265,55 @@ class ReportsTest extends TestCase
         $this->assertSame(1, Report::count(), 'rebuilding replaces the stored report');
     }
 
+    public function test_summary_input_has_no_diner_written_text(): void
+    {
+        $fake = $this->fakeSummarizer();
+        $this->answer('2026-11-18 20:00', 'how_found', 'other', null, 'Mi vecina Lupita Ramírez');
+        $this->answer('2026-11-18 20:05', 'how_found', 'instagram');
+
+        $this->artisan('tapflower:weekly-report', ['slug' => 'tunaazul', '--week' => '2026-11-18'])->assertSuccessful();
+        $sent = json_encode($fake->seen[0], JSON_UNESCAPED_UNICODE);
+        $this->assertStringNotContainsString('Lupita', $sent);
+        $row = collect($fake->seen[0]['survey']['questions'])->firstWhere('key', 'how_found');
+        $this->assertSame(['count' => 1], $row['other_texts']);
+        // The owner's own report still shows it.
+        $this->assertContains('Mi vecina Lupita Ramírez', collect(Report::sole()->data['survey']['questions'])->firstWhere('key', 'how_found')['other_texts']);
+    }
+
+    public function test_a_failed_report_email_is_resent_without_a_new_summary(): void
+    {
+        $fake = $this->fakeSummarizer();
+        $this->restaurant()->update(['report_email' => 'dueno@example.test']);
+        $this->travelTo(self::at('2026-11-19 12:00'));
+        $this->seen('2026-11-19 11:00');
+
+        Mail::shouldReceive('to')->andThrow(new RuntimeException('SMTP down'));
+        $this->travelTo(self::at('2026-11-23 08:05'));
+        $this->artisan('tapflower:weekly-report', ['--scheduled' => true]);
+        $this->travelTo(self::at('2026-11-23 09:05'));
+        $this->artisan('tapflower:weekly-report', ['--scheduled' => true]);
+        $this->travelTo(self::at('2026-11-23 10:05'));
+        $this->artisan('tapflower:weekly-report', ['--scheduled' => true]);
+        $this->assertCount(1, $fake->seen, 'Claude is asked once, not on every retry');
+        $this->assertNull(Report::sole()->emailed_at);
+        $this->assertNotNull(Report::sole()->email_error);
+    }
+
+    public function test_response_rate_never_passes_100_percent(): void
+    {
+        // Two visits this week, one of them answered; plus answers from visits that began last week.
+        $v = $this->seen('2026-11-18 20:00');
+        $this->seen('2026-11-18 21:00');
+        SurveyAnswer::create(['restaurant_id' => $this->restaurant()->id, 'question_id' => $this->question('food_taste')->id,
+            'session_token' => $v->session_token, 'value_int' => 5, 'locale' => 'es', 'answered_at' => self::at('2026-11-18 20:03')]);
+        $this->answer('2026-11-16 00:10', 'food_taste', 4);
+        $this->answer('2026-11-16 00:12', 'food_taste', 4);
+        $this->answer('2026-11-16 00:14', 'food_taste', 3);
+
+        $d = $this->build('2026-11-18');
+        $this->assertSame(0.5, $d['survey']['response_rate']);
+    }
+
     public function test_summary_failure_still_stores_the_report(): void
     {
         $this->fakeSummarizer(null, new RuntimeException('Error de la API de Claude: overloaded'));

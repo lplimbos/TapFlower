@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\SendAlerts;
 use App\Mail\VisitAlert;
 use App\Models\Alert;
 use App\Models\Card;
@@ -118,21 +119,74 @@ class TrackingAndAlertsTest extends TestCase
         $this->assertSame(0, (int) $this->restaurant()->fresh()->survey_rotation);
     }
 
-    public function test_repeat_taps_from_the_same_phone_within_a_minute_collapse(): void
+    private function visitId(TestResponse $page): ?string
+    {
+        preg_match('/var VISIT = ("[^"]+"|null);/', $page->getContent(), $m);
+
+        return json_decode($m[1]);
+    }
+
+    public function test_double_reads_within_seconds_collapse(): void
     {
         $card = $this->card();
         $other = $this->card();
 
-        $this->phone()->get("/c/{$card->code}?n");
-        $this->phone()->get("/c/{$card->code}?n");              // same phone, same card: collapsed
+        $first = $this->phone()->get("/c/{$card->code}?n");
+        $second = $this->phone()->get("/c/{$card->code}?n");    // chip read twice: collapsed
         $this->phone()->get("/c/{$card->code}?q");              // scanned the QR right after: same visit
         $this->phone()->get("/c/{$other->code}?n");             // a different card: counted
         $this->phone(self::ANDROID)->get("/c/{$card->code}?n"); // a different phone on the same wifi: counted
         $this->assertSame(3, Event::count());
+        $this->assertSame($this->visitId($first), $this->visitId($second), 'the collapsed page continues the same visit');
+    }
 
-        $this->travel(61)->seconds();
-        $this->phone()->get("/c/{$card->code}?n");              // a minute later: a new tap
-        $this->assertSame(4, Event::count());
+    public function test_two_iphones_at_one_table_count_as_two_visits(): void
+    {
+        // Same Wi-Fi IP and the same iPhone browser string: only the page's own visit id tells them apart.
+        $this->restaurant()->update(['survey_settings' => ['mode' => 'rotate', 'percent' => 100, 'comment' => false]]);
+        $card = $this->card();
+        $a = $this->phone()->get("/c/{$card->code}?n");
+        $this->travel(20)->seconds();
+        $b = $this->phone()->get("/c/{$card->code}?n");
+        $this->assertSame(2, Event::count());
+        $this->assertNotSame($this->visitId($a), $this->visitId($b));
+        $this->assertSame(2, (int) $this->restaurant()->fresh()->survey_rotation);
+    }
+
+    public function test_a_reload_continues_the_visit_with_the_same_question(): void
+    {
+        $this->restaurant()->update(['survey_settings' => ['mode' => 'rotate', 'percent' => 100, 'comment' => false]]);
+        $card = $this->card();
+        $page = $this->phone()->get("/c/{$card->code}?n");
+        $vid = $this->visitId($page);
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $vid);
+        $page->assertSee('history.replaceState', false);
+        preg_match('/data-q="([0-9]+)"/', $page->getContent(), $q1);
+        $this->assertSame(1, (int) $this->restaurant()->fresh()->survey_rotation);
+
+        // Ten minutes later the diner reloads (the address now carries ?v=): no new visit, same question.
+        $this->travel(10)->minutes();
+        $again = $this->phone()->get("/c/{$card->code}?n=&v={$vid}");
+        $this->assertSame(1, Event::count());
+        $this->assertSame(1, (int) $this->restaurant()->fresh()->survey_rotation);
+        $this->assertSame($vid, $this->visitId($again));
+        preg_match('/data-q="([0-9]+)"/', $again->getContent(), $q2);
+        $this->assertSame($q1[1] ?? null, $q2[1] ?? null);
+
+        // Answers given after the reload belong to the same visit.
+        $this->assertSame($vid, \App\Support\VisitToken::read($this->token($again))['sid']);
+
+        // The link shared to a friend's phone (other IP): a visit of its own.
+        $this->phone(self::IPHONE, '198.51.100.7')->get("/c/{$card->code}?n=&v={$vid}");
+        $this->assertSame(2, Event::count());
+
+        // Hours later the same address counts again.
+        $this->travel(4)->hours();
+        $this->phone()->get("/c/{$card->code}?n=&v={$vid}");
+        $this->assertSame(3, Event::count());
+
+        // Bots and the admin preview get no visit id.
+        $this->assertNull($this->visitId($this->phone('facebookexternalhit/1.1')->get("/c/{$card->code}?n")));
     }
 
     public function test_clicks_are_recorded_against_the_visit(): void
@@ -271,15 +325,68 @@ class TrackingAndAlertsTest extends TestCase
         $this->travel(5)->minutes();
 
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP down'));
-        for ($i = 0; $i < 7; $i++) {
-            $this->artisan('tapflower:send-alerts')->assertSuccessful();
-            $this->travel(4)->minutes(); // a failed send is retried after the same grace period
+        $this->artisan('tapflower:send-alerts')->assertSuccessful();
+        $this->assertSame(1, (int) Alert::sole()->attempts);
+
+        // Retries wait longer each time: nothing again within the first 5 minutes.
+        $this->travel(4)->minutes();
+        $this->artisan('tapflower:send-alerts')->assertSuccessful();
+        $this->assertSame(1, (int) Alert::sole()->attempts);
+
+        // Every minute for a day (what the cron does): 8 tries spread over ~16 hours, then it stops.
+        for ($i = 0; $i < 24 * 12; $i++) {
+            $this->travel(5)->minutes();
+            $this->artisan('tapflower:send-alerts');
         }
         $alert = Alert::sole();
         $this->assertSame('failed', $alert->status);
-        $this->assertSame(5, (int) $alert->attempts);
+        $this->assertSame(SendAlerts::MAX_ATTEMPTS, (int) $alert->attempts);
         $this->assertStringContainsString('SMTP down', $alert->error);
         $this->assertNull(ManagerMessage::sole()->alerted_at);
+
+        // The restaurant's dashboard says so.
+        $owner = \App\Models\User::create(['name' => 'Dueña', 'email' => 'duena@example.test', 'active' => true]);
+        $owner->restaurants()->attach($this->restaurant()->id, ['role' => 'owner']);
+        $this->actingAs($owner)->get('/admin/r/tunaazul')->assertOk()->assertSee('Un aviso por correo no se pudo enviar');
+    }
+
+    public function test_mail_back_within_hours_still_delivers_the_alert(): void
+    {
+        $token = $this->token($this->phone()->get('/tunaazul'));
+        $this->phone()->postJson('/s/manager', ['token' => $token, 'message' => 'Hola'])->assertOk();
+        $this->travel(5)->minutes();
+
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP down'));
+        for ($i = 0; $i < 6 * 12; $i++) {   // six hours down
+            $this->artisan('tapflower:send-alerts');
+            $this->travel(5)->minutes();
+        }
+        $this->assertSame('failed', Alert::sole()->status);
+        $this->assertLessThan(SendAlerts::MAX_ATTEMPTS, (int) Alert::sole()->attempts);
+
+        Mail::swap(new \Illuminate\Support\Testing\Fakes\MailFake(new \Illuminate\Mail\MailManager($this->app)));   // mail server back
+        $this->travel(8)->hours();
+        $this->artisan('tapflower:send-alerts');
+        Mail::assertSent(VisitAlert::class, 1);
+        $this->assertSame('sent', Alert::sole()->status);
+    }
+
+    public function test_a_later_message_does_not_repeat_ratings_already_emailed(): void
+    {
+        Mail::fake();
+        $token = $this->token($this->phone()->get('/tunaazul'));
+        $this->answer($token, 'cleanliness', 1);
+        $this->travel(5)->minutes();
+        $this->artisan('tapflower:send-alerts');
+        Mail::assertSent(VisitAlert::class, fn ($m) => count($m->alert['low']) === 1);
+
+        // Twenty minutes later the same diner writes to the manager: the email has the message only.
+        $this->travel(20)->minutes();
+        $this->phone()->postJson('/s/manager', ['token' => $token, 'message' => 'Sigue sucio el baño'])->assertOk();
+        $this->travel(5)->minutes();
+        $this->artisan('tapflower:send-alerts');
+        Mail::assertSent(VisitAlert::class, 2);
+        Mail::assertSent(VisitAlert::class, fn ($m) => $m->alert['low'] === [] && count($m->alert['messages']) === 1);
     }
 
     public function test_alert_email_renders_in_html_and_text(): void

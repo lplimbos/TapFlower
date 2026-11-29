@@ -10,7 +10,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 
 ## Where things stand
 
-Phase 1 is built, tested (PHP 8.4, on the server; 99 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
+Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
 
 **Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
 
@@ -27,6 +27,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 99 tests incl. Phase 2) and ru
 | P2-C | Accounts and per-restaurant access: super-admin (key link) + restaurant users (owner/manager) with personal sign-in links | Done, on staging. A login page (email + link) can come later |
 | P2-D2 | Admin look: sunflower theme, sidebar, generative falling-petal background, "Inicio" dashboard (`/admin/r/{slug}`) | Done, on staging |
 | P2-F | Design system: theme record per restaurant (`branding` + `branding_original`), owner self-service **Diseño** page with guardrails and live preview, super-admin **Restaurantes** list + "Nuevo restaurante", Food Park as a staging sample | Done, on staging |
+| P2-G | Review fixes (2026-11-28): visit counting (reload/double tap vs. two diners), per-visit rate limits, no diner text to Anthropic, alert retries over ~16 h + dashboard warning, report email resend without a new Claude call, Lotes refuses batches on a server that isn't the card domain, `foodpark` and public folders reserved, sign-in links expire after 90 days and a new link ends old sessions, upload size guard | Done, on staging |
 | P2-E | Next feature ideas (owner to pick): login page, owner self-service users, report PDF, card replacement flow, data retention job | Open |
 | P2-D | Google Business Profile reviews | Blocked on API access |
 | WP6 | QA on real phones + owner sign-off | After printing (end) |
@@ -70,7 +71,8 @@ Phase 1 is built, tested (PHP 8.4, on the server; 99 tests incl. Phase 2) and ru
 - **Chips are locked (read-only) after writing**; the card check page confirms chip, QR and printed code match.
 - **Privacy:** no raw IPs (salted hashes only; `TAPFLOWER_IP_SALT`, falls back to `APP_KEY`, refuses to run unsalted). Survey answers are anonymous. Diner pages set no cookie except `tf_lang` (language toggle); no session, no CSRF cookie. The only personal data is what a diner leaves in "Avisar al gerente". Every tap page links to `/privacidad`.
 - **Spanish first.** Admin, alerts and reports in Spanish. Diner pages ES/EN (from `?lang`, then the `tf_lang` cookie, then the phone's language), with a toggle.
-- **Data hygiene:** bots, link previews and prefetches are not counted; same phone + same card within 60 s is one event.
+- **Data hygiene:** bots, link previews and prefetches are not counted. One diner, one visit: the page writes its visit id into the address (`?v=`, `history.replaceState`), so a reload within 3 hours from the same phone continues the visit (no new event, same survey question, rotation not moved); a double chip read (same IP + browser string + card within 10 s) also continues it. The no-id window is short on purpose: every iPhone on the restaurant's Wi-Fi looks like the same phone, and per-waiter counts are what we sell.
+- **Diner submissions are limited per visit** (answers 30, messages 5, clicks 100 per 10 min) with a high per-IP ceiling (whole dining rooms and mobile carriers share IPs). A real complaint must never bounce.
 - **Speed:** tap page under 1 second on a phone (staging: ~0.4 s server time; brand images self-hosted and compressed).
 
 ## Design (P2-F)
@@ -88,7 +90,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 99 tests incl. Phase 2) and ru
 - **Restaurant users** (`users` + `restaurant_user` with a role per restaurant), created in `/admin/usuarios`:
   - `owner`: reports, messages, waiters + cards, page, branches, survey, report recipients.
   - `manager`: reports, messages, waiters + cards.
-- They sign in with a **personal link** `/entrar/{token}` (48 random chars; only the SHA-256 is stored). "Nuevo enlace" invalidates the old one; deactivating a user kills the link and their open session. The link is shown once or emailed (`LoginLinkMail`).
+- They sign in with a **personal link** `/entrar/{token}` (48 random chars; only the SHA-256 is stored). It works for 90 days (`User::LOGIN_LINK_DAYS`). "Nuevo enlace" invalidates the old one and signs out sessions opened with it (the session remembers which link opened it); deactivating a user kills the link and their open session. The link is shown once or emailed (`LoginLinkMail`).
 - Code: `App\Http\Middleware\AdminKey` (sign-in), `RestaurantAccess` (alias `restaurant.access:manage|content|admin`), `User::allows()` / `User::ABILITIES`, `Admin\UserController`, `Admin\LoginLinkController`. Nested ids (waiter, message, branch, question, card code) are also checked against the URL's restaurant.
 - Tests: `tests/Feature/AdminAccessTest.php`. Every new admin route must sit in one of the `restaurant.access` groups in `routes/web.php`.
 
@@ -138,7 +140,9 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - `.env.example` has commented `# MAIL_…=` lines: when editing `.env` by key, match `^KEY=` and check for duplicates afterwards.
 - `read -r` returns non-zero on input without a trailing newline (breaks `&&` chains under `set -e`).
 - CSS: an element's own `display` overrides the `hidden` attribute; the page has `[hidden]{display:none!important}`. The `x-tr` component wraps text in its own `<span>`: style chips with `> span`.
-- Alerts: a visit is emailed only once its newest open alert is past the 3-minute grace period (rating + message seconds apart = one email).
+- Alerts: a visit is emailed only once its newest open alert is past the 3-minute grace period (rating + message seconds apart = one email). A failed send is retried with growing waits (5 min → 8 h, 8 tries, ~16 h; `SendAlerts::RETRY_MINUTES`); after that the restaurant's Inicio dashboard shows a warning. A later message from an already-emailed visit doesn't repeat its low ratings.
+- The weekly-report summary sends Claude numbers only: free-text answers and "Otro: …" texts become counts (`ReportSummarizer::input`). A failed scheduled report email is resent from the stored report (no new Claude call).
+- Card batches can only be made from the admin on the server whose host matches `TAPFLOWER_CARD_URL` (`CardBatchController::cardsWorkHere`); on staging use the command with `--allow-test-url` for QA batches.
 - Auto-mode blocks destructive database commands (e.g. `migrate:fresh`) and searching other domains; prefer non-destructive alternatives.
 - Laravel's auth guard caches the user between requests in one test: `AdminKey` re-reads it (`refresh()`) so deactivation takes effect immediately (and in tests).
 - Blade directives right after a letter (`TapFlower@if`) aren't parsed: build the string in `@php` first.

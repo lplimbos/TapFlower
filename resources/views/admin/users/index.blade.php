@@ -4,7 +4,7 @@
 @use('App\Models\User', 'U')
 @php([$linkFor, $link] = session('login_link', [null, null]))
 <h1>Usuarios</h1>
-<p class="muted">Cada usuario ve solo sus restaurantes. <strong>Dueño</strong>: reportes, mensajes, equipo y tarjetas, página, sucursales y encuesta. <strong>Gerente</strong>: reportes, mensajes, equipo y tarjetas. Entran con un enlace personal; crear uno nuevo desactiva el anterior.</p>
+<p class="muted">Cada usuario ve solo sus restaurantes. <strong>Dueño</strong>: reportes, mensajes, equipo y tarjetas, página, sucursales y encuesta. <strong>Gerente</strong>: reportes, mensajes, equipo y tarjetas. Entran con un enlace personal que dura 90 días; crear uno nuevo desactiva el anterior y cierra las sesiones abiertas con él.</p>
 
 @if ($link)
 <div class="flash" style="word-break:break-all">

@@ -29,7 +29,7 @@ class SurveyController extends Controller
         if (! $visit) {
             return $this->invalid();
         }
-        if ($this->tooMany($request, 'answers', 60)) {
+        if ($this->tooMany($request, $visit, 'answers', 30, 1000)) {
             return response()->json(['ok' => false, 'error' => 'rate_limited'], 429);
         }
 
@@ -80,7 +80,7 @@ class SurveyController extends Controller
         if (! $visit) {
             return $this->invalid();
         }
-        if ($this->tooMany($request, 'manager', 5)) {
+        if ($this->tooMany($request, $visit, 'manager', 5, 100)) {
             return response()->json(['ok' => false, 'error' => 'rate_limited'], 429);
         }
 
@@ -128,7 +128,7 @@ class SurveyController extends Controller
         if (! $visit || ! preg_match('/^[a-z_]{2,24}(:[a-z0-9_-]{1,40})?$/', $target)) {
             return response()->noContent(422);
         }
-        if ($this->tooMany($request, 'event', 200)) {
+        if ($this->tooMany($request, $visit, 'event', 100, 3000)) {
             return response()->noContent(429);
         }
         $events->click($request, $visit, $target);
@@ -159,13 +159,25 @@ class SurveyController extends Controller
         return null;
     }
 
-    private function tooMany(Request $request, string $what, int $perTenMinutes): bool
+    /**
+     * Limits per ten minutes: a tight one per visit (one diner's page), and a much higher one per
+     * IP, because a whole dining room on the restaurant's Wi-Fi, or many phones behind a mobile
+     * carrier's shared address, arrive from one IP. A real complaint must not bounce.
+     */
+    private function tooMany(Request $request, array $visit, string $what, int $perVisit, int $perIp): bool
     {
-        $key = "survey:{$what}:".(Event::hashIp($request->ip()) ?? 'none');
-        if (RateLimiter::tooManyAttempts($key, $perTenMinutes)) {
-            return true;
+        $keys = [
+            "survey:{$what}:v:".$visit['sid'] => $perVisit,
+            "survey:{$what}:ip:".(Event::hashIp($request->ip()) ?? 'none') => $perIp,
+        ];
+        foreach ($keys as $key => $max) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                return true;
+            }
         }
-        RateLimiter::hit($key, 600);
+        foreach ($keys as $key => $max) {
+            RateLimiter::hit($key, 600);
+        }
 
         return false;
     }

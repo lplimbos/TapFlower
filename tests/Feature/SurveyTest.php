@@ -51,6 +51,14 @@ class SurveyTest extends TestCase
         return array_map('intval', $m[1]);
     }
 
+    /** A different diner each time (their own phone): repeat loads from one phone continue one visit. */
+    private function diner(): static
+    {
+        static $n = 0;
+
+        return $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.'.(++$n % 250 + 1)]);
+    }
+
     private function setMode(string $mode, int $percent = 100, bool $comment = false): void
     {
         $this->restaurant()->update(['survey_settings' => ['mode' => $mode, 'percent' => $percent, 'comment' => $comment]]);
@@ -67,7 +75,7 @@ class SurveyTest extends TestCase
 
         $seen = [];
         for ($i = 0; $i < 7; $i++) {
-            $ids = $this->shown($this->get('/tunaazul'));
+            $ids = $this->shown($this->diner()->get('/tunaazul'));
             $this->assertSame($followup, array_values(array_intersect($ids, $followup)), 'follow-up step always present');
             $mainShown = array_values(array_intersect($ids, $main));
             $this->assertCount(1, $mainShown);
@@ -79,19 +87,19 @@ class SurveyTest extends TestCase
     public function test_full_off_and_percent_modes(): void
     {
         $this->setMode('full');
-        $this->assertCount(8, $this->shown($this->get('/tunaazul')));
+        $this->assertCount(8, $this->shown($this->diner()->get('/tunaazul')));
 
         $this->setMode('off');
-        $page = $this->get('/tunaazul');
+        $page = $this->diner()->get('/tunaazul');
         $this->assertSame([], $this->shown($page));
         $page->assertDontSee('id="survey"', false)
             ->assertSee('data-review="google"', false)
             ->assertSee('Avisar al gerente directamente'); // always offered
 
         $this->setMode('percent', 0);
-        $this->assertSame([], $this->shown($this->get('/tunaazul')));
+        $this->assertSame([], $this->shown($this->diner()->get('/tunaazul')));
         $this->setMode('percent', 100);
-        $this->assertCount(8, $this->shown($this->get('/tunaazul')));
+        $this->assertCount(8, $this->shown($this->diner()->get('/tunaazul')));
     }
 
     public function test_comment_box_follows_the_setting(): void
@@ -253,6 +261,10 @@ class SurveyTest extends TestCase
             $this->postJson('/s/manager', ['token' => $token, 'message' => "m{$i}"])->assertOk();
         }
         $this->postJson('/s/manager', ['token' => $token, 'message' => 'm6'])->assertStatus(429);
+
+        // Another diner on the same Wi-Fi (same IP) is not blocked by the first one's limit.
+        $neighbour = $this->token($this->withHeader('User-Agent', 'Mozilla/5.0 (Linux; Android 14) Mobile')->get('/tunaazul'));
+        $this->postJson('/s/manager', ['token' => $neighbour, 'message' => 'El baño no tiene papel'])->assertOk();
     }
 
     // ---- Privacy -------------------------------------------------------------------

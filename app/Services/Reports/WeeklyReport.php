@@ -196,7 +196,9 @@ class WeeklyReport
         $ratings = $answers->whereIn('question_id', $ratingIds)->whereNotNull('value_int');
         $survey = [
             'responses' => $answers->pluck('session_token')->filter()->unique()->count(),
-            'response_rate' => $views->count() ? round($answers->pluck('session_token')->filter()->unique()->count() / $views->count(), 3) : null,
+            // Visits that answered / visits. Only answers from this week's visits count, so a
+            // visit begun last Sunday night and answered on Monday can't push it past 100%.
+            'response_rate' => $views->count() ? min(1, round($answers->pluck('session_token')->filter()->unique()->intersect($views->pluck('session_token'))->count() / $views->count(), 3)) : null,
             'ratings' => $ratings->count(),
             'rating_avg' => $ratings->count() ? round($ratings->avg('value_int'), 2) : null,
             'low_ratings' => $ratings->where('value_int', '<=', 2)->count(),

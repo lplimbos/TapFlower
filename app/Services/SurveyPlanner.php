@@ -20,9 +20,13 @@ class SurveyPlanner
 {
     public const MODES = ['off', 'percent', 'rotate', 'full'];
 
-    /** @return array{main: Collection, followup: Collection}|null */
-    /** $advance = false (admin preview): show the next rotation question without moving the rotation. */
-    public function plan(Restaurant $restaurant, bool $advance = true): ?array
+    /**
+     * $advance = false (admin preview, reloads): don't move the rotation. $slot: the rotation slot
+     * a visit already got (a reload shows the same question again).
+     *
+     * @return array{main: Collection, followup: Collection, slot: ?int}|null
+     */
+    public function plan(Restaurant $restaurant, bool $advance = true, ?int $slot = null): ?array
     {
         $settings = $this->settings($restaurant);
         if ($settings['mode'] === 'off') {
@@ -44,10 +48,13 @@ class SurveyPlanner
         }
 
         if ($settings['mode'] === 'rotate' && $main->count() > 1) {
-            $main = collect([$main[($advance ? $this->nextRotation($restaurant) : 0) % $main->count()]]);
+            $slot ??= $advance ? $this->nextRotation($restaurant) : 0;
+            $main = collect([$main[$slot % $main->count()]]);
+        } else {
+            $slot = null;
         }
 
-        return ['main' => $main, 'followup' => $followup];
+        return ['main' => $main, 'followup' => $followup, 'slot' => $slot];
     }
 
     /** @return array{mode: string, percent: int, comment: bool} */

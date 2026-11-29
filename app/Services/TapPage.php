@@ -42,8 +42,17 @@ class TapPage
         // Survey questions for this visit, and the token that ties answers / manager messages to
         // the restaurant, branch, card and the waiter holding the card at tap time.
         // Bots and link previews get the page without a survey, so they don't move the rotation.
+        // A reload (or a double tap) continues the earlier visit: same visit id, same question,
+        // no new event, rotation not moved.
         $isBot = BotDetector::isBot($request);
-        $survey = in_array('survey', $blocks, true) && ! $isBot ? $this->planner->plan($restaurant, advance: ! $preview) : null;
+        $previous = $preview ? null : $this->events->previousView($request, $restaurant->id, $card?->id);
+        $surveyOn = in_array('survey', $blocks, true) && ! $isBot;
+        if ($previous) {
+            $had = ($previous->meta ?? [])['survey'] ?? null;
+            $survey = $surveyOn && $had !== false ? $this->planner->plan($restaurant, advance: false, slot: is_int($had) ? $had : null) : null;
+        } else {
+            $survey = $surveyOn ? $this->planner->plan($restaurant, advance: ! $preview) : null;
+        }
         $holder = $card?->holderAt();
         $visit = [
             'r' => $restaurant->id,
@@ -51,13 +60,13 @@ class TapPage
             'c' => $card?->id,
             'w' => $holder?->waiter_id,
             'l' => $locale,
-            'sid' => VisitToken::newSessionId(),
+            'sid' => $previous?->session_token ?? VisitToken::newSessionId(),
         ];
         $token = $preview ? '' : VisitToken::issue($visit + [
             'q' => $survey ? $survey['main']->concat($survey['followup'])->pluck('id')->all() : [],
         ]);
-        if (! $preview) {
-            $this->events->view($request, $visit, $source);
+        if (! $preview && ! $previous) {
+            $this->events->view($request, $visit, $source, ['survey' => $survey ? $survey['slot'] : false]);
         }
 
         // Theme: auto = light palette + dark palette by the phone's setting; light / dark = one palette.
@@ -89,6 +98,7 @@ class TapPage
             'source' => $source,
             'survey' => $survey,
             'token' => $token,
+            'visitId' => $preview || $isBot ? null : $visit['sid'],
         ]);
 
         // Per-visit page (taps are recorded server-side in WP5): never serve it from a cache.

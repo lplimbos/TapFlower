@@ -59,6 +59,10 @@
         .'</svg>';
 @endphp
 
+@if ($failedAlerts)
+<div class="error" role="alert">{{ $failedAlerts === 1 ? 'Un aviso por correo no se pudo enviar' : $failedAlerts.' avisos por correo no se pudieron enviar' }} (calificaciones bajas o mensajes al gerente). Revise los <a href="{{ route('admin.messages', $restaurant) }}">mensajes</a> y las respuestas de la semana.</div>
+@endif
+
 <section class="hero">
     <div>
         <h1>{{ $greeting }}{{ auth()->user()->is_admin ? '' : ', '.explode(' ', auth()->user()->name)[0] }}</h1>

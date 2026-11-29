@@ -20,10 +20,27 @@ final class BrandImage
         'logo' => [480, 400, 88],
     ];
 
+    /**
+     * Largest picture accepted, in pixels. Decoding takes ~4-5 bytes per pixel whatever the file
+     * size (a small PNG can be huge once unpacked): 50 MP covers any phone photo and stays
+     * within the memory raised below.
+     */
+    public const MAX_PIXELS = 50_000_000;
+
     /** @return array{url: string, size: array{0: int, 1: int}} */
     public static function store(UploadedFile $file, string $slug, string $kind): array
     {
         [$maxW, $maxH, $quality] = self::KINDS[$kind] ?? throw new RuntimeException("Tipo de imagen desconocido: {$kind}");
+
+        // Check the size from the header before decoding anything.
+        $info = @getimagesize($file->getRealPath());
+        if (! $info || $info[0] < 1 || $info[1] < 1) {
+            throw new RuntimeException('No se pudo leer la imagen.');
+        }
+        if ($info[0] * $info[1] > self::MAX_PIXELS) {
+            throw new RuntimeException('La imagen es demasiado grande ('.$info[0].' × '.$info[1].' píxeles). Use una de menos de 50 megapíxeles.');
+        }
+        self::ensureMemory($info[0] * $info[1]);
 
         $bytes = (string) file_get_contents($file->getRealPath());
         $src = @imagecreatefromstring($bytes);
@@ -57,6 +74,20 @@ final class BrandImage
     {
         if (is_string($url) && str_starts_with($url, "/storage/brand/{$slug}/") && ! in_array($url, $keep, true)) {
             Storage::disk('public')->delete(substr($url, strlen('/storage/')));
+        }
+    }
+
+    /** Room for the decoded picture plus the resized copy (and a rotated copy for phone photos). */
+    private static function ensureMemory(int $pixels): void
+    {
+        $need = $pixels * 10 + 64 * 1024 * 1024;
+        $limit = (string) ini_get('memory_limit');
+        if ($limit === '-1') {
+            return;
+        }
+        $bytes = (int) $limit * match (strtolower(substr($limit, -1))) { 'g' => 1 << 30, 'm' => 1 << 20, 'k' => 1 << 10, default => 1 };
+        if ($bytes < $need) {
+            @ini_set('memory_limit', (string) min($need, 1 << 30));
         }
     }
 

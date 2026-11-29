@@ -7,41 +7,63 @@ use App\Support\BotDetector;
 use Illuminate\Http\Request;
 
 /**
- * Writes tap/scan/visit and click events. Bots and prefetches are never recorded; the same phone
- * opening the same card (or restaurant link) again within a minute is collapsed into one event.
- * Only salted hashes of the IP are stored.
+ * Writes tap/scan/visit and click events. Bots and prefetches are never recorded. Only salted
+ * hashes of the IP are stored.
+ *
+ * One diner, one visit: a reload of the page (it carries its visit id in the URL, ?v=..., added
+ * by the page itself) or a double read of the chip within a few seconds continues the earlier
+ * visit instead of counting a new one. "Same phone" is IP + browser string, which every iPhone on
+ * the restaurant's Wi-Fi shares, so the window without a visit id is kept short: two diners at one
+ * table tapping the same card seconds apart are counted as two.
  */
 class EventRecorder
 {
-    public const COLLAPSE_SECONDS = 60;
+    public const COLLAPSE_SECONDS = 10;
+    public const RELOAD_SECONDS = 3 * 3600;
     public const CLICK_COLLAPSE_SECONDS = 10;
+
+    /** The visit this page view continues (reload with ?v=, or a double tap seconds ago), if any. */
+    public function previousView(Request $request, int $restaurantId, ?int $cardId): ?Event
+    {
+        $visitor = Event::hashVisitor($request->ip(), $request->userAgent());
+        if (! $visitor || BotDetector::isBot($request)) {
+            return null;
+        }
+        $base = fn () => Event::query()
+            ->where('visitor_hash', $visitor)
+            ->where('restaurant_id', $restaurantId)
+            ->where('card_id', $cardId)   // null-safe: whereNull when there's no card
+            ->whereIn('type', ['tap', 'scan', 'visit']);
+
+        $v = $request->query('v');
+        if (is_string($v) && preg_match('/^[a-f0-9]{32}$/', $v)) {
+            $reload = $base()->where('session_token', $v)->where('occurred_at', '>=', now()->subSeconds(self::RELOAD_SECONDS))->first();
+            if ($reload) {
+                return $reload;
+            }
+        }
+
+        return $base()->where('occurred_at', '>=', now()->subSeconds(self::COLLAPSE_SECONDS))->latest('id')->first();
+    }
 
     /**
      * Record a page view. $source: nfc (chip tap) => "tap", qr => "scan", null => "visit".
      *
+     * Call previousView() first: a continued visit is not a new event.
+     * $meta['survey']: which survey the visit got (false = none, int = rotation slot, null = all),
+     * so a reload shows the same question.
+     *
      * @param array{r: int, b: ?int, c: ?int, w: ?int, l: string, sid: string} $visit
      */
-    public function view(Request $request, array $visit, ?string $source): ?Event
+    public function view(Request $request, array $visit, ?string $source, array $meta = []): ?Event
     {
         if (BotDetector::isBot($request)) {
             return null;
         }
 
         $type = match ($source) { 'nfc' => 'tap', 'qr' => 'scan', default => 'visit' };
-        $visitor = Event::hashVisitor($request->ip(), $request->userAgent());
 
-        $duplicate = $visitor && Event::query()
-            ->where('visitor_hash', $visitor)
-            ->where('restaurant_id', $visit['r'])
-            ->where('card_id', $visit['c'])   // null-safe: whereNull when there's no card
-            ->whereIn('type', ['tap', 'scan', 'visit'])
-            ->where('occurred_at', '>=', now()->subSeconds(self::COLLAPSE_SECONDS))
-            ->exists();
-        if ($duplicate) {
-            return null;
-        }
-
-        return $this->write($request, $visit, $type, $source, null, $visitor);
+        return $this->write($request, $visit, $type, $source, null, Event::hashVisitor($request->ip(), $request->userAgent()), $meta);
     }
 
     /**
@@ -68,7 +90,7 @@ class EventRecorder
         return $this->write($request, $visit, 'click', null, $target, Event::hashVisitor($request->ip(), $request->userAgent()));
     }
 
-    private function write(Request $request, array $visit, string $type, ?string $source, ?string $target, ?string $visitor): Event
+    private function write(Request $request, array $visit, string $type, ?string $source, ?string $target, ?string $visitor, array $meta = []): Event
     {
         return Event::create([
             'type' => $type,
@@ -82,7 +104,7 @@ class EventRecorder
             'session_token' => $visit['sid'],
             'ip_hash' => Event::hashIp($request->ip()),
             'visitor_hash' => $visitor,
-            'meta' => ['device' => BotDetector::device($request)],
+            'meta' => ['device' => BotDetector::device($request)] + $meta,
             'occurred_at' => now(),
         ]);
     }

@@ -17,7 +17,8 @@ use Illuminate\Validation\Rule;
 class RestaurantsController extends Controller
 {
     /** Paths that already mean something at the top level, so they can't be a restaurant's link. */
-    public const RESERVED = ['admin', 'c', 's', 'entrar', 'privacidad', 'brand', 'storage', 'staging', 'up', 'build', 'api', 'tuktuk', 'index', 'robots', 'favicon'];
+    /** foodpark / tuktuk: static pages of the old tap site, copied into public/ at go-live (a real folder wins over a route). */
+    public const RESERVED = ['admin', 'c', 's', 'entrar', 'privacidad', 'brand', 'storage', 'staging', 'up', 'build', 'api', 'foodpark', 'tuktuk', 'index', 'robots', 'favicon'];
 
     public function index()
     {
@@ -40,7 +41,9 @@ class RestaurantsController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
-            'slug' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('restaurants', 'slug'), Rule::notIn(self::RESERVED)],
+            'slug' => ['required', 'string', 'min:2', 'max:40', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('restaurants', 'slug'), Rule::notIn(self::RESERVED),
+                // Any file or folder in public/ would be served instead of the restaurant's page.
+                fn ($attr, $value, $fail) => is_string($value) && file_exists(public_path($value)) ? $fail('Ese enlace está reservado; elija otro.') : null],
             'alert_email' => ['nullable', 'email', 'max:200'],
         ], [
             'slug.regex' => 'El enlace solo puede llevar minúsculas, números y guiones (por ejemplo «tunaazul»).',

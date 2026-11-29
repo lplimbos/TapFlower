@@ -9,7 +9,8 @@ use RuntimeException;
 /**
  * Writes the short Spanish summary at the top of a weekly report, using Claude.
  *
- * Claude only sees the report's numbers: no IPs, no visitor hashes, no diner contact data.
+ * Claude only sees the report's numbers: no IPs, no visitor hashes, no diner contact data and
+ * no diner-written text (free-text survey answers and "Otro: ..." answers become counts).
  * Manager-message texts are left out unless tapflower.report.summary_includes_messages is on.
  * Without an API key, enabled() is false and the report goes out with the numbers only.
  */
@@ -52,6 +53,13 @@ TXT;
             ? array_map(fn ($m) => ['at' => $m['at'], 'waiter' => $m['waiter'], 'branch' => $m['branch'], 'message' => $m['message']], $data['messages'])
             : ['count' => count($data['messages'])];
         unset($data['generated_at'], $data['restaurant']['id']);
+        foreach ($data['survey']['questions'] ?? [] as $i => $row) {
+            foreach (['other_texts', 'texts'] as $key) {
+                if (array_key_exists($key, $row)) {
+                    $data['survey']['questions'][$i][$key] = ['count' => count((array) $row[$key])];
+                }
+            }
+        }
 
         return $data;
     }

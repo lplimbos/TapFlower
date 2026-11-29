@@ -358,6 +358,14 @@ main .wrap > .section:first-child::before { display: none; }
   // ---- Survey and "tell the manager" ----
   var TOKEN = @json($token);
   var PREVIEW = @json($preview);
+  // Put this visit's id in the address, so a reload continues the visit instead of counting a new one.
+  var VISIT = @json($visitId ?? null);
+  if (VISIT && window.history && history.replaceState) {
+    try {
+      var u = new URL(location.href);
+      if (u.searchParams.get('v') !== VISIT) { u.searchParams.set('v', VISIT); history.replaceState(history.state, '', u.toString()); }
+    } catch (x) {}
+  }
   var URLS = { answers: @json(url('/s/answers')), manager: @json(url('/s/manager')) };
   function post(url, body) {
     if (PREVIEW) return Promise.resolve({ ok: true });

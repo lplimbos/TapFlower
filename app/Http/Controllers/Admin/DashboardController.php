@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Console\Commands\SendAlerts;
 use App\Http\Controllers\Controller;
+use App\Models\Alert;
 use App\Models\Event;
 use App\Models\ManagerMessage;
 use App\Models\Restaurant;
@@ -38,6 +40,10 @@ class DashboardController extends Controller
                 ->with(['waiter', 'branch'])->latest()->limit(3)->get(),
             'pendingCount' => ManagerMessage::where('restaurant_id', $restaurant->id)->whereNull('handled_at')->count(),
             'greeting' => $this->greeting(CarbonImmutable::now($tz)),
+            // Alert emails that never went out (mail server down for many hours): the messages are
+            // in the inbox, but nobody was told.
+            'failedAlerts' => Alert::where('restaurant_id', $restaurant->id)->where('status', 'failed')
+                ->where('attempts', '>=', SendAlerts::MAX_ATTEMPTS)->where('updated_at', '>=', now()->subDays(30))->count(),
         ]);
     }
 

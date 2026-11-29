@@ -87,11 +87,14 @@ class WeeklyReportCommand extends Command
             if ($existing?->emailed_at) {
                 continue;
             }
-            if ($existing && $this->quiet($existing->data) && $existing->generated_at->greaterThanOrEqualTo($thisMonday)) {
+            $complete = $existing && $existing->generated_at->greaterThanOrEqualTo($thisMonday);
+            if ($complete && $this->quiet($existing->data)) {
                 continue; // already built after the week ended, nothing happened: not emailed
             }
 
-            $report = $reports->generate($restaurant, $week);
+            // Built after the week ended but the email failed: resend the stored report. Rebuilding
+            // would ask Claude for a new summary every hour until the mail server is back.
+            $report = $complete ? $existing : $reports->generate($restaurant, $week);
             if ($this->quiet($report->data)) {
                 $this->line("{$restaurant->slug}: semana sin actividad, no se envía.");
 

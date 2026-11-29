@@ -97,8 +97,12 @@ class User extends Authenticatable
         return route('login.link', $token);
     }
 
+    /** A link stops working LOGIN_LINK_DAYS after it was made (send a new one from Usuarios). */
+    public const LOGIN_LINK_DAYS = 90;
+
     public static function findByLoginToken(string $token): ?self
     {
-        return static::where('login_token_hash', hash('sha256', $token))->where('active', true)->first();
+        return static::where('login_token_hash', hash('sha256', $token))->where('active', true)
+            ->where('login_token_at', '>=', now()->subDays(self::LOGIN_LINK_DAYS))->first();
     }
 }

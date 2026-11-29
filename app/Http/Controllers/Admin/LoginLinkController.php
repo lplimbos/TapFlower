@@ -20,6 +20,8 @@ class LoginLinkController extends Controller
         $request->session()->regenerateToken();
         Auth::login($user);
         $request->session()->regenerate();
+        // Which link opened this session: a new link (or none) signs it out (see AdminKey).
+        $request->session()->put(AdminKey::LINK_SESSION, $user->login_token_hash);
         $user->forceFill(['last_login_at' => now()])->save();
 
         return redirect()->route('admin.home');

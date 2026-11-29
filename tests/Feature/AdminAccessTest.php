@@ -159,6 +159,27 @@ class AdminAccessTest extends TestCase
         $this->get('/entrar/'.str_repeat('a', 48))->assertNotFound();
     }
 
+    public function test_new_link_ends_open_sessions_and_links_expire(): void
+    {
+        $owner = $this->user('owner');
+        $path = parse_url($owner->issueLoginLink(), PHP_URL_PATH);
+        $this->get($path);
+        $this->get('/admin/r/tunaazul/equipo')->assertOk();
+
+        // "Nuevo enlace" (e.g. the old one was forwarded): the session opened with the old link ends.
+        $fresh = parse_url($owner->issueLoginLink(), PHP_URL_PATH);
+        $this->get('/admin/r/tunaazul/equipo')->assertNotFound();
+        $this->assertGuest();
+
+        $this->get($fresh)->assertRedirect('/admin');
+        $this->get('/admin/r/tunaazul/equipo')->assertOk();
+
+        // Links stop working after LOGIN_LINK_DAYS; an open session isn't affected by that.
+        $this->travel(User::LOGIN_LINK_DAYS + 1)->days();
+        $this->post('/admin/salir');
+        $this->get($fresh)->assertNotFound();
+    }
+
     public function test_deactivated_user_is_signed_out(): void
     {
         $owner = $this->user('owner');

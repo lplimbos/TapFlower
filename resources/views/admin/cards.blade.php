@@ -5,6 +5,9 @@
 
 <section>
     <h2>Nuevo lote</h2>
+    @unless ($worksHere)
+    <div class="error" role="alert">Este servidor no es el de las tarjetas. Sus URL apuntan a <code>{{ $baseUrl }}</code>, pero se guardarían en la base de datos de este servidor: impresas, no funcionarían. Cree los lotes en producción.</div>
+    @endunless
     <form method="post" action="{{ route('admin.cards.store') }}">
         @csrf
         <div class="row">
@@ -20,7 +23,7 @@
                 <label for="count">Cantidad de tarjetas</label>
                 <input id="count" name="count" type="number" min="1" max="{{ $maxBatch }}" value="{{ old('count', 50) }}" required>
             </div>
-            <div style="flex:0 0 auto"><button type="submit">Crear lote</button></div>
+            <div style="flex:0 0 auto"><button type="submit" @disabled(! $worksHere)>Crear lote</button></div>
         </div>
         <p class="muted">Las tarjetas nuevas abren la página del restaurante sin mesero asignado. Asignar meseros después es un cambio de datos, no una reimpresión. Las URL apuntan a <code>{{ $baseUrl }}</code>.</p>
     </form>
