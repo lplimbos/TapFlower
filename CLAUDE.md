@@ -10,7 +10,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 
 ## Where things stand
 
-Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**. The first card batch is ready for the print shop.
+Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**; it runs the same code as staging up to P2-G (released 2026-11-30 with the owner's OK; DB backup in `~/backups/tapprod-20261130-232517.sql.gz`). The first card batch is ready for the print shop.
 
 **Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
 
@@ -36,7 +36,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 ## Next steps (in order)
 
 1. **Print the cards (owner, week of 2026-11-30).** Zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
-2. **Phase 2 dev while printing (P2-B/P2-C done; next pieces from P2-E with the owner).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production gets P2-A and later at go-live, or earlier with the owner's OK). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
+2. **Phase 2 dev while printing (P2-B/P2-C done; next pieces from P2-E with the owner).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production has everything up to P2-G as of 2026-11-30; back up its DB to `~/backups/` before each release). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
 3. **WP6, QA on real phones on staging (once cards are printed).** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit, plus the new Phase 2 screens. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
 4. **WP7, go-live.** Plan it first and confirm with the owner (production change):
    - Back up `public_html/tap/` (e.g. `tar` into `~/backups/`). Never touch the `public_html` git repo itself.
