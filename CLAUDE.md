@@ -35,7 +35,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 
 ## Next steps (in order)
 
-1. **Print the cards (owner, week of 2026-11-30).** Zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
+1. **Print the cards (owner, week of 2026-11-30).** One card per waiter for now: 10 cards, zip `TapFlower\Imprenta\tunaazul-1-10tarjetas.zip` (first 10 codes of batch `tunaazul-1`, 38QM5A … GS9SRS). The other 10 codes (HG2G4P … ZYKSR2) stay unprinted and unassigned as reserve for later printing. Full batch zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
 2. **Phase 2 dev while printing (P2-B/P2-C done; next pieces from P2-E with the owner).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production has everything up to P2-G as of 2026-11-30; back up its DB to `~/backups/` before each release). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
 3. **WP6, QA on real phones on staging (once cards are printed).** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit, plus the new Phase 2 screens. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
 4. **WP7, go-live.** Plan it first and confirm with the owner (production change):
@@ -50,7 +50,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 
 ### Waiting on the owner
 
-- [ ] Send `tunaazul-1.zip` to the print shop.
+- [ ] Send `tunaazul-1-10tarjetas.zip` (10 cards, one per waiter) to the print shop.
 - [ ] Review the aviso de privacidad (`/privacidad`), incl. retention: 12 months for manager messages/contacts, 24 for visit records.
 - [ ] Which social accounts and Tripadvisor page are right. The tap page uses the old tap site's links (instagram.com/tunaazul, a facebook.com/share link, TikTok @tuna.azul.oficial, Tripadvisor d26724927 = Versalles). The web menu uses instagram.com/tunaazulpv, facebook.com/tunaazulpv and Tripadvisor d10132485 (maybe the Olas Altas listing).
 - [ ] Olas Altas Google + Tripadvisor review links (until then Versalles' links show; enter them in `/admin/r/tunaazul/sucursales`).
