@@ -54,7 +54,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 - [ ] Review the aviso de privacidad (`/privacidad`), incl. retention: 12 months for manager messages/contacts, 24 for visit records.
 - [ ] Which social accounts and Tripadvisor page are right. The tap page uses the old tap site's links (instagram.com/tunaazul, a facebook.com/share link, TikTok @tuna.azul.oficial, Tripadvisor d26724927 = Versalles). The web menu uses instagram.com/tunaazulpv, facebook.com/tunaazulpv and Tripadvisor d10132485 (maybe the Olas Altas listing).
 - [ ] Olas Altas Google + Tripadvisor review links (until then Versalles' links show; enter them in `/admin/r/tunaazul/sucursales`).
-- [ ] Waiter names and branches (cards start unassigned; add them in `/admin/r/tunaazul/equipo`, assign cards in `/admin/r/tunaazul/tarjetas` by printed code).
+- [x] Waiter names and branches: added 2026-12-03 on staging and production (Olas Altas: Armando, Enrique, Alfredo, Edwin, Jesús, Anuar, Luis; Versalles: Diego, America, Andrea). Still open: who gets which card, assigned in `/admin/r/tunaazul/tarjetas` by printed code once the cards are printed.
 - [ ] Google Business Profile API access request (Phase 2; approval takes weeks).
 - [ ] Setup fee and monthly price amounts.
 - [ ] Anthropic API key for the weekly-report summary (`ANTHROPIC_API_KEY` in staging's and production's `.env`, passed on stdin, then `config:cache`). Until then reports are numbers only.
