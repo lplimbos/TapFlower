@@ -35,7 +35,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 
 ## Next steps (in order)
 
-1. **Print the cards (owner, week of 2026-11-30).** One card per waiter for now: 10 cards, zip `TapFlower\Imprenta\tunaazul-1-10tarjetas.zip` (first 10 codes of batch `tunaazul-1`, 38QM5A … GS9SRS). The other 10 codes (HG2G4P … ZYKSR2) stay unprinted and unassigned as reserve for later printing. Full batch zip: `TapFlower\Imprenta\tunaazul-1.zip` (QR SVGs, `imprenta.csv`, `chips.csv`, `hoja-de-prueba.html`, `LEEME.txt`). All 20 QR codes were decoded and match their URLs.
+1. **Print the cards (owner, week of 2026-11-30).** One personalized card per waiter: send `TapFlower\Imprenta\tunaazul-1-10tarjetas.zip` (contains `Tarjetas meseros (10).pdf`: the designer's 46 x 76 mm card, 3 mm bleed, front + back per card, with name, QR and code placed; all 10 QRs decoded OK). Made with `scripts/personalize-cards.py` from `Imprenta\Tuna Azul - Tarjeta tap 4x7.pdf`. The other 10 codes of `tunaazul-1` (HG2G4P … ZYKSR2) stay unprinted and unassigned as reserve.
 2. **Phase 2 dev while printing (P2-B/P2-C done; next pieces from P2-E with the owner).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production has everything up to P2-G as of 2026-11-30; back up its DB to `~/backups/` before each release). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
 3. **WP6, QA on real phones on staging (once cards are printed).** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit, plus the new Phase 2 screens. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
 4. **WP7, go-live.** Plan it first and confirm with the owner (production change):
@@ -50,11 +50,11 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 
 ### Waiting on the owner
 
-- [ ] Send `tunaazul-1-10tarjetas.zip` (10 cards, one per waiter) to the print shop.
+- [ ] Send `tunaazul-1-10tarjetas.zip` (10 personalized cards) to the print shop. Check the spelling of "America" (printed as sent, no accent) before printing.
 - [ ] Review the aviso de privacidad (`/privacidad`), incl. retention: 12 months for manager messages/contacts, 24 for visit records.
 - [ ] Which social accounts and Tripadvisor page are right. The tap page uses the old tap site's links (instagram.com/tunaazul, a facebook.com/share link, TikTok @tuna.azul.oficial, Tripadvisor d26724927 = Versalles). The web menu uses instagram.com/tunaazulpv, facebook.com/tunaazulpv and Tripadvisor d10132485 (maybe the Olas Altas listing).
 - [ ] Olas Altas Google + Tripadvisor review links (until then Versalles' links show; enter them in `/admin/r/tunaazul/sucursales`).
-- [x] Waiter names and branches: added 2026-12-03 on staging and production (Olas Altas: Armando, Enrique, Alfredo, Edwin, Jesús, Anuar, Luis; Versalles: Diego, America, Andrea). Still open: who gets which card, assigned in `/admin/r/tunaazul/tarjetas` by printed code once the cards are printed.
+- [x] Waiter names and branches: added 2026-12-03 on staging and production (Olas Altas: Armando, Enrique, Alfredo, Edwin, Jesús, Anuar, Luis; Versalles: Diego, America, Andrea). Cards assigned in production the same day to match the printed names: 38QM5A Armando, 3BVZKE Enrique, 3EHYK5 Alfredo, 6RFJQ5 Edwin, 7AHCBF Jesús, 8P8CDD Anuar, 9WEDYF Luis, ASWYUT Diego, FU9NUQ America, GS9SRS Andrea.
 - [ ] Google Business Profile API access request (Phase 2; approval takes weeks).
 - [ ] Setup fee and monthly price amounts.
 - [ ] Anthropic API key for the weekly-report summary (`ANTHROPIC_API_KEY` in staging's and production's `.env`, passed on stdin, then `config:cache`). Until then reports are numbers only.
@@ -64,7 +64,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 ## Product rules (don't break these)
 
 - **No review gating.** Review links are visible to every diner, whatever they answered. A 2/5 diner still sees the Google button next to "Avisar al gerente directamente." System rule, not a setting; covered by tests (Google policy, US FTC fake-review rule).
-- **Cards are permanent.** 6-character code, `/c/K7Q2MX`, alphabet without lookalikes (no 0/O/1/I/L). Who holds a card is data, never printed; reassigning is a DB change. Card URLs always use the production domain.
+- **Cards are permanent.** 6-character code, `/c/K7Q2MX`, alphabet without lookalikes (no 0/O/1/I/L). Who holds a card is data; reassigning is a DB change. Exception (owner decision 2026-12-03): Tuna Azul's cards print the waiter's name ("Te atendió"), so a printed card stays with that waiter; a new waiter gets a new card from the reserve codes. Card URLs always use the production domain.
 - **History is never rewritten.** Events and answers record the waiter and branch holding the card at tap time (`card_assignments` has from/to dates).
 - **One readable link per restaurant**, `/{slug}` (e.g. `/tunaazul`). It never changes.
 - **NFC vs QR are distinguishable:** chip `…/c/CODE?n`, QR `…/c/CODE?q`, no marker = typed/shared link.
