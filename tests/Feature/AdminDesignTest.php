@@ -151,7 +151,7 @@ class AdminDesignTest extends TestCase
         $this->get('/tunaazul')->assertOk()
             ->assertDontSee('prefers-color-scheme: dark', false)
             ->assertSee('--bg:#0b1b2c;', false)->assertSee('color-scheme: dark', false)
-            ->assertSee('class="edge-check"', false)->assertSee('MARISCOS');
+            ->assertSee('class="edge-check hero-bg"', false)->assertSee('MARISCOS');
 
         $this->actingAs($owner)->post('/admin/r/tunaazul/diseno', $this->designForm(['mode' => 'light']))->assertSessionHasNoErrors();
         $this->get('/tunaazul')->assertDontSee('prefers-color-scheme: dark', false)->assertSee('--bg:#f1f5f8;', false);
@@ -182,7 +182,7 @@ class AdminDesignTest extends TestCase
             ->assertSee('hero no-art', false)->assertSee('--bg:#0b0b0b;', false)->assertDontSee('prefers-color-scheme: dark', false)
             ->assertSee('ChIJ2dMMRr9FIYQRjrf9toUhJzg', false)            // Google review link (no gating: always shown)
             ->assertSee('Abierto todos los días');
-        $this->get('/tunaazul')->assertSee('class="edge-wave"', false);   // other tenants untouched
+        $this->get('/tunaazul')->assertSee('class="edge-wave hero-bg"', false);   // other tenants untouched
     }
 
     public function test_brasero_uses_its_own_theme(): void
@@ -213,7 +213,7 @@ class AdminDesignTest extends TestCase
             $this->assertFileExists(public_path("brand/brasero/fotos/{$photo}.webp"));
         }
         $this->assertFileExists(public_path('brand/brasero/logo-white.svg'));
-        $this->get('/tunaazul')->assertSee('class="edge-wave"', false)    // other tenants untouched
+        $this->get('/tunaazul')->assertSee('class="edge-wave hero-bg"', false)    // other tenants untouched
             ->assertDontSee('class="logo-wide"', false);                    // 360x292 logo keeps the normal size
     }
 
