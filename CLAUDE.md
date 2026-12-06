@@ -181,7 +181,8 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 
 - Brasero Grill & Wine, Puerto Vallarta (instagram.com/brasero.pv). Seed `database/seed-data/brasero.php`, `BraseroSeeder` (**not** in `DatabaseSeeder`). On staging at `/brasero`.
 - Design from the "Cena de Posada" reel Sunflower made for them (`Sunflower/sunflower-studio/videos/brasero-posadas.*`): client's wordmark logo in white (`public/brand/brasero/logo-white.svg`, recoloured from `Clientes/brasero/menu-brunch/img/brasero-logo-dark.svg`; logos at least 2:1 get the wider `logo-wide` size on the tap page) + "GRILL & WINE" tagline, Cinzel headings, Jost body, Great Vibes script; charcoal/gold/ember, dark by default; plain-line edges; hero `public/brand/brasero/grill.jpg` cropped from the reel poster (484 px wide: replace with a real, larger photo when we get one).
-- **Pending from the client:** address, phone, Google/Tripadvisor review links + directions, menu link, Facebook/TikTok/WhatsApp, hours, alert email (now the owner's), survey questions (default template for now). Until review links exist the "¿Disfrutaste la velada?" block shows only "Avisar al gerente".
+- **Confirmed (2026-12-05):** Instagram + Facebook (`brasero.pv`), address Las Americas 277, Lázaro Cárdenas, 48330 Puerto Vallarta (directions = Maps search for it), Google review link (a google.com/search link as the owner sent it, not a writereview place-ID link; swap when we have the place ID).
+- **Pending from the client:** phone, Tripadvisor, menu link, TikTok/WhatsApp, hours, alert email (now the owner's), survey questions (default template for now).
 - Branding already on staging was refreshed with tinker (the seeder leaves existing restaurants alone and staging's config is cached, so `TAPFLOWER_SEED_OVERWRITE` from the shell doesn't apply).
 
 ## Business context

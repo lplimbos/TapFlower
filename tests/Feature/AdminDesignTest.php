@@ -197,7 +197,9 @@ class AdminDesignTest extends TestCase
             ->assertDontSee('class="logo-name"', false)->assertDontSee('class="logo-badge"', false)
             ->assertSee('/brand/brasero/grill.jpg', false)->assertSee('GRILL &amp; WINE', false)
             ->assertSee('--bg:#120d0a;', false)->assertSee('Cinzel', false)
-            ->assertSee('instagram.com/brasero.pv', false);
+            ->assertSee('instagram.com/brasero.pv', false)->assertSee('facebook.com/brasero.pv', false)
+            ->assertSee('Las Americas 277')->assertSee('data-track="review:google"', false)
+            ->assertSee('google.com/maps/search/?api=1&amp;query=Brasero', false);
         $this->assertFileExists(public_path('brand/brasero/grill.jpg'));
         $this->assertFileExists(public_path('brand/brasero/logo-white.svg'));
         $this->get('/tunaazul')->assertSee('class="edge-wave"', false)    // other tenants untouched

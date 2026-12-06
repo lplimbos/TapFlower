@@ -11,8 +11,8 @@
 //  - Hero: grill + flame crop of that reel's poster (public/brand/brasero/grill.jpg, 484x432).
 //  - Dark by default (the brand is charcoal); a parchment light palette exists if the owner wants it.
 //  - Cinzel is loaded at 500/600 only, so the page's 800-weight headings render at 600 (no fake bold).
-// PENDING from the client: address, phone, Google/Tripadvisor review links, menu, Facebook/TikTok,
-// WhatsApp, opening hours, alert email. Until then the page shows only what's confirmed.
+// Confirmed by the owner (2026-12-05): Facebook, address, Google review link.
+// PENDING: phone, Tripadvisor, menu, TikTok, WhatsApp, opening hours, alert email.
 // Staging only for now: BraseroSeeder is NOT in DatabaseSeeder.
 
 return [
@@ -57,6 +57,7 @@ return [
         'menu' => null,
         'social' => [
             ['id' => 'instagram', 'url' => 'https://www.instagram.com/brasero.pv/', 'handle' => '@brasero.pv'],
+            ['id' => 'facebook', 'url' => 'https://www.facebook.com/brasero.pv', 'handle' => null],
         ],
         'wifi' => ['enabled' => false, 'ssid' => null, 'password' => null],
     ],
@@ -78,9 +79,17 @@ return [
             'slug' => 'puerto-vallarta',
             'name' => 'Brasero Grill & Wine',
             'is_default' => true,
-            'address' => null,   // PENDING
+            'address' => [       // from the owner, 2026-12-05
+                'es' => 'Las Americas 277, Lázaro Cárdenas, 48330 Puerto Vallarta, Jal.',
+                'en' => '277 Las Americas, Lázaro Cárdenas, 48330 Puerto Vallarta, Jal.',
+            ],
             'phone' => null,     // PENDING
-            'links' => [],       // PENDING: reviews (google, tripadvisor) + directions
+            'links' => [
+                // From the owner as sent: a Google search link for "brasero pv" (opens their business
+                // panel), not a direct writereview?placeid=… link. Swap in the place-ID link when we have it.
+                'reviews' => ['google' => 'https://www.google.com/search?num=10&newwindow=1&sca_esv=de33d6cdb95f1e3c&sxsrf=AKL5yDgJUtPiHrBkzLaxfG8Ns0xQAICAOA:1796517296481&q=brasero+pv&si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c4bYt66XwuM9KyYN8nrz2GyrofxmBA49jN_WAUNIUxqewcqLIaFUbTgbCtLQiIrIGQSA15gWEiaP89Gzkfij-CrxrkLM&uds=AE2AFgZMw9nw52AJx8A20Rdliol5kH8vFvuCoWCmOJBMQvmx83G8qHy_hUm8UpytxN2siPNHeKuPMO_9gvfK4udCsra2pm39KmHUZzoee_mtczqCpNFASk0&sa=X&sqi=2&ved=2ahUKEwiX8ae6xL2YAxW75MkDHV7CEGwQrrQLegQIJRAA&biw=1920&bih=945&dpr=1#'],
+                'directions' => 'https://www.google.com/maps/search/?api=1&query=Brasero+Grill+%26+Wine%2C+Las+Americas+277%2C+L%C3%A1zaro+C%C3%A1rdenas%2C+48330+Puerto+Vallarta%2C+Jal.',
+            ],
         ],
     ],
     'waiters' => [],
