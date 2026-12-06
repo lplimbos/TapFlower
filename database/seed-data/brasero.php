@@ -11,13 +11,14 @@
 //  - Hero: the client's photo IMG_3061 (pulpo a las brasas, dark and moody under the white logo),
 //    square 1000 px WebP crop: public/brand/brasero/hero.webp. Their other photos are in the owner's
 //    Desktop/brasero folder (HEIC).
-//  - Menu: their "MENU COMIDA.pdf" (2 pages, drinks + food), images recompressed and streams
-//    deflated, 7.8 MB -> 2.7 MB, renders the same: public/brand/brasero/menu.pdf.
+//  - Menu: a web menu built from their "MENU COMIDA.pdf" (owner's Desktop/brasero folder):
+//    public/brand/brasero/menu.html (content is one data block in its script) + fotos/*.webp.
 //  - Dark by default (the brand is charcoal); a parchment light palette exists if the owner wants it.
 //  - Cinzel is loaded at 500/600 only, so the page's 800-weight headings render at 600 (no fake bold).
-// Confirmed by the owner (2026-12-05): Facebook, address, Google review link, menu PDF; phone
+// Confirmed by the owner (2026-12-05): Facebook, address, Google + Tripadvisor review links, menu,
+// OpenTable (on the web menu); phone
 // 322 133 4818 is the "Reserve" number printed on that menu.
-// PENDING: Tripadvisor, TikTok, WhatsApp, opening hours, alert email.
+// PENDING: TikTok, WhatsApp, opening hours, alert email.
 // Staging only for now: BraseroSeeder is NOT in DatabaseSeeder.
 
 return [
@@ -59,7 +60,7 @@ return [
     ],
     'enabled_blocks' => ['menu', 'survey', 'reviews', 'branches'],
     'links' => [
-        'menu' => '/brand/brasero/menu.pdf',   // a file in the brand folder: works on any domain
+        'menu' => '/brand/brasero/menu.html',  // web menu in the brand folder: works on any domain
         'social' => [
             ['id' => 'instagram', 'url' => 'https://www.instagram.com/brasero.pv/', 'handle' => '@brasero.pv'],
             ['id' => 'facebook', 'url' => 'https://www.facebook.com/brasero.pv', 'handle' => null],
@@ -92,7 +93,8 @@ return [
             'links' => [
                 // From the owner as sent: a Google search link for "brasero pv" (opens their business
                 // panel), not a direct writereview?placeid=… link. Swap in the place-ID link when we have it.
-                'reviews' => ['google' => 'https://www.google.com/search?num=10&newwindow=1&sca_esv=de33d6cdb95f1e3c&sxsrf=AKL5yDgJUtPiHrBkzLaxfG8Ns0xQAICAOA:1796517296481&q=brasero+pv&si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c4bYt66XwuM9KyYN8nrz2GyrofxmBA49jN_WAUNIUxqewcqLIaFUbTgbCtLQiIrIGQSA15gWEiaP89Gzkfij-CrxrkLM&uds=AE2AFgZMw9nw52AJx8A20Rdliol5kH8vFvuCoWCmOJBMQvmx83G8qHy_hUm8UpytxN2siPNHeKuPMO_9gvfK4udCsra2pm39KmHUZzoee_mtczqCpNFASk0&sa=X&sqi=2&ved=2ahUKEwiX8ae6xL2YAxW75MkDHV7CEGwQrrQLegQIJRAA&biw=1920&bih=945&dpr=1#'],
+                'reviews' => ['google' => 'https://www.google.com/search?num=10&newwindow=1&sca_esv=de33d6cdb95f1e3c&sxsrf=AKL5yDgJUtPiHrBkzLaxfG8Ns0xQAICAOA:1796517296481&q=brasero+pv&si=AE1YtOqiKPb2pdLXAi8quZ9vbH4aVq_aX8-3H9iFBLpRNK95c4bYt66XwuM9KyYN8nrz2GyrofxmBA49jN_WAUNIUxqewcqLIaFUbTgbCtLQiIrIGQSA15gWEiaP89Gzkfij-CrxrkLM&uds=AE2AFgZMw9nw52AJx8A20Rdliol5kH8vFvuCoWCmOJBMQvmx83G8qHy_hUm8UpytxN2siPNHeKuPMO_9gvfK4udCsra2pm39KmHUZzoee_mtczqCpNFASk0&sa=X&sqi=2&ved=2ahUKEwiX8ae6xL2YAxW75MkDHV7CEGwQrrQLegQIJRAA&biw=1920&bih=945&dpr=1#',
+                    'tripadvisor' => 'https://www.tripadvisor.com.mx/Restaurant_Review-g150793-d34082302-Reviews-Brasero_pv-Puerto_Vallarta.html'],
                 'directions' => 'https://www.google.com/maps/search/?api=1&query=Brasero+Grill+%26+Wine%2C+Las+Americas+277%2C+L%C3%A1zaro+C%C3%A1rdenas%2C+48330+Puerto+Vallarta%2C+Jal.',
             ],
         ],

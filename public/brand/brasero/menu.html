@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brasero · Menú</title>
+<meta name="description" content="Menú de Brasero Grill &amp; Wine, Puerto Vallarta: cortes a la parrilla, pizzas a la leña, tacos, especialidades y bebidas.">
+<meta name="theme-color" content="#0b0806">
+<link rel="preload" as="image" href="fotos/comedor.webp" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Jost:ital,wght@0,400..600;1,400&family=Great+Vibes&display=swap">
+<style>
+/* Design plan
+   Subject: Brasero Grill & Wine's table menu (their printed "MENU COMIDA"), read on a phone after
+   tapping the waiter's card. Structure follows the Tuna Azul web menu: a photo hero that fades into
+   the band, the logo, language switch, sticky section chips, quiet dish rows, photos only where the
+   photo really is that dish, compact drink rows, a two-column spirits grid.
+   Look follows Brasero's tap page: charcoal with ember warmth, gold prices, ember section kickers
+   (the printed menu's red titles), Cinzel / Jost / Great Vibes, thin gold rules instead of waves.
+   Content: every price copied from the PDF; English lines from the PDF, translated only where the
+   PDF had none. */
+:root {
+  --bg: #120d0a; --surface: #1c1511; --ink: #f3e9d8; --muted: #b3a189; --line: #362a1f;
+  --rule: #a8843f; --band: #0b0806; --band-ink: #f6ecd9; --band-muted: #bfa983;
+  --ember: #ec7a4b; --gold: #d4af63; --gold-ink: #1a1206; --chip: #271d16;
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 10px 26px rgb(0 0 0 / .3);
+  --display: "Cinzel", "Trajan Pro", Georgia, "Times New Roman", serif;
+  --body: "Jost", "Century Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --script: "Great Vibes", "Snell Roundhand", Georgia, serif;
+  --art-h: min(92vw, 520px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--body); -webkit-font-smoothing: antialiased; font-synthesis-weight: none; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { display: block; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 40rem; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; background: var(--band); color: var(--band-ink); overflow: hidden; isolation: isolate; }
+.hero-art { position: absolute; inset: 0 0 auto 0; height: calc(var(--art-h) + env(safe-area-inset-top, 0px)); z-index: -1; overflow: hidden; }
+.hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; animation: settle 2.4s cubic-bezier(.2,.7,.2,1) both; }
+.hero-art::after { content: ""; position: absolute; inset: 0 0 -2px 0;
+  background: linear-gradient(to bottom, rgb(11 8 6 / .55) 0%, transparent 22%, transparent 40%, rgb(11 8 6 / .78) 70%, var(--band) 97%); }
+@keyframes settle { from { transform: scale(1.07); } to { transform: none; } }
+.controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 13px 6px 9px; border-radius: 999px; text-decoration: none; font-size: .82rem; font-weight: 500;
+  background: rgb(11 8 6 / .6); border: 1px solid rgb(255 255 255 / .18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.back svg { width: 16px; height: 16px; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgb(11 8 6 / .6); border: 1px solid rgb(255 255 255 / .18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.seg button { border: 0; background: transparent; padding: 7px 13px; border-radius: 999px; font-size: .82rem; font-weight: 600; letter-spacing: .04em; color: var(--band-ink); min-height: 34px; }
+.seg button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
+.hero-id { display: grid; justify-items: center; text-align: center; gap: 12px; padding-block: calc(var(--art-h) - 170px) 34px; }
+.logo { position: relative; margin: 0; }
+.logo::before { content: ""; position: absolute; inset: -60% -18%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgb(236 122 75 / .32), rgb(236 122 75 / .1) 60%, transparent); }
+.logo img { width: min(280px, 72vw); height: auto; display: block; filter: drop-shadow(0 2px 12px rgb(0 0 0 / .45)); }
+.tagline { margin: 0; font: 600 .72rem/1 var(--body); letter-spacing: .32em; color: var(--gold); padding-left: .32em; display: flex; align-items: center; gap: 12px; }
+.tagline::before, .tagline::after { content: ""; width: 34px; height: 1px; background: currentColor; opacity: .7; }
+.kicker { margin: 4px 0 0; font: 400 clamp(2.1rem, 10vw, 2.7rem)/1 var(--script); color: var(--band-ink); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 9px 18px 9px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: .9rem; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-gold { background: var(--gold); color: var(--gold-ink); box-shadow: 0 0 34px -6px rgb(212 175 99 / .55); }
+.btn-ghost { background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .16); color: var(--band-ink); }
+.socials-top { display: flex; justify-content: center; gap: 10px; margin-top: 2px; }
+.socials-top a { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .16); color: var(--band-ink); }
+.socials-top svg { width: 20px; height: 20px; }
+
+/* ---------- Sticky chips ---------- */
+.chips-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-block: 1px solid var(--line); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-block: 10px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips a { flex: none; text-decoration: none; background: var(--chip); color: var(--ink); padding: 8px 14px; border-radius: 999px; font-size: .88rem; font-weight: 500; min-height: 36px; display: inline-flex; align-items: center;
+  transition: background-color .15s, color .15s; }
+.chips a.is-active { background: var(--gold); color: var(--gold-ink); }
+
+/* ---------- Sections ---------- */
+main .wrap { padding-block: 6px 28px; }
+.section { padding-top: 30px; }
+.section + .section { position: relative; margin-top: 26px; padding-top: 40px; }
+.section + .section::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 9px;
+  background: linear-gradient(var(--rule), var(--rule)) left 50% / calc(50% - 14px) 1px no-repeat,
+              linear-gradient(var(--rule), var(--rule)) right 50% / calc(50% - 14px) 1px no-repeat; opacity: .75; }
+.section + .section::after { content: ""; position: absolute; top: 0; left: calc(50% - 4.5px); width: 9px; height: 9px; background: var(--ember); transform: rotate(45deg) scale(.75); }
+.sec-kicker { margin: 0 0 6px; font: 600 .72rem/1 var(--body); letter-spacing: .26em; text-transform: uppercase; color: var(--ember); }
+.section h2 { margin: 0; font: 600 clamp(1.6rem, 7vw, 2.05rem)/1.1 var(--display); letter-spacing: .01em; text-wrap: balance; }
+.intro { margin: 8px 0 0; color: var(--muted); font-style: italic; max-width: 34rem; }
+.banner { margin: 16px 0 4px; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 10; background: var(--chip); box-shadow: var(--shadow); }
+.banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.list { display: grid; margin-top: 10px; }
+.dish { padding-block: 14px; display: grid; gap: 4px; }
+.dish + .dish { border-top: 1px dashed var(--line); }
+.dish-head { display: flex; align-items: baseline; gap: 12px; }
+.dish h3 { margin: 0; flex: 1; min-width: 0; font: 600 1.06rem/1.3 var(--display); letter-spacing: .01em; }
+.portion { font: 400 .76rem/1.3 var(--body); color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
+.price { flex: none; font: 600 1.05rem/1 var(--body); color: var(--gold); font-variant-numeric: tabular-nums; }
+.price::before { content: "$"; font-size: .8em; margin-right: 1px; opacity: .85; }
+.desc { margin: 0; color: var(--muted); font-size: .94rem; max-width: 34rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+.tag { font-size: .72rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--chip); color: var(--ink); }
+.tag.gold { background: var(--gold); color: var(--gold-ink); }
+
+.dish.has-photo { background: var(--surface); border-radius: 16px; box-shadow: var(--shadow); padding: 0 0 15px; margin-block: 8px; overflow: hidden; }
+.dish.has-photo + .dish, .dish + .dish.has-photo { border-top: 0; }
+.dish.has-photo > :not(figure) { padding-inline: 16px; }
+.dish figure { margin: 0 0 10px; aspect-ratio: 16 / 10; background: var(--chip); }
+.dish figure img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Cuts and sides: compact rows */
+.rows { display: grid; margin-top: 8px; }
+.row { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding-block: 10px; border-top: 1px dashed var(--line); }
+.row:first-child { border-top: 0; }
+.row .name { font: 600 1.02rem/1.3 var(--display); min-width: 0; }
+.row .sub { display: block; font: 400 .76rem/1.4 var(--body); color: var(--muted); }
+.cuts { margin-top: 12px; padding: 4px 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); }
+.cuts .row .name { font-size: 1.12rem; }
+
+/* Drinks */
+.part { margin-top: 18px; }
+.part-title { margin: 0; display: flex; align-items: baseline; gap: 10px; font: 600 1.1rem/1.2 var(--display); color: var(--ink); }
+.part-title small { font: 400 .76rem/1 var(--body); color: var(--ember); letter-spacing: .04em; }
+.drinks { display: grid; margin-top: 6px; }
+.drink { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 2px 12px; padding-block: 8px; border-top: 1px dashed var(--line); }
+.drink:first-child { border-top: 0; }
+.drink .name { font-weight: 500; min-width: 0; }
+.drink .alt { display: block; font-size: .78rem; color: var(--muted); font-style: italic; }
+.drink .price { font-size: .98rem; }
+.spirits { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0 30px; }
+
+.prices-note { margin: 22px 0 0; font-size: .82rem; color: var(--muted); }
+
+/* ---------- Footer ---------- */
+footer { background: var(--band); color: var(--band-ink); margin-top: 36px; border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 34px 44px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.script { font: 400 clamp(2rem, 9vw, 2.6rem)/1 var(--script); }
+.script span { color: var(--gold); }
+footer p { margin: 0; color: var(--band-muted); font-size: .9rem; max-width: 30rem; }
+footer p strong { color: var(--band-ink); font-weight: 500; }
+.socials-foot { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.socials-foot a { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 15px 8px 12px; border-radius: 999px; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .16); text-decoration: none; font-weight: 500; font-size: .88rem; }
+.socials-foot svg { width: 18px; height: 18px; flex: none; }
+footer .credit { font-size: .8rem; }
+footer .credit a { color: var(--band-ink); text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .hero-art img { animation: none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-art" aria-hidden="true"><img src="fotos/comedor.webp" alt="" width="1000" height="1000" fetchpriority="high"></div>
+  <div class="wrap">
+    <div class="controls">
+      <a class="back" id="back" href="/brasero" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span data-ui="back"></span></a>
+      <span></span>
+      <div class="seg" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="es" lang="es">ES</button>
+        <button type="button" data-lang="en" lang="en">EN</button>
+      </div>
+    </div>
+    <div class="hero-id">
+      <h1 class="logo"><img src="logo-white.svg" alt="Brasero" width="664" height="126"></h1>
+      <p class="tagline">GRILL &amp; WINE</p>
+      <p class="kicker" data-ui="kicker"></p>
+      <div class="actions" id="actions"></div>
+      <nav class="socials-top" id="socials-top"></nav>
+    </div>
+  </div>
+</header>
+
+<nav class="chips-bar" id="chips-bar"><div class="wrap chips" id="chips"></div></nav>
+
+<main><div class="wrap" id="menu"></div></main>
+
+<footer>
+  <div class="wrap">
+    <div class="script">Fuego, carne <span>&amp; vino</span></div>
+    <ul class="socials-foot" id="socials-foot"></ul>
+    <p><strong>Brasero Grill &amp; Wine</strong><br>Las Americas 277, Lázaro Cárdenas<br>48330 Puerto Vallarta, Jal.</p>
+    <p class="credit"><span data-ui="credit"></span> <a href="https://marketingsunflower.com" target="_blank" rel="noopener">Marketing Sunflower</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // ---------- Content (from Brasero's "MENU COMIDA.pdf"; prices in MXN, exactly as printed) ----------
+  // A dish: [name, price, {portion, es, en, photo, tags}]. Names are proper names (same in both languages)
+  // unless given as {es, en}.
+  var LINKS = {
+    reserve: "https://www.opentable.com.mx/r/braseropv-puerto-vallarta",
+    phone: "+523221334818", phoneLabel: "322 133 4818",
+    maps: "https://www.google.com/maps/search/?api=1&query=Brasero+Grill+%26+Wine%2C+Las+Americas+277%2C+L%C3%A1zaro+C%C3%A1rdenas%2C+48330+Puerto+Vallarta%2C+Jal.",
+    social: [
+      ["instagram", "https://www.instagram.com/brasero.pv/", "Instagram", "@brasero.pv"],
+      ["facebook", "https://www.facebook.com/brasero.pv", "Facebook", ""],
+      ["tripadvisor", "https://www.tripadvisor.com.mx/Restaurant_Review-g150793-d34082302-Reviews-Brasero_pv-Puerto_Vallarta.html", "Tripadvisor", ""]
+    ]
+  };
+  var MENU = [
+    { id: "entradas", chip: { es: "Entradas", en: "Appetizers" }, kicker: { es: "Entradas", en: "Appetizers" },
+      title: { es: "Aquí empieza lo bueno", en: "Where the good stuff begins" }, dishes: [
+      ["Guacamole", 190, { portion: "200 g · 7 oz", es: "Clásico guacamole con cebolla morada, cilantro y un toque de limón.", en: "Classic guacamole with red onion, cilantro and a dash of lime." }],
+      ["Guacamole con Rib Eye", 550, { es: "250 g de chicharrón de rib eye crujiente con guacamole.", en: "Crispy rib eye chicharrón (250 g) with guacamole." }],
+      ["Camarones cucaracha", 290, { portion: "400 g", photo: "camarones" }],
+      ["Camarones al Coco", 350, { portion: { es: "4 pzas · 16/20", en: "4 pcs · 16/20" }, es: "Servidos con salsa de mango y maracuyá, montados sobre puré de papa.", en: "Served with a mango–passion fruit sauce, atop a potato purée." }],
+      ["Chamorro en Adobo", 340, { portion: "450 g · 16 oz", es: "Cebollas curtidas con habanero y tortillas.", en: "Pickled onions with habanero and tortillas." }],
+      ["Cazuelita de Short Rib", 450, { portion: "250 g", es: "Acompañada de cebolla, cilantro, tortillas y salsas.", en: "Served with onion, cilantro, tortillas and salsas." }],
+      ["Cazuelita de Lengua en salsa verde", 390, { portion: "250 g", es: "Acompañada de cebolla, cilantro y tortillas.", en: "Beef tongue in green sauce, served with onion, cilantro and tortillas." }],
+      ["Champiñones al Ajillo", 220, { portion: "180 g · 6 oz", es: "Champiñones salteados en ajo y mantequilla.", en: "Garlic sautéed mushrooms in butter." }],
+      ["Queso fundido con chorizo artesanal", 250, { portion: "250 g", es: "Acompañado con tortilla de harina y salsas.", en: "Served with a flour tortilla and salsas." }]
+    ]},
+    { id: "ensaladas", chip: { es: "Ensaladas y sopas", en: "Salads & soups" }, kicker: { es: "Ensaladas y sopas", en: "Salads & soups" },
+      title: { es: "Algo italiano, un poco más mexicano y muy francés", en: "A little Italian, a bit more Mexican and very French" }, dishes: [
+      ["Ensalada Caprese", 260, { portion: "200 g · 7 oz", es: "Rodajas de jitomate y queso mozzarella, albahaca fresca, reducción de balsámico y aceite de oliva.", en: "Sliced tomato and mozzarella with fresh basil, balsamic reduction and olive oil." }],
+      [{ es: "Ensalada César", en: "Caesar Salad" }, 260, { portion: "180 g · 6 oz", es: "La original César de Tijuana.", en: "The original Caesar from Tijuana." }],
+      [{ es: "Sopa de Cebolla", en: "French Onion Soup" }, 190, { portion: "237 ml · 8 fl oz", es: "Sopa de cebolla tradicional gratinada.", en: "Traditional French onion soup, au gratin." }],
+      [{ es: "Crema de Almeja", en: "Clam Chowder" }, 260, { portion: "237 ml · 8 fl oz", es: "Crema de almeja tradicional.", en: "Traditional clam chowder." }]
+    ]},
+    { id: "pizzas", chip: { es: "Pizzas", en: "Pizzas" }, kicker: { es: "Horno de leña · 35 cm", en: "Wood oven · 35 cm" },
+      title: { es: "Pizzas a la leña", en: "Wood-fired pizzas" }, dishes: [
+      ["Margherita", 310, { es: "Mozzarella, salsa de jitomate fresca, albahaca, jitomate cherry y parmesano fresco.", en: "Mozzarella, fresh tomato sauce, basil, cherry tomatoes and fresh Parmesan." }],
+      ["Cuatro Quesos", 310, { es: "Mozzarella, queso de cabra, queso azul y queso crema.", en: "Mozzarella, goat cheese, blue cheese and cream cheese." }],
+      ["Pepperoni", 310, { es: "Salsa de jitomate fresca, mozzarella y rodajas de pepperoni.", en: "Fresh tomato sauce, mozzarella and pepperoni slices." }],
+      ["Mexicana", 310, { es: "Salsa de jitomate fresca, mozzarella, chorizo y rodajas de jalapeño.", en: "Fresh tomato sauce, mozzarella, chorizo and jalapeño slices." }],
+      ["Mediterránea", 350, { es: "Salsa de jitomate fresca, mozzarella, camarones y pulpo.", en: "Fresh tomato sauce, mozzarella, shrimp and octopus." }]
+    ]},
+    { id: "tacos", chip: { es: "Tacos", en: "Tacos" }, kicker: { es: "Tacos", en: "Tacos" }, banner: "tacos",
+      title: { es: "Del puesto", en: "From the taco stand" },
+      intro: { es: "Todos los tacos se sirven con cebolla y cilantro.", en: "All tacos served with onion and cilantro." }, dishes: [
+      ["Tacos de Asada con Guacamole estilo Tijuana", 180, { portion: { es: "160 g · 5 oz · 2 pzas", en: "160 g · 5 oz · 2 pcs" }, en: "Carne asada tacos with guacamole." }],
+      ["Tacos de Asada con chorizo y guacamole", 195, { en: "Carne asada tacos with chorizo and guacamole." }],
+      ["Tacos de Picaña estilo Sonora", 240, { portion: { es: "200 g · 2 pzas", en: "200 g · 2 pcs" }, es: "Asada, montada sobre tortilla de harina con queso.", en: "Grilled sirloin cap, Sonora style, on a flour tortilla with melted cheese." }],
+      ["Tacos de Rib Eye estilo Suntory", 298, { portion: { es: "200 g · 2 pzas", en: "200 g · 2 pcs" }, es: "En salsa dinamita, montados en tortilla de harina.", en: "In dynamite sauce, served on flour tortillas." }]
+    ]},
+    { id: "parrilla", chip: { es: "Parrilla", en: "Grill" }, kicker: { es: "Cortes calidad High Choice", en: "High Choice quality cuts" },
+      title: { es: "De nuestra parrilla", en: "From our grill" },
+      intro: { es: "Todos nuestros cortes incluyen puré de papa o ensalada campestre.", en: "All our cuts come with mashed potatoes or a country salad." },
+      cuts: [
+        ["Picaña · Sirloin cap", 590, "400 g · 14 oz"],
+        ["New York", 840, "400 g · 14 oz"],
+        ["Rib Eye", 980, "400 g · 14 oz"],
+        ["Cowboy", 1690, "600 g · 21 oz"],
+        ["Porterhouse", 2370, "900 g · 32 oz"]
+      ], dishes: [
+      ["Parrillada Brasero", 1290, { tags: [{ es: "Para 2 personas", en: "For two" }], gold: true,
+        es: "New York (400 g), pechuga de pollo (250 g) y chorizo (1 pza). Acompañada de frijoles, guacamole, chiles toreados, cebollas cambray, salsas y tortillas recién hechas.",
+        en: "New York (14 oz), chicken breast (8 oz) and chorizo (1 pc). Served with beans, guacamole, grilled chiles, spring onions, salsas and freshly made tortillas." }],
+      [{ es: "Pechuga de Pollo", en: "Chicken Breast" }, 370, { portion: "250 g · 9 oz", es: "Pechuga marinada y asada al carbón, acompañada con papas.", en: "Marinated chicken breast grilled over charcoal, served with potatoes." }]
+    ]},
+    { id: "especialidades", chip: { es: "Especialidades", en: "Specialties" }, kicker: { es: "De la casa", en: "House plates" },
+      title: { es: "Especialidades", en: "Specialties" }, dishes: [
+      ["Pulpo a las brasas", 420, { portion: "200 g", photo: "pulpo", es: "Pulpo en su punto, sellado al carbón, terminado con aceite de oliva, sal de mar y un toque de limón. Acompañado de papas.", en: "Perfectly cooked octopus, seared over charcoal and finished with olive oil, sea salt and a touch of lemon. Served with potatoes." }],
+      ["Filete Mignon", 890, { portion: "250 g · 9 oz", es: "Filete envuelto en tocino, bañado en salsa gravy de champiñones, acompañado de puré de papa y vegetales baby salteados.", en: "Bacon-wrapped filet mignon in mushroom gravy, served with mashed potatoes and sautéed baby vegetables." }],
+      ["Fajitas Mar y Tierra flameadas con mezcal", 650, { es: "Arrachera (200 g) y 5 camarones asados 16/20, acompañadas con guacamole, tortillas y salsas.", en: "Surf and turf fajitas flambéed with mezcal: flank steak (200 g) and 5 grilled shrimp 16/20, served with guacamole, tortillas and salsas." }],
+      [{ es: "Salmón a la parrilla", en: "Grilled Salmon" }, 370, { portion: "250 g · 9 oz", es: "Acompañado de puré de papa y vegetales baby.", en: "Served with mashed potatoes and baby vegetables." }],
+      ["Hamburguesa Urbana", 320, { portion: "250 g · 9 oz", es: "Queso cheddar y mermelada de tocino. Acompañada de papas a la francesa.", en: "Grilled beef patty, cheddar cheese and bacon jam. Served with French fries." }]
+    ]},
+    { id: "extras", chip: { es: "Complementos", en: "Sides" }, kicker: { es: "Para acompañar", en: "On the side" },
+      title: { es: "Complementos extras", en: "Extra sides" },
+      rows: [
+        [{ es: "Puré de papa", en: "Mashed potatoes" }, 150, "180 g"],
+        [{ es: "Papas fritas", en: "French fries" }, 150, "180 g"],
+        [{ es: "Vegetales baby salteados", en: "Sautéed baby vegetables" }, 250, "160 g"],
+        [{ es: "Costillas de elote", en: "Corn ribs" }, 120, "160 g"]
+      ]},
+    { id: "bebidas", chip: { es: "Bebidas", en: "Drinks" }, kicker: { es: "Bebidas", en: "Drinks" }, banner: "coctel",
+      title: { es: "Para brindar", en: "Something to sip" }, parts: [
+      { title: "Mocktails", note: "16 oz", drinks: [
+        [{ es: "Limonada de frutos rojos", en: "Berry lemonade" }, 120],
+        [{ es: "Kiwi maracuyá", en: "Kiwi passion fruit" }, 120],
+        [{ es: "Moras lichi", en: "Berry lychee" }, 120],
+        [{ es: "Naranja maracuyá", en: "Orange passion fruit" }, 120]
+      ]},
+      { title: { es: "Cervezas", en: "Beer" }, drinks: [
+        ["Corona", 60], ["Pacífico", 60], ["Corona Light", 60], ["Michelob Ultra", 80],
+        ["Modelo Especial", 70], ["Negra Modelo", 70], ["Victoria", 60]
+      ]},
+      { title: { es: "Cerveza artesanal", en: "Craft beer" }, drinks: [
+        ["Colimita Lager", 120], ["Páramo Pale Ale", 120], ["Piedra Lisa IPA", 120], [{ es: "Colima Cero (sin alcohol)", en: "Colima Cero (non-alcoholic)" }, 120]
+      ]}
+    ]},
+    { id: "destilados", chip: { es: "Destilados", en: "Spirits" }, kicker: { es: "Por copa · 2 oz", en: "Per pour · 2 oz" },
+      title: { es: "Destilados", en: "Spirits" }, spirits: true, parts: [
+      { title: "Tequila", drinks: [
+        ["Tradicional Reposado", 165], ["Cazadores Reposado", 165], ["1800 Reposado", 180], ["1800 Añejo", 200], ["1800 Cristalino", 200],
+        ["Sueños Blanco", 195], ["Sueños Reposado", 220], ["Sueños Añejo", 250], ["Centenario Blanco", 180], ["Centenario Reposado", 195],
+        ["Hornitos Silver", 170], ["Hornitos Reposado", 190], ["Don Julio Blanco", 170], ["Don Julio Reposado", 190], ["Don Julio Añejo", 270],
+        ["Don Julio 70", 270], ["Don Julio 1942", 750], ["Herradura Blanco", 165], ["Herradura Reposado", 200], ["Herradura Ultra", 210],
+        ["7 Leguas Blanco", 200], ["7 Leguas Reposado", 235], ["Ollitas Blanco", 180], ["Patrón Silver", 160], ["Patrón Reposado", 240],
+        ["Patrón Añejo", 250], ["Maestro Dobel Diamante", 270], ["Cascahuín", 195], ["Clase Azul Reposado", 900]
+      ]},
+      { title: "Mezcal", drinks: [["400 Conejos", 190], ["Montelobos Espadín", 200], ["Montelobos Pechuga", 380], ["Unión", 170]] },
+      { title: "Raicilla", drinks: [["Jorobada", 190]] },
+      { title: "Whiskey", drinks: [
+        ["Jim Beam", 165], ["Jack Daniel's", 170], ["Crown Royal", 220], ["Jameson", 165], ["J.W. Etiqueta Roja", 170], ["J.W. Etiqueta Negra", 220],
+        ["J.W. Blue Label", 1400], ["Chivas Regal 12", 200], ["Chivas Regal 18", 370], ["Buchanan's 12", 190], ["Buchanan's 18", 400],
+        ["Glenlivet 12", 280], ["Old Parr", 250], ["Macallan 12", 280], ["Macallan 18", 1800], ["Maker's Mark", 220]
+      ]},
+      { title: "Vodka", drinks: [
+        ["Smirnoff", 165], ["Absolut Azul", 170], ["Absolut Citron", 170], ["Absolut Mandrin", 170], ["Stolichnaya", 165],
+        ["Ketel One", 190], ["Belvedere", 235], ["Grey Goose", 230], ["Tito's", 190]
+      ]},
+      { title: { es: "Ginebra", en: "Gin" }, drinks: [["Beefeater", 160], ["Bombay Sapphire", 170], ["Tanqueray", 190], ["Hendrick's", 240]] },
+      { title: { es: "Ron", en: "Rum" }, drinks: [["Bacardí Blanco", 130], ["Bacardí Añejo", 180], ["Captain Morgan Spiced", 120], ["Matusalem Platino", 165], ["Zacapa 23", 250], ["Malibu", 165]] },
+      { title: "Brandy", drinks: [["Torres 10", 180], ["Don Pedro", 120]] },
+      { title: { es: "Coñac", en: "Cognac" }, drinks: [["Hennessy", 230], ["Hennessy V.S.O.P", 290], ["Martell VS", 190], ["Rémy Martin V.S.O.P", 220]] }
+    ]}
+  ];
+
+  var UI = {
+    es: { kicker: "Menú", back: "Volver", reserve: "Reservar mesa", call: "Llamar", sections: "Secciones del menú", social: "Redes sociales",
+          prices: "Precios en pesos mexicanos (MXN).", credit: "Menú digital por", title: "Brasero · Menú" },
+    en: { kicker: "Menu", back: "Back", reserve: "Book a table", call: "Call", sections: "Menu sections", social: "Social media",
+          prices: "Prices in Mexican pesos (MXN).", credit: "Digital menu by", title: "Brasero · Menu" }
+  };
+  var ICON = {
+    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.6h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.1H8v3h2.5V21z"/></svg>',
+    tripadvisor: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="6.8" cy="13.2" r="4"/><circle cx="17.2" cy="13.2" r="4"/><circle cx="6.8" cy="13.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="17.2" cy="13.2" r="1.2" fill="currentColor" stroke="none"/><path d="M2.5 8.6h3.2M18.3 8.6h3.2M5.7 8.6C7.6 6.9 9.7 6.2 12 6.2s4.4.7 6.3 2.4M12 13.2v.1"/></svg>',
+    calendar: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>'
+  };
+
+  // ---------- Rendering ----------
+  var lang = "es";
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function t(x) { if (x == null) return ""; return typeof x === "object" ? (x[lang] || x.es || "") : String(x); }
+  function money(n) { return '<span class="price">' + n.toLocaleString("en-US") + "</span>"; }
+
+  function dish(d) {
+    var name = d[0], price = d[1], o = d[2] || {}, desc = o[lang];
+    var h = '<article class="dish' + (o.photo ? " has-photo" : "") + '">';
+    if (o.photo) h += '<figure><img src="fotos/' + o.photo + '.webp" alt="' + esc(t(name)) + '" width="900" height="562" loading="lazy" decoding="async"></figure>';
+    h += '<div class="dish-head"><h3>' + esc(t(name)) + "</h3>" + money(price) + "</div>";
+    if (o.portion) h += '<span class="portion">' + esc(t(o.portion)) + "</span>";
+    if (desc) h += '<p class="desc">' + esc(desc) + "</p>";
+    if (o.tags) h += '<div class="tags">' + o.tags.map(function (g) { return '<span class="tag' + (o.gold ? " gold" : "") + '">' + esc(t(g)) + "</span>"; }).join("") + "</div>";
+    return h + "</article>";
+  }
+  function row(r) { return '<div class="row"><span class="name">' + esc(t(r[0])) + '<span class="sub">' + esc(r[2]) + "</span></span>" + money(r[1]) + "</div>"; }
+  function drink(d) { return '<div class="drink"><span class="name">' + esc(t(d[0])) + "</span>" + money(d[1]) + "</div>"; }
+  function part(p) {
+    return '<div class="part"><h3 class="part-title">' + esc(t(p.title)) + (p.note ? " <small>" + esc(p.note) + "</small>" : "") + '</h3><div class="drinks">' + p.drinks.map(drink).join("") + "</div></div>";
+  }
+
+  function render() {
+    var u = UI[lang];
+    document.documentElement.lang = lang;
+    document.title = u.title;
+    document.querySelectorAll("[data-ui]").forEach(function (el) { el.textContent = u[el.getAttribute("data-ui")]; });
+    document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
+    document.getElementById("chips-bar").setAttribute("aria-label", u.sections);
+
+    document.getElementById("actions").innerHTML =
+      '<a class="btn btn-gold" href="' + LINKS.reserve + '" target="_blank" rel="noopener">' + ICON.calendar + esc(u.reserve) + "</a>" +
+      '<a class="btn btn-ghost" href="tel:' + LINKS.phone + '">' + ICON.phone + esc(LINKS.phoneLabel) + "</a>";
+    var top = document.getElementById("socials-top"); top.setAttribute("aria-label", u.social);
+    top.innerHTML = LINKS.social.map(function (s) { return '<a href="' + s[1] + '" target="_blank" rel="noopener" aria-label="' + esc(s[2] + (s[3] ? " " + s[3] : "")) + '">' + ICON[s[0]] + "</a>"; }).join("");
+    var foot = document.getElementById("socials-foot"); foot.setAttribute("aria-label", u.social);
+    foot.innerHTML = LINKS.social.map(function (s) { return '<li><a href="' + s[1] + '" target="_blank" rel="noopener">' + ICON[s[0]] + "<span>" + esc(s[2]) + "</span></a></li>"; }).join("") +
+      '<li><a href="' + LINKS.reserve + '" target="_blank" rel="noopener">' + ICON.calendar + "<span>OpenTable</span></a></li>";
+
+    document.getElementById("chips").innerHTML = MENU.map(function (s) { return '<a href="#' + s.id + '" data-id="' + s.id + '">' + esc(t(s.chip)) + "</a>"; }).join("");
+
+    document.getElementById("menu").innerHTML = MENU.map(function (s) {
+      var h = '<section class="section" id="' + s.id + '" aria-labelledby="h-' + s.id + '">';
+      h += '<p class="sec-kicker">' + esc(t(s.kicker)) + '</p><h2 id="h-' + s.id + '">' + esc(t(s.title)) + "</h2>";
+      if (s.intro) h += '<p class="intro">' + esc(t(s.intro)) + "</p>";
+      if (s.banner) h += '<div class="banner"><img src="fotos/' + s.banner + '.webp" alt="" width="900" height="562" loading="lazy" decoding="async"></div>';
+      if (s.cuts) h += '<div class="cuts rows">' + s.cuts.map(row).join("") + "</div>";
+      if (s.dishes) h += '<div class="list">' + s.dishes.map(dish).join("") + "</div>";
+      if (s.rows) h += '<div class="rows">' + s.rows.map(row).join("") + "</div>";
+      if (s.parts) h += s.spirits ? '<div class="spirits">' + s.parts.map(part).join("") + "</div>" : s.parts.map(part).join("");
+      return h + "</section>";
+    }).join("") + '<p class="prices-note">' + esc(u.prices) + "</p>";
+    spy();
+  }
+
+  // Highlight the chip of the section in view and keep it visible in the chip row.
+  var observer;
+  function spy() {
+    if (!("IntersectionObserver" in window)) return;
+    if (observer) observer.disconnect();
+    observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        document.querySelectorAll(".chips a").forEach(function (a) {
+          var on = a.getAttribute("data-id") === e.target.id;
+          a.classList.toggle("is-active", on);
+          if (on) { var c = a.parentNode; c.scrollTo({ left: a.offsetLeft - c.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }
+        });
+      });
+    }, { rootMargin: "-30% 0px -65% 0px" });
+    document.querySelectorAll(".section").forEach(function (s) { observer.observe(s); });
+  }
+
+  // Language: ?lang=en|es, then the last choice, then the phone's language.
+  function pick() {
+    var q = (location.search.match(/[?&]lang=(es|en)\b/) || [])[1];
+    var saved = null; try { saved = localStorage.getItem("brasero-lang"); } catch (e) {}
+    return q || saved || ((navigator.language || "es").toLowerCase().indexOf("en") === 0 ? "en" : "es");
+  }
+  lang = pick();
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () { lang = b.getAttribute("data-lang"); try { localStorage.setItem("brasero-lang", lang); } catch (e) {} render(); });
+  });
+  // Came from the tap page (same site): offer a way back.
+  try { if (document.referrer && new URL(document.referrer).origin === location.origin && /\/brasero\b/.test(new URL(document.referrer).pathname)) { var b = document.getElementById("back"); b.href = document.referrer; b.hidden = false; } } catch (e) {}
+  render();
+  // Sections are built by script, so a link to #section has to be followed after rendering.
+  if (location.hash.length > 1) { var target = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (target) target.scrollIntoView(); }
+})();
+</script>
+<noscript><p style="text-align:center;padding:20px">Activa JavaScript para ver el menú · Enable JavaScript to see the menu.</p></noscript>
+</body>
+</html>
