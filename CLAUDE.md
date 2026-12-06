@@ -179,6 +179,7 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - Survey (owner-approved): mode `rotate`. Each diner gets ONE of: 5 ratings (wait time, welcome at the door, cleanliness, food taste, drinks taste) or yes/no "¿El mesero se presentó con su nombre?". Then an optional step: "¿Cómo nos conoció?" (with "Otro" free text) and "¿Desde cuándo nos conocen?". No comment box.
 - Alerts to lplimbos@gmail.com: any 1–2 rating or any manager message, one email per visit after 3 minutes. A "No" on the waiter question is not an alert (report only).
 - Wi-Fi block off. Menu: menu.tunaazul.mx.
+- Header (owner, 2026-12-06): `hero_layout: background`: the mural is fixed behind the whole page and the header is compact, so menu, survey and review links show on the first screen. Set in the seed and in `branding` + `branding_original` on staging and production. Other restaurants keep the default `banner`.
 
 ### Brasero setup (2026-12-05, staging only)
 
