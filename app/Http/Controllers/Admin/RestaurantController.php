@@ -46,7 +46,15 @@ class RestaurantController extends Controller
     {
         $rules = [
             'name' => ['required', 'string', 'max:120'],
-            'menu' => ['nullable', 'url:http,https', 'max:500'],
+            // A web link, or a file kept with the page in this restaurant's brand folder (e.g. a PDF
+            // menu at /brand/{slug}/menu.pdf), which then works on any domain the app is served from.
+            'menu' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, \Closure $fail) use ($restaurant) {
+                $local = preg_match('#^/brand/'.preg_quote($restaurant->slug, '#').'/[A-Za-z0-9][A-Za-z0-9._-]*$#', (string) $value) === 1;
+                $web = filter_var($value, FILTER_VALIDATE_URL) !== false && preg_match('#^https?://#i', (string) $value) === 1;
+                if (! $local && ! $web) {
+                    $fail('El menú debe ser un enlace https://… o un archivo en /brand/'.$restaurant->slug.'/.');
+                }
+            }],
             'alert_email' => ['nullable', 'string', 'max:500'],
             'blocks' => ['required', 'array', 'min:1'],
             'blocks.*' => ['string', 'in:'.implode(',', TapPage::BLOCKS)],

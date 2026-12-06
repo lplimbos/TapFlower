@@ -106,6 +106,15 @@ class AdminContentTest extends TestCase
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['wifi_enabled' => 1, 'wifi_ssid' => '']))->assertSessionHasErrors('wifi_ssid');
         $this->assertSame('https://menu.tunaazul.mx/', $this->restaurant()->links['menu']);
 
+        // A menu file kept in the restaurant's own brand folder is allowed; other paths are not.
+        foreach (['/brand/foodpark/menu.pdf', '/brand/tunaazul/../.env', '/brand/tunaazul/sub/menu.pdf', '/etc/passwd', 'ftp://example.test/menu.pdf', 'menu.pdf'] as $bad) {
+            $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => $bad]))->assertSessionHasErrors('menu');
+        }
+        $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => '/brand/tunaazul/menu.pdf']))->assertSessionHasNoErrors();
+        $this->assertSame('/brand/tunaazul/menu.pdf', $this->restaurant()->links['menu']);
+        $this->get('/tunaazul')->assertSee('class="menu-cta" href="/brand/tunaazul/menu.pdf"', false);
+        $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => 'https://menu.tunaazul.mx/']))->assertSessionHasNoErrors();
+
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['alert_email' => 'a@example.test,b@example.test']))->assertSessionHasNoErrors();
         $this->assertSame('a@example.test, b@example.test', $this->restaurant()->alert_email);
     }

@@ -8,11 +8,16 @@
 //    #1f1f1f for light backgrounds), recoloured to white #ffffff (owner choice) for the always-dark
 //    header: public/brand/brasero/logo-white.svg. 664x126, so it gets the wide-logo size.
 //    The "GRILL & WINE" tagline sits under it. Headings stay in Cinzel (from the reel).
-//  - Hero: grill + flame crop of that reel's poster (public/brand/brasero/grill.jpg, 484x432).
+//  - Hero: the client's photo IMG_3061 (pulpo a las brasas, dark and moody under the white logo),
+//    square 1000 px WebP crop: public/brand/brasero/hero.webp. Their other photos are in the owner's
+//    Desktop/brasero folder (HEIC).
+//  - Menu: their "MENU COMIDA.pdf" (2 pages, drinks + food), images recompressed and streams
+//    deflated, 7.8 MB -> 2.7 MB, renders the same: public/brand/brasero/menu.pdf.
 //  - Dark by default (the brand is charcoal); a parchment light palette exists if the owner wants it.
 //  - Cinzel is loaded at 500/600 only, so the page's 800-weight headings render at 600 (no fake bold).
-// Confirmed by the owner (2026-12-05): Facebook, address, Google review link.
-// PENDING: phone, Tripadvisor, menu, TikTok, WhatsApp, opening hours, alert email.
+// Confirmed by the owner (2026-12-05): Facebook, address, Google review link, menu PDF; phone
+// 322 133 4818 is the "Reserve" number printed on that menu.
+// PENDING: Tripadvisor, TikTok, WhatsApp, opening hours, alert email.
 // Staging only for now: BraseroSeeder is NOT in DatabaseSeeder.
 
 return [
@@ -23,8 +28,8 @@ return [
         'tagline' => 'GRILL & WINE',
         'logo' => '/brand/brasero/logo-white.svg',
         'logo_size' => [664, 126],
-        'hero_image' => '/brand/brasero/grill.jpg',
-        'hero_size' => [484, 432],
+        'hero_image' => '/brand/brasero/hero.webp',
+        'hero_size' => [1000, 1000],
         'hero_position' => '50% 40%',
         'mode' => 'dark',
         'edge' => 'none',
@@ -52,9 +57,9 @@ return [
         // Gold, ember, wine, cream: all reach 3:1 against the charcoal header.
         'accent_choices' => ['#d4af63', '#ec7a4b', '#c2485f', '#f3e9d8'],
     ],
-    'enabled_blocks' => ['survey', 'reviews', 'branches'],
+    'enabled_blocks' => ['menu', 'survey', 'reviews', 'branches'],
     'links' => [
-        'menu' => null,
+        'menu' => '/brand/brasero/menu.pdf',   // a file in the brand folder: works on any domain
         'social' => [
             ['id' => 'instagram', 'url' => 'https://www.instagram.com/brasero.pv/', 'handle' => '@brasero.pv'],
             ['id' => 'facebook', 'url' => 'https://www.facebook.com/brasero.pv', 'handle' => null],
@@ -83,7 +88,7 @@ return [
                 'es' => 'Las Americas 277, Lázaro Cárdenas, 48330 Puerto Vallarta, Jal.',
                 'en' => '277 Las Americas, Lázaro Cárdenas, 48330 Puerto Vallarta, Jal.',
             ],
-            'phone' => null,     // PENDING
+            'phone' => '+52 322 133 4818',   // "Reserve" number on their menu
             'links' => [
                 // From the owner as sent: a Google search link for "brasero pv" (opens their business
                 // panel), not a direct writereview?placeid=… link. Swap in the place-ID link when we have it.

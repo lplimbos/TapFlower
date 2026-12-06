@@ -11,7 +11,7 @@
         <h2>General</h2>
         <div class="grid2">
             <div><label for="name">Nombre del restaurante</label><input id="name" name="name" maxlength="120" value="{{ old('name', $restaurant->name) }}" required></div>
-            <div><label for="menu">Enlace del menú</label><input id="menu" name="menu" type="url" maxlength="500" placeholder="https://…" value="{{ old('menu', $restaurant->links['menu'] ?? '') }}"></div>
+            <div><label for="menu">Enlace del menú</label><input id="menu" name="menu" type="text" inputmode="url" maxlength="500" placeholder="https://… o /brand/{{ $restaurant->slug }}/menu.pdf" value="{{ old('menu', $restaurant->links['menu'] ?? '') }}"></div>
             <div style="grid-column:1/-1"><label for="alert_email">Correos de alertas (calificaciones de 1–2 y mensajes al gerente; varios separados por coma)</label><input id="alert_email" name="alert_email" maxlength="500" value="{{ old('alert_email', $restaurant->alert_email) }}"></div>
         </div>
     </section>
