@@ -218,12 +218,13 @@ main .wrap > .section:first-child::before { display: none; }
 .page-art { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--band); }
 .page-art img { width: 100%; height: 100%; object-fit: cover; object-position: {{ $heroPos }}; animation: settle 2.4s cubic-bezier(.2,.7,.2,1) both; }
 .page-art::after { content: ""; position: absolute; inset: 0;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--band) 50%, transparent) 0%, color-mix(in srgb, var(--band) 62%, transparent) 30%, color-mix(in srgb, var(--band) 80%, transparent) 70%, color-mix(in srgb, var(--band) 88%, transparent) 100%); }
-.hero-bg .hero { background: transparent; isolation: auto; }
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--band) 80%, transparent) 0%, color-mix(in srgb, var(--band) 74%, transparent) 22%, color-mix(in srgb, var(--band) 58%, transparent) 40%, color-mix(in srgb, var(--band) 74%, transparent) 72%, color-mix(in srgb, var(--band) 86%, transparent) 100%); }
+/* A soft dark patch keeps the logo readable over the busy part of the photo. */
+.hero-bg .hero { background: radial-gradient(70% 62% at 50% 30%, color-mix(in srgb, var(--band) 85%, transparent) 30%, transparent 100%); }
 .hero-bg .hero::after { display: none; }
 .hero-bg .controls { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: max(16px, env(safe-area-inset-right, 0px)); padding: 0; min-height: 0; z-index: 2; }
 .hero-bg .hero.no-art .hero-id { gap: 7px; padding-block: 16px 6px; }
-.hero-bg .logo-wrap img { width: min(112px, 32vw); }
+.hero-bg .logo-wrap img { width: min(126px, 34vw); }
 .hero-bg .logo-wrap img.logo-wide { width: min(200px, 56vw); }
 .hero-bg .logo-badge { width: min(120px, 34vw); }
 .hero-bg .id-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
