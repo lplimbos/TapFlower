@@ -2,15 +2,15 @@
 
 NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A diner taps a waiter's card (or scans its QR) and lands on the restaurant's tap page: menu, review links, survey, branches, social links, optional Wi-Fi, all in the restaurant's branding. Every tap, scan, click and survey answer is recorded per waiter and per branch, and later turned into a weekly report that points owners to recurring pain points.
 
-- Live domain: tap.marketingsunflower.com (still the old static site; the new app replaces it at go-live)
-- Staging: https://tap-staging.marketingsunflower.com/tunaazul (also tap.marketingsunflower.com/staging)
+- Live domain: tap.marketingsunflower.com (**the app is live since 2026-12-05 ~23:00 Mexico time**: Tuna Azul + Brasero; the old static site is retired)
+- Staging: https://tap-staging.marketingsunflower.com/tunaazul (also tap.marketingsunflower.com/staging/, disallowed in production's robots.txt)
 - Repo: lplimbos/TapFlower (GitHub), branch `main`
 - Owner / sole admin: lplimbos (lplimbos@gmail.com). Owner's local copy: `C:\Users\limbos\Desktop\TapFlower`
 - First client: Tuna Azul. **Goal: Tuna Azul live on the new system as soon as possible.**
 
 ## Where things stand
 
-Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and running on staging. Production is set up but **not served yet**; it runs the same code as staging up to P2-G (released 2026-11-30 with the owner's OK; DB backup in `~/backups/tapprod-20261130-232517.sql.gz`). The first card batch is ready for the print shop.
+Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and running on staging. **Production went live 2026-12-05 (owner's request, WP6 phone QA skipped by the owner)** with Tuna Azul and Brasero at commit `709b289`; backups from just before: `~/backups/tapprod-20261206-045201.sql.gz` and `~/backups/tap-static-20261206-045201.tgz`. The first card batch is ready for the print shop.
 
 **Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
 
@@ -30,15 +30,15 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 | P2-G | Review fixes (2026-11-28): visit counting (reload/double tap vs. two diners), per-visit rate limits, no diner text to Anthropic, alert retries over ~16 h + dashboard warning, report email resend without a new Claude call, Lotes refuses batches on a server that isn't the card domain, `foodpark` and public folders reserved, sign-in links expire after 90 days and a new link ends old sessions, upload size guard | Done, on staging |
 | P2-E | Next feature ideas (owner to pick): login page, owner self-service users, report PDF, card replacement flow, data retention job | Open |
 | P2-D | Google Business Profile reviews | Blocked on API access |
-| WP6 | QA on real phones + owner sign-off | After printing (end) |
-| WP7 | Production go-live for Tuna Azul | After WP6 (end) |
+| WP6 | QA on real phones + owner sign-off | Skipped before go-live by the owner; still worth doing on production with the printed cards |
+| WP7 | Production go-live (Tuna Azul + Brasero) | **Done 2026-12-05** |
 
 ## Next steps (in order)
 
 1. **Print the cards (owner, week of 2026-11-30).** One personalized card per waiter: send `TapFlower\Imprenta\tunaazul-1-10tarjetas.zip` (contains `Tarjetas meseros (10).pdf`: the designer's 46 x 76 mm card, 3 mm bleed, front + back per card, with name, QR and code placed; all 10 QRs decoded OK). Made with `scripts/personalize-cards.py` from `Imprenta\Tuna Azul - Tarjeta tap 4x7.pdf`. The other 10 codes of `tunaazul-1` (HG2G4P … ZYKSR2) stay unprinted and unassigned as reserve.
 2. **Phase 2 dev while printing (P2-B/P2-C done; next pieces from P2-E with the owner).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production has everything up to P2-G as of 2026-11-30; back up its DB to `~/backups/` before each release). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
 3. **WP6, QA on real phones on staging (once cards are printed).** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit, plus the new Phase 2 screens. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
-4. **WP7, go-live (owner asked for it 2026-12-05: Tuna Azul + Brasero).** Production change, owner's OK per step:
+4. **WP7, go-live: DONE 2026-12-05.** What was done (UTC 2026-12-06 04:52–05:01): backups above; tests 110 green on the server; staging + production released at `709b289`; `public_html/tap` (the `tap` subdomain's root) moved to `~/domains/marketingsunflower.com/tap-static-old/` (old static site, not served) and replaced by a symlink to `tapflower-prod/public`; `tapflower-prod/public/staging` symlinks to staging's `public/` so tap-staging (root `public_html/tap/staging`) keeps working; production cron added (heartbeat ticks); 3 test events from the check deleted (production had no real events yet). Smoke test over HTTP OK (`/tunaazul`, `/brasero`, `/c/38QM5A?n`, `/privacidad`, robots). **Not done yet:** survey answer + manager message → alert email on production, and `/admin?key=…` on production (owner). Notes kept from the plan:
    - **Scope (owner, 2026-12-05):** Tuna Azul **and Brasero** go live. **Food Park and Tuk Tuk do not**: their static pages are not copied to production (they stop being served at the switch) and stay on staging only (Food Park sample at `/foodpark`; copy the static `tuktuk/` into `tapflower-staging/public/`). Staging must stay out of search engines (robots route below).
    - Static site backed up 2026-12-05 (File Browser download, not on the server): `/config/workspace/tmp/tap-static-backup-2026-12-05/` on the owner's Unraid workspace (`tunaazul.zip`, `foodpark.zip`, `tuktuk.zip`, `index.html`, `default.php`). Still also `tar` `public_html/tap/` into `~/backups/` over SSH. Never touch the `public_html` git repo itself.
    - How it's served (checked 2026-12-05 with the connector): subdomain `tap` → root `public_html/tap`; subdomain `tap-staging` → root `public_html/tap/staging` (the symlink to staging's `public/`). Switch: in hPanel edit the `tap` subdomain's root to `tapflower-prod/public` (the connector can only delete + re-add a subdomain). Keep `public_html/tap/` and its `staging` symlink in place, or tap-staging breaks. `tap.marketingsunflower.com/staging` stops working after the switch (use tap-staging.).
@@ -106,12 +106,12 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 | | Staging | Production |
 |---|---|---|
 | Folder | `~/domains/marketingsunflower.com/tapflower-staging/` | `~/domains/marketingsunflower.com/tapflower-prod/` |
-| Served at | tap-staging.marketingsunflower.com (+ `public_html/tap/staging` symlink) | **not served yet** (go-live) |
+| Served at | tap-staging.marketingsunflower.com (root `public_html/tap/staging` → `tapflower-prod/public/staging` symlink → staging `public/`) | tap.marketingsunflower.com (root `public_html/tap`, a symlink to `tapflower-prod/public`) |
 | Database | `u304710597_tapstaging` | `u304710597_tapprod` |
-| Cron | yes (hPanel) | **not yet** (add at go-live) |
+| Cron | yes (hPanel) | yes (added 2026-12-05 with the connector) |
 | Mail | SMTP | SMTP |
 | Admin key | owner's `.deploy/staging-admin.txt` | production `.env` only |
-| Data | Tuna Azul + test data (messages marked "PRUEBA"); 3 WP1 placeholder waiters/cards deactivated; Food Park sample (`/foodpark`) | Tuna Azul + batch `tunaazul-1` (20 cards) |
+| Data | Tuna Azul + test data (messages marked "PRUEBA"); 3 WP1 placeholder waiters/cards deactivated; Food Park sample (`/foodpark`), Brasero, static Tuk Tuk page (`public/tuktuk/`, untracked) | Tuna Azul + batch `tunaazul-1` (20 cards), Brasero. No Food Park / Tuk Tuk (owner, 2026-12-05) |
 
 Both live outside `public_html`, have no `.git`, and keep secrets only in their own `.env` (mode 600).
 
@@ -120,7 +120,8 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - SSH: 82.198.236.22, port 65002, user u304710597. Key: `.deploy/tapflower_deploy` in the owner's TapFlower folder (git-ignored; public half added in hPanel). Host `tf`: `~/.ssh/config` on the Windows PC; `.deploy/ssh_config` in the Claude Desktop sandbox (see "How to work here").
 - `~/domains/marketingsunflower.com/public_html` is a git checkout of the live marketing site with `tap/` untracked; the current live tap pages are plain HTML in `public_html/tap/` (tunaazul/, foodpark/, tuktuk/). **Never run `git clean` there and don't modify that repo.**
 - 8 other live domains share this account (incl. menu.tunaazul.mx). Don't touch them (searching them is also blocked).
-- The Hostinger connector (Claude Desktop) can manage databases, mailboxes, PHP settings and read files under document roots. It can't run commands or manage SSH keys or cron on shared hosting. Ask the owner before destructive calls.
+- The Hostinger connector can manage databases, mailboxes, PHP settings, **cron jobs** (`hosting_cron-jobs_*`) and subdomains. Its File Browser keys (`hosting_files_generate-upload-url`) reach all of `~/domains/marketingsunflower.com/` (incl. `tapflower-prod`/`-staging`): upload over TUS to `{base}/api/tus/<path>`, read with `{base}/api/raw/<path>`. Ask the owner before destructive calls.
+- **Without SSH (Unraid code-server session, 2026-12-05):** `~/domains/marketingsunflower.com/tf-ops/runner.sh` runs each uploaded `tf-ops/queue/*.sh` once (logs in `tf-ops/logs/`, scripts moved to `tf-ops/done/`). Add a temporary connector cron `* * * * * /bin/bash …/tf-ops/runner.sh`, upload a job, read its log a minute later, and delete the cron afterwards (it was deleted after go-live). Never put secrets in jobs; read them from `.env` on the server.
 
 ## How to work here (for agents)
 
@@ -169,7 +170,7 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - Design follows the Tuna Azul web menu (Claude artifact "Tuna Azul Menú"): mural hero, wave edges, Bricolage Grotesque / Figtree / Yellowtail, same palette incl. dark mode.
 - Tests: `tests/Feature/{Foundation,Cards,TapPage,Survey,TrackingAndAlerts,Reports,AdminTeam,AdminContent,AdminAccess,AdminDesign}Test.php`.
 - `legacy/tap-site/`: snapshot of the old static tap pages (styling reference; foodpark/tuktuk still live there).
-- `/robots.txt` is a route (`routes/web.php`), not a file: production allows crawling (tap pages still send `noindex` themselves), every other environment answers `Disallow: /`. The release script deletes a stale `public/robots.txt` (tar only adds files).
+- `/robots.txt` is a route (`routes/web.php`), not a file: production disallows only `/staging/` (tap pages still send `noindex` themselves), every other environment answers `Disallow: /`. The release script deletes a stale `public/robots.txt` (tar only adds files).
 
 ### Tuna Azul setup
 
