@@ -88,8 +88,6 @@ svg { display: block; }
 .logo-name { font: 800 2rem/1.05 var(--display); }
 .hero.no-art .hero-id { padding-block: 18px 40px; }
 .logo-wrap img { width: min(160px, 44vw); height: auto; filter: drop-shadow(0 2px 10px rgb(0 0 0 / .25)); }
-/* Wordmarks (at least 2:1) need more width to read at the same height as a round/stacked logo. */
-.logo-wrap img.logo-wide { width: min(280px, 72vw); }
 .tagline { margin: 0; font: 600 .72rem/1 var(--body); letter-spacing: .3em; color: var(--fin); padding-left: .3em; }
 .branch-name { font: 700 1.15rem/1.2 var(--display); }
 .socials-top { display: flex; justify-content: center; gap: 10px; margin-top: 2px; }
@@ -231,7 +229,7 @@ main .wrap > .section:first-child::before { display: none; }
         <div class="hero-id">
             <h1 class="logo-wrap" style="margin:0">
                 @if (! empty($branding['logo']))
-                <img src="{{ $branding['logo'] }}" alt="{{ $restaurant->name }}" width="{{ $logoSize[0] }}" height="{{ $logoSize[1] }}" @class(['logo-wide' => $logoSize[0] >= 2 * $logoSize[1]])>
+                <img src="{{ $branding['logo'] }}" alt="{{ $restaurant->name }}" width="{{ $logoSize[0] }}" height="{{ $logoSize[1] }}">
                 @elseif ($badge)
                 <span class="logo-badge" role="img" aria-label="{{ $restaurant->name }}" style="font-size:{{ $badgeSize }}">@foreach ($badge as $line)<span aria-hidden="true">{{ $line }}</span>@endforeach</span>
                 @else
