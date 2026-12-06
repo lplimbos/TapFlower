@@ -4,8 +4,10 @@
 // Look from their own material (the "Cena de Posada" reel Sunflower made, sunflower-studio/videos/
 // brasero-posadas.*): classical serif wordmark "BRASERO / — GRILL & WINE —" in warm gold over
 // charcoal and open flame, with a script accent ("en Brasero").
-//  - No logo file yet: the name renders in Cinzel (caps-styled serif) with the tagline spaced out
-//    under it, which reproduces the wordmark. Swap in 'logo' once we have the real file.
+//  - Logo: their wordmark (client folder Clientes/brasero/menu-brunch/img/brasero-logo-dark.svg,
+//    #1f1f1f for light backgrounds), recoloured to white #ffffff (owner choice) for the always-dark
+//    header: public/brand/brasero/logo-white.svg. 664x126, so it gets the wide-logo size.
+//    The "GRILL & WINE" tagline sits under it. Headings stay in Cinzel (from the reel).
 //  - Hero: grill + flame crop of that reel's poster (public/brand/brasero/grill.jpg, 484x432).
 //  - Dark by default (the brand is charcoal); a parchment light palette exists if the owner wants it.
 //  - Cinzel is loaded at 500/600 only, so the page's 800-weight headings render at 600 (no fake bold).
@@ -19,6 +21,8 @@ return [
     'branding' => [
         'title' => ['es' => 'Brasero · Grill & Wine', 'en' => 'Brasero · Grill & Wine'],
         'tagline' => 'GRILL & WINE',
+        'logo' => '/brand/brasero/logo-white.svg',
+        'logo_size' => [664, 126],
         'hero_image' => '/brand/brasero/grill.jpg',
         'hero_size' => [484, 432],
         'hero_position' => '50% 40%',

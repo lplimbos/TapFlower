@@ -193,12 +193,15 @@ class AdminDesignTest extends TestCase
         $this->assertSame($br->branding, $br->branding_original);
 
         $this->get('/brasero')->assertOk()
-            ->assertSee('class="edge-none"', false)->assertSee('class="logo-name"', false)->assertDontSee('class="logo-badge"', false)
+            ->assertSee('class="edge-none"', false)->assertSee('/brand/brasero/logo-white.svg', false)->assertSee('class="logo-wide"', false)
+            ->assertDontSee('class="logo-name"', false)->assertDontSee('class="logo-badge"', false)
             ->assertSee('/brand/brasero/grill.jpg', false)->assertSee('GRILL &amp; WINE', false)
             ->assertSee('--bg:#120d0a;', false)->assertSee('Cinzel', false)
             ->assertSee('instagram.com/brasero.pv', false);
         $this->assertFileExists(public_path('brand/brasero/grill.jpg'));
-        $this->get('/tunaazul')->assertSee('class="edge-wave"', false);   // other tenants untouched
+        $this->assertFileExists(public_path('brand/brasero/logo-white.svg'));
+        $this->get('/tunaazul')->assertSee('class="edge-wave"', false)    // other tenants untouched
+            ->assertDontSee('class="logo-wide"', false);                    // 360x292 logo keeps the normal size
     }
 
     public function test_super_admin_lists_and_creates_restaurants(): void
