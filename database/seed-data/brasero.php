@@ -10,6 +10,7 @@
 //    The "GRILL & WINE" tagline sits under it. Headings stay in Cinzel (from the reel).
 //  - Hero: the client's photo IMG_3061 (pulpo a las brasas, dark and moody under the white logo),
 //    square 1000 px WebP crop: public/brand/brasero/hero.webp. Their other photos are in the owner's
+//  - Favicon: the "B" of the wordmark (first two subpaths of the SVG), gold on charcoal: icon.svg + apple-icon.png (180 px).
 //    Desktop/brasero folder (HEIC).
 //  - Menu: a web menu built from their "MENU COMIDA.pdf" (owner's Desktop/brasero folder):
 //    public/brand/brasero/menu.html (content is one data block in its script) + fotos/*.webp.
@@ -29,6 +30,8 @@ return [
         'tagline' => 'GRILL & WINE',
         'logo' => '/brand/brasero/logo-white.svg',
         'logo_size' => [664, 126],
+        'icon' => '/brand/brasero/icon.svg',               // the B from the wordmark, gold on charcoal
+        'apple_icon' => '/brand/brasero/apple-icon.png',   // 180 px, square, no rounded corners (iOS rounds it)
         'hero_image' => '/brand/brasero/hero.webp',
         'hero_size' => [1000, 1000],
         'hero_position' => '50% 40%',

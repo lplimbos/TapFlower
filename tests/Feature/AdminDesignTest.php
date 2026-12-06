@@ -194,6 +194,7 @@ class AdminDesignTest extends TestCase
 
         $this->get('/brasero')->assertOk()
             ->assertSee('class="edge-none"', false)->assertSee('/brand/brasero/logo-white.svg', false)->assertSee('class="logo-wide"', false)
+            ->assertSee('rel="icon" href="/brand/brasero/icon.svg"', false)->assertSee('rel="apple-touch-icon" href="/brand/brasero/apple-icon.png"', false)
             ->assertDontSee('class="logo-name"', false)->assertDontSee('class="logo-badge"', false)
             ->assertSee('/brand/brasero/hero.webp', false)->assertSee('GRILL &amp; WINE', false)
             ->assertSee('--bg:#120d0a;', false)->assertSee('Cinzel', false)
@@ -201,6 +202,8 @@ class AdminDesignTest extends TestCase
             ->assertSee('instagram.com/brasero.pv', false)->assertSee('facebook.com/brasero.pv', false)
             ->assertSee('Las Americas 277')->assertSee('data-track="review:google"', false)->assertSee('d34082302', false)
             ->assertSee('google.com/maps/search/?api=1&amp;query=Brasero', false);
+        $this->assertFileExists(public_path('brand/brasero/icon.svg'));
+        $this->assertFileExists(public_path('brand/brasero/apple-icon.png'));
         $this->assertFileExists(public_path('brand/brasero/hero.webp'));
         $this->assertFileExists(public_path('brand/brasero/menu.html'));
         $this->assertStringContainsString('src="fotos/comedor.webp"', file_get_contents(public_path('brand/brasero/menu.html')));
