@@ -203,8 +203,10 @@ class AdminDesignTest extends TestCase
             ->assertSee('google.com/maps/search/?api=1&amp;query=Brasero', false);
         $this->assertFileExists(public_path('brand/brasero/hero.webp'));
         $this->assertFileExists(public_path('brand/brasero/menu.html'));
-        foreach (['comedor', 'pulpo', 'camarones', 'coctel', 'tacos'] as $photo) {
-            $this->assertStringContainsString("fotos/{$photo}.webp", file_get_contents(public_path('brand/brasero/menu.html')));
+        $this->assertStringContainsString('src="fotos/comedor.webp"', file_get_contents(public_path('brand/brasero/menu.html')));
+        $this->assertFileExists(public_path('brand/brasero/fotos/comedor.webp'));
+        foreach (['pulpo', 'camarones', 'coctel', 'tacos'] as $photo) {
+            $this->assertStringContainsString("\"{$photo}\"", file_get_contents(public_path('brand/brasero/menu.html'))); // named in the menu data
             $this->assertFileExists(public_path("brand/brasero/fotos/{$photo}.webp"));
         }
         $this->assertFileExists(public_path('brand/brasero/logo-white.svg'));
