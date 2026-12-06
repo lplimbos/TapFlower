@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\Restaurant;
 use App\Models\SurveyQuestion;
 use App\Models\User;
+use Database\Seeders\BraseroSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\FoodParkSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -181,6 +182,22 @@ class AdminDesignTest extends TestCase
             ->assertSee('hero no-art', false)->assertSee('--bg:#0b0b0b;', false)->assertDontSee('prefers-color-scheme: dark', false)
             ->assertSee('ChIJ2dMMRr9FIYQRjrf9toUhJzg', false)            // Google review link (no gating: always shown)
             ->assertSee('Abierto todos los días');
+        $this->get('/tunaazul')->assertSee('class="edge-wave"', false);   // other tenants untouched
+    }
+
+    public function test_brasero_uses_its_own_theme(): void
+    {
+        $this->seed(BraseroSeeder::class);
+        $br = Restaurant::where('slug', 'brasero')->firstOrFail();
+        $this->assertTrue(SurveyQuestion::where('restaurant_id', $br->id)->where('active', true)->exists());
+        $this->assertSame($br->branding, $br->branding_original);
+
+        $this->get('/brasero')->assertOk()
+            ->assertSee('class="edge-none"', false)->assertSee('logo-name', false)->assertDontSee('logo-badge', false)
+            ->assertSee('/brand/brasero/grill.jpg', false)->assertSee('GRILL &amp; WINE', false)
+            ->assertSee('--bg:#120d0a;', false)->assertSee('Cinzel', false)
+            ->assertSee('instagram.com/brasero.pv', false);
+        $this->assertFileExists(public_path('brand/brasero/grill.jpg'));
         $this->get('/tunaazul')->assertSee('class="edge-wave"', false);   // other tenants untouched
     }
 
