@@ -14,7 +14,11 @@
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
     # Redirect Trailing Slashes If Not A Folder...
+    # ...except a restaurant's page (/tunaazul/): the old static site answered /tunaazul with a cached,
+    # permanent 301 to /tunaazul/, so redirecting back would loop in browsers and Hostinger's CDN.
+    # Laravel serves /{slug}/ as /{slug} (TapFlower, 2026-12-05).
     RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} !^/[a-z0-9-]+/$
     RewriteCond %{REQUEST_URI} (.+)/$
     RewriteRule ^ %1 [L,R=301]
 

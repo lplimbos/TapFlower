@@ -26,6 +26,7 @@ class FoundationTest extends TestCase
         $this->assertSame(['versalles', 'olas-altas'], $r->branches->pluck('slug')->all());
         $this->assertSame('versalles', $r->defaultBranch()->slug);
         $this->get('/tunaazul')->assertOk()->assertSee('Tuna Azul');
+        $this->get('/tunaazul/')->assertOk()->assertSee('Tuna Azul');   // old static URL; .htaccess doesn't redirect it
         $this->get('/nope')->assertNotFound();
         $this->get('/')->assertOk();
     }
