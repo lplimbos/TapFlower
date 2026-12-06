@@ -101,7 +101,7 @@ class FoundationTest extends TestCase
 
         $this->app['env'] = 'production';
         $body = $this->get('/robots.txt')->assertOk()->getContent();
-        $this->assertStringContainsString("Disallow:\n", $body);
-        $this->assertStringNotContainsString('Disallow: /', $body);
+        $this->assertStringContainsString("Disallow: /staging/\n", $body);
+        $this->assertStringNotContainsString("Disallow: /\n", $body);
     }
 }

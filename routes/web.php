@@ -24,10 +24,11 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', fn () => view('placeholder', ['restaurant' => null]));
 
-// robots.txt: production may be crawled (tap pages still send noindex themselves); every other
+// robots.txt: production may be crawled except /staging/ (a symlink to staging's public/, kept so
+// tap-staging's document root resolves); tap pages still send noindex themselves. Every other
 // environment (staging) blocks all crawlers, including its static files such as /brand/*/menu.html.
 Route::get('/robots.txt', fn () => response(
-    app()->environment('production') ? "User-agent: *\nDisallow:\n" : "User-agent: *\nDisallow: /\n",
+    app()->environment('production') ? "User-agent: *\nDisallow: /staging/\n" : "User-agent: *\nDisallow: /\n",
     200, ['Content-Type' => 'text/plain; charset=UTF-8'],
 ));
 
