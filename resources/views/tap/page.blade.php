@@ -7,6 +7,9 @@
     $script = $branding['script'] ?? null;
     $logoSize = $branding['logo_size'] ?? [360, 292];
     $heroSize = $branding['hero_size'] ?? [800, 800];
+    // hero_layout "background": the photo fills the page behind everything and the header is compact,
+    // so the menu, survey and review links show at a glance (Tuna Azul, owner 2026-12-06).
+    $heroBg = ! empty($branding['hero_image']) && ($branding['hero_layout'] ?? 'banner') === 'background';
     $heroPos = preg_match('/^[0-9]{1,3}% [0-9]{1,3}%$/', (string) ($branding['hero_position'] ?? '')) ? $branding['hero_position'] : '50% 40%';
     $privacyUrl = url('/privacidad');
     // No logo image: the designer's badge lines (round badge), else the name as text.
@@ -210,12 +213,40 @@ main .wrap > .section:first-child { margin-top: 4px; padding-top: 10px; }
 main .wrap > .section:first-child::before { display: none; }
 .edge-none .section::before { -webkit-mask: none; mask: none; height: 1px; background: var(--line); }
 
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .hero-art img { animation: none; } }
+/* ---------- hero_layout: background (photo behind the whole page, compact header) ---------- */
+.hero-bg { background: var(--band); }
+.page-art { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--band); }
+.page-art img { width: 100%; height: 100%; object-fit: cover; object-position: {{ $heroPos }}; animation: settle 2.4s cubic-bezier(.2,.7,.2,1) both; }
+.page-art::after { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--band) 50%, transparent) 0%, color-mix(in srgb, var(--band) 62%, transparent) 30%, color-mix(in srgb, var(--band) 80%, transparent) 70%, color-mix(in srgb, var(--band) 88%, transparent) 100%); }
+.hero-bg .hero { background: transparent; isolation: auto; }
+.hero-bg .hero::after { display: none; }
+.hero-bg .controls { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 10px); right: max(16px, env(safe-area-inset-right, 0px)); padding: 0; min-height: 0; z-index: 2; }
+.hero-bg .hero.no-art .hero-id { gap: 7px; padding-block: 16px 6px; }
+.hero-bg .logo-wrap img { width: min(112px, 32vw); }
+.hero-bg .logo-wrap img.logo-wide { width: min(200px, 56vw); }
+.hero-bg .logo-badge { width: min(120px, 34vw); }
+.hero-bg .id-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.hero-bg .socials-top { margin-top: 0; gap: 8px; }
+.hero-bg .socials-top a { width: 36px; height: 36px; background: rgb(255 255 255 / .1); }
+.hero-bg .socials-top svg { width: 18px; height: 18px; }
+.hero-bg main .wrap { padding-top: 12px; }
+/* Text that sits straight on the photo (not on a card) takes the header's colours. */
+.hero-bg main .section > h2 { color: var(--band-ink); text-shadow: 0 1px 12px rgb(0 0 0 / .3); }
+.hero-bg main .section > .intro { color: var(--band-muted); }
+.hero-bg main .section::before { background: rgb(255 255 255 / .28); }
+.hero-bg.edge-none main .section::before { background: rgb(255 255 255 / .2); }
+.hero-bg footer { background: color-mix(in srgb, var(--band) 92%, transparent); }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .hero-art img, .page-art img { animation: none; } }
 </style>
 </head>
-<body class="edge-{{ $edge }}">
-<header @class(['hero', 'no-art' => empty($branding['hero_image'])])>
-    @if (! empty($branding['hero_image']))
+<body @class(['edge-'.$edge, 'hero-bg' => $heroBg])>
+@if ($heroBg)
+<div class="page-art" aria-hidden="true"><img src="{{ $branding['hero_image'] }}" alt="" width="{{ $heroSize[0] }}" height="{{ $heroSize[1] }}" fetchpriority="high"></div>
+@endif
+<header @class(['hero', 'no-art' => empty($branding['hero_image']) || $heroBg])>
+    @if (! empty($branding['hero_image']) && ! $heroBg)
     <div class="hero-art" aria-hidden="true"><img src="{{ $branding['hero_image'] }}" alt="" width="{{ $heroSize[0] }}" height="{{ $heroSize[1] }}" fetchpriority="high"></div>
     @endif
     <div class="wrap">
@@ -239,6 +270,7 @@ main .wrap > .section:first-child::before { display: none; }
                 @endif
             </h1>
             @if (! empty($branding['tagline']))<p class="tagline">{{ $branding['tagline'] }}</p>@endif
+            @if ($heroBg)<div class="id-row">@endif
             @if ($branch && $branches->count() > 1)
             <div class="branch-name"><x-tr k="tap.location_tag" :replace="['name' => $branch->name]" /></div>
             @endif
@@ -249,6 +281,7 @@ main .wrap > .section:first-child::before { display: none; }
                 @endforeach
             </nav>
             @endif
+            @if ($heroBg)</div>@endif
         </div>
     </div>
 </header>

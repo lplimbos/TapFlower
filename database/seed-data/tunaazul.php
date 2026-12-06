@@ -15,6 +15,7 @@ return [
         'hero_image' => '/brand/tunaazul/mural.jpg',      // the restaurant's mural
         'hero_size' => [800, 794],
         'hero_position' => '38% 30%',
+        'hero_layout' => 'background',                   // mural behind the whole page, compact header (owner 2026-12-06)
         'footer_art' => '/brand/tunaazul/sea-lineart.png', // line-drawn sea creatures from the printed menu
         'script' => ['Comida Mexicana', 'del Mar'],         // footer line; second part highlighted
         'icon' => 'https://menu.tunaazul.mx/wp-content/uploads/2025/11/cropped-2-2-192x192.png',

@@ -140,4 +140,21 @@ class TapPageTest extends TestCase
             ->assertSee('Valle Del Nispero 265')->assertSee('lplimbos@gmail.com')->assertSee('No guardamos su dirección IP');
         $this->get('/privacidad?lang=en')->assertOk()->assertSee('Privacy notice')->assertSee('We do not store your IP address');
     }
+
+    public function test_hero_layout_background_puts_the_photo_behind_the_page(): void
+    {
+        // Tuna Azul (seed): mural behind the whole page, compact header, no banner image.
+        $this->get('/tunaazul')->assertOk()
+            ->assertSee('class="edge-wave hero-bg"', false)
+            ->assertSee('<div class="page-art" aria-hidden="true"><img src="/brand/tunaazul/mural.jpg"', false)
+            ->assertDontSee('<div class="hero-art"', false);
+
+        // Default layout: the photo stays a banner at the top of the header.
+        $r = $this->restaurant();
+        $r->update(['branding' => array_diff_key($r->branding, ['hero_layout' => 1])]);
+        $this->get('/tunaazul')->assertOk()
+            ->assertSee('class="edge-wave"', false)
+            ->assertSee('<div class="hero-art"', false)
+            ->assertDontSee('<div class="page-art"', false);
+    }
 }

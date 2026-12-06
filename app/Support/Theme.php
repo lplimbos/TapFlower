@@ -14,6 +14,8 @@ namespace App\Support;
  *  edge                   wave | check | none  (hero bottom edge and section dividers)
  *  logo / logo_size       image; without it logo_badge (lines in a round badge) or the name
  *  hero_image / hero_size / hero_position   optional photo behind the header
+ *  hero_layout            banner (default: photo at the top of the header) | background (photo fixed
+ *                         behind the whole page, compact header: more of the page shows at once)
  *  accent_choices         main-colour shades the designer picked for the owner to choose from
  *  fonts / fonts_url, tagline, script, footer_art, icon, apple_icon, title
  */
