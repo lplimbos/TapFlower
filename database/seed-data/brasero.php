@@ -29,7 +29,7 @@ return [
         'fonts' => [
             'display' => '"Cinzel", "Trajan Pro", Georgia, "Times New Roman", serif',
             'body' => '"Jost", "Century Gothic", system-ui, -apple-system, "Segoe UI", sans-serif',
-            'script' => '"Great Vibes", "Snell Roundhand", "Brush Script MT", cursive',
+            'script' => '"Great Vibes", "Snell Roundhand", Georgia, serif',   // no generic cursive: it's Comic Sans on Windows
         ],
         // Light: parchment and ink, gold rules, ember accent.
         'colors' => [
