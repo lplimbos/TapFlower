@@ -10,8 +10,8 @@
 //    The "GRILL & WINE" tagline sits under it. Headings stay in Cinzel (from the reel).
 //  - Hero: the client's photo IMG_3061 (pulpo a las brasas, dark and moody under the white logo),
 //    square 1000 px WebP crop: public/brand/brasero/hero.webp. Their other photos are in the owner's
-//  - Favicon: the "B" of the wordmark (first two subpaths of the SVG), gold on charcoal: icon.svg + apple-icon.png (180 px).
 //    Desktop/brasero folder (HEIC).
+//  - Favicon: the "B" of the wordmark (first two subpaths of the SVG), gold on charcoal: icon.svg + apple-icon.png (180 px).
 //  - Menu: a web menu built from their "MENU COMIDA.pdf" (owner's Desktop/brasero folder):
 //    public/brand/brasero/menu.html (content is one data block in its script) + fotos/*.webp.
 //  - Dark by default (the brand is charcoal); a parchment light palette exists if the owner wants it.
