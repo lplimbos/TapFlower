@@ -24,6 +24,13 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 Route::get('/', fn () => view('placeholder', ['restaurant' => null]));
 
+// robots.txt: production may be crawled (tap pages still send noindex themselves); every other
+// environment (staging) blocks all crawlers, including its static files such as /brand/*/menu.html.
+Route::get('/robots.txt', fn () => response(
+    app()->environment('production') ? "User-agent: *\nDisallow:\n" : "User-agent: *\nDisallow: /\n",
+    200, ['Content-Type' => 'text/plain; charset=UTF-8'],
+));
+
 // Personal sign-in links for restaurant users (the super-admin uses /admin?key=…).
 Route::get('/entrar/{token}', [LoginLinkController::class, 'enter'])->name('login.link')
     ->where('token', '[A-Za-z0-9]{32,64}')->middleware('throttle:20,1');

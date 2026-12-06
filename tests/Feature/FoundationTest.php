@@ -93,4 +93,15 @@ class FoundationTest extends TestCase
         $this->assertStringContainsString('scheduler heartbeat', file_get_contents($f));
         unlink($f);
     }
+
+    public function test_robots_txt_blocks_crawlers_outside_production(): void
+    {
+        $this->app['env'] = 'staging';
+        $this->get('/robots.txt')->assertOk()->assertSee("Disallow: /", false);
+
+        $this->app['env'] = 'production';
+        $body = $this->get('/robots.txt')->assertOk()->getContent();
+        $this->assertStringContainsString("Disallow:\n", $body);
+        $this->assertStringNotContainsString('Disallow: /', $body);
+    }
 }

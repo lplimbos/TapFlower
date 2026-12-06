@@ -12,6 +12,9 @@ SSH=(ssh -p "$PORT" ${SSH_KEY:+-i "$SSH_KEY"} "$HOST")
 
 # 1. Upload tracked files only. .env, vendor/ and storage/ already on the server are left alone.
 git archive HEAD | "${SSH[@]}" "mkdir -p $DIR && tar -x -C $DIR"
+#    Files deleted from the repo stay on the server (tar only adds), so remove the ones that matter here:
+#    robots.txt is a route since 2026-12-05 (staging disallows everything); a stale file would win over it.
+"${SSH[@]}" "rm -f $DIR/public/robots.txt"
 
 # 2. Re-apply the host-specific PHP 8.4 handler (the upload overwrites public/.htaccess).
 #    Without it the web server runs PHP 8.3 and the lockfile check fails.
