@@ -177,6 +177,13 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - Alerts to lplimbos@gmail.com: any 1–2 rating or any manager message, one email per visit after 3 minutes. A "No" on the waiter question is not an alert (report only).
 - Wi-Fi block off. Menu: menu.tunaazul.mx.
 
+### Brasero setup (2026-12-05, staging only)
+
+- Brasero Grill & Wine, Puerto Vallarta (instagram.com/brasero.pv). Seed `database/seed-data/brasero.php`, `BraseroSeeder` (**not** in `DatabaseSeeder`). On staging at `/brasero`.
+- Design from the "Cena de Posada" reel Sunflower made for them (`Sunflower/sunflower-studio/videos/brasero-posadas.*`): Cinzel wordmark (no logo file yet: name as text + "GRILL & WINE" tagline), Jost body, Great Vibes script; charcoal/gold/ember, dark by default; plain-line edges; hero `public/brand/brasero/grill.jpg` cropped from the reel poster (484 px wide: replace with a real, larger photo when we get one).
+- **Pending from the client:** address, phone, Google/Tripadvisor review links + directions, menu link, Facebook/TikTok/WhatsApp, hours, alert email (now the owner's), logo file, survey questions (default template for now). Until review links exist the "¿Disfrutaste la velada?" block shows only "Avisar al gerente".
+- Branding already on staging was refreshed with tinker (the seeder leaves existing restaurants alone and staging's config is cached, so `TAPFLOWER_SEED_OVERWRITE` from the shell doesn't apply).
+
 ## Business context
 
 - MXN pricing: setup fee + monthly; replacement cards charged. Amounts not set. Invoices need IVA 16% + CFDI.
