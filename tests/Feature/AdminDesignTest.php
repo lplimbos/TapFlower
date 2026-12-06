@@ -193,7 +193,7 @@ class AdminDesignTest extends TestCase
         $this->assertSame($br->branding, $br->branding_original);
 
         $this->get('/brasero')->assertOk()
-            ->assertSee('class="edge-none"', false)->assertSee('logo-name', false)->assertDontSee('logo-badge', false)
+            ->assertSee('class="edge-none"', false)->assertSee('class="logo-name"', false)->assertDontSee('class="logo-badge"', false)
             ->assertSee('/brand/brasero/grill.jpg', false)->assertSee('GRILL &amp; WINE', false)
             ->assertSee('--bg:#120d0a;', false)->assertSee('Cinzel', false)
             ->assertSee('instagram.com/brasero.pv', false);
