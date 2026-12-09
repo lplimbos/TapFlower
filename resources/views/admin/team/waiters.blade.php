@@ -1,5 +1,17 @@
 @extends('admin.layout')
 @section('title', 'Equipo')
+@section('head')
+.tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.7rem;margin-bottom:1rem}
+.tops div{background:var(--sun-soft);border-radius:12px;padding:.7rem .9rem;display:flex;flex-direction:column}
+.tops small{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.tops b{font-family:var(--serif);font-size:1.3rem;color:var(--seed);overflow-wrap:anywhere}
+.tops span{font-size:.86rem;color:var(--muted)}
+.stats td.visits{min-width:9rem}
+.stats .bar{display:block;height:6px;border-radius:3px;background:#f1e7cd;margin:.2rem 0}
+.stats .bar i{display:block;height:100%;border-radius:3px;background:var(--sun-deep)}
+.stats td .muted{font-size:.8rem}
+.stats tr.none td{opacity:.7}
+@endsection
 @section('content')
 <h1>Equipo · {{ $restaurant->name }}</h1>
 
@@ -9,6 +21,10 @@
     <p class="inline"><a class="btn" href="{{ route('admin.print.pdf', [$restaurant, 'codes' => [session('new_card.code')]]) }}">Descargar PDF para imprenta</a>
     <a class="btn secondary" href="{{ route('admin.print', $restaurant) }}">Ver todas las tarjetas</a></p>
 </section>
+@endif
+
+@if ($waiters->isNotEmpty())
+    @include('admin.team._stats')
 @endif
 
 <section>

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Http\Middleware\AdminKey;
 use App\Models\Card;
 use App\Models\CardAssignment;
+use App\Models\Event;
 use App\Models\ManagerMessage;
 use App\Models\Restaurant;
 use App\Models\Waiter;
@@ -49,6 +50,46 @@ class AdminTeamTest extends TestCase
         $r = $this->restaurant();
 
         return Waiter::create(['restaurant_id' => $r->id, 'branch_id' => $r->branches()->where('slug', $branch)->value('id'), 'name' => $name]);
+    }
+
+    private function recordView(string $code, string $type, int $daysAgo): void
+    {
+        $card = Card::where('code', $code)->firstOrFail();
+        Event::create(['type' => $type, 'restaurant_id' => $card->restaurant_id, 'card_id' => $card->id,
+            'waiter_id' => $card->waiter_id, 'occurred_at' => now()->subDays($daysAgo)]);
+    }
+
+    public function test_waiters_page_shows_each_waiters_numbers_for_the_period(): void
+    {
+        $r = $this->restaurant();
+        $ana = $this->waiter('Ana');
+        $this->waiter('Beto');
+        $this->card()->assignTo($r, $ana);
+
+        $this->recordView('K7Q2MX', 'tap', 1);
+        $this->recordView('K7Q2MX', 'tap', 2);
+        $this->recordView('K7Q2MX', 'scan', 20);
+        $this->recordView('K7Q2MX', 'tap', 200);
+
+        $rows = fn (string $query) => collect($this->admin()->get('/admin/r/tunaazul/equipo'.$query)->assertOk()->viewData('stats'))->keyBy('name');
+
+        $month = $rows('');
+        $this->assertSame([3, 2, 1], [$month['Ana']['visits'], $month['Ana']['tap'], $month['Ana']['scan']]);
+        $this->assertSame(0, $month['Beto']['visits']); // listed even with nothing yet
+        $this->assertSame('Ana', $month->keys()->first());
+
+        $this->assertSame(2, $rows('?dias=7')['Ana']['visits']);
+        $this->assertSame(3, $rows('?dias=90')['Ana']['visits']);
+        $this->assertSame(3, $rows('?dias=999')['Ana']['visits']); // unknown period: 30 days
+
+        $this->admin()->get('/admin/r/tunaazul/equipo')->assertSee('Cómo va cada mesero')->assertSee('2 NFC · 1 QR');
+    }
+
+    public function test_waiters_page_says_so_when_there_is_nothing_yet(): void
+    {
+        $this->waiter('Ana');
+
+        $this->admin()->get('/admin/r/tunaazul/equipo')->assertOk()->assertSee('Todavía no hay visitas');
     }
 
     public function test_admin_pages_need_the_key(): void

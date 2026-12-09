@@ -88,6 +88,17 @@ class WeeklyReport
         return $data;
     }
 
+    /**
+     * The per-waiter rows alone, for any stretch of days (Admin → Meseros). Same counting as the
+     * weekly report. $start and $end are in the restaurant's time zone; $end is excluded.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function waiterRows(Restaurant $restaurant, CarbonImmutable $start, CarbonImmutable $end): array
+    {
+        return $this->period($restaurant, $start, $end)['waiters'];
+    }
+
     /** "Semana del 23 al 29 de noviembre de 2026" */
     public static function label(CarbonImmutable $start): string
     {

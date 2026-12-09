@@ -8,9 +8,12 @@ use App\Models\Card;
 use App\Models\Event;
 use App\Models\Restaurant;
 use App\Models\Waiter;
+use App\Services\Reports\WeeklyReport;
 use App\Services\Team;
 use App\Support\CardCode;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -22,8 +25,14 @@ class TeamController extends Controller
 
     // ---- Waiters ---------------------------------------------------------------------
 
-    public function waiters(Restaurant $restaurant)
+    /** Choices for the stats at the top of Meseros, in days; the middle one is the default. */
+    public const STAT_DAYS = [7, 30, 90];
+
+    public function waiters(Request $request, Restaurant $restaurant, WeeklyReport $report)
     {
+        $days = (int) $request->query('dias', 30);
+        $days = in_array($days, self::STAT_DAYS, true) ? $days : 30;
+
         $waiters = Waiter::where('restaurant_id', $restaurant->id)->with('branch')
             ->orderByDesc('active')->orderBy('name')->get();
         $cards = Card::where('restaurant_id', $restaurant->id)->where('status', 'active')->whereNotNull('waiter_id')
@@ -31,6 +40,9 @@ class TeamController extends Controller
 
         return view('admin.team.waiters', [
             'restaurant' => $restaurant,
+            'days' => $days,
+            'periods' => self::STAT_DAYS,
+            'stats' => $this->stats($report, $restaurant, $waiters, $days),
             'waiters' => $waiters,
             'cards' => $cards,
             'branches' => $restaurant->branches()->where('active', true)->get(),
@@ -180,6 +192,27 @@ class TeamController extends Controller
     }
 
     // ---- Helpers ---------------------------------------------------------------------
+
+    /**
+     * One row per active waiter (zeros included: who isn't getting taps matters), plus anyone
+     * else with activity in the period, most visits first, "no waiter" last.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function stats(WeeklyReport $report, Restaurant $restaurant, Collection $waiters, int $days): array
+    {
+        $end = CarbonImmutable::now($restaurant->timezone ?: 'America/Mexico_City')->addDay()->startOfDay();
+        $found = collect($report->waiterRows($restaurant, $end->subDays($days), $end))->keyBy(fn ($r) => $r['id'] ?? 0);
+
+        $empty = ['visits' => 0, 'tap' => 0, 'scan' => 0, 'review_clicks' => 0, 'responses' => 0, 'ratings' => 0,
+            'rating_avg' => null, 'low_ratings' => 0, 'intro_answers' => 0, 'intro_yes_share' => null, 'messages' => 0];
+
+        return $waiters->filter(fn ($w) => $w->active || $found->has($w->id))
+            ->map(fn ($w) => ['id' => $w->id, 'name' => $w->name, 'branch' => $w->branch?->name] + ($found->get($w->id) ?? $empty))
+            ->sortBy([['visits', 'desc'], ['name', 'asc']])
+            ->when($found->has(0), fn ($rows) => $rows->push(['branch' => null] + $found->get(0)))
+            ->values()->all();
+    }
 
     private function card(Restaurant $restaurant, string $code): ?Card
     {
