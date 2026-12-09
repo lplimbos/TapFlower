@@ -5,7 +5,8 @@
     $most = $named->where('visits', '>', 0)->sortByDesc('visits')->first();
     $reviews = $named->where('review_clicks', '>', 0)->sortByDesc('review_clicks')->first();
     $best = $named->where('ratings', '>=', $min)->sortByDesc(fn ($r) => [$r['rating_avg'], $r['ratings']])->first();
-    $top = max(1, (int) collect($stats)->max('visits'));
+    // Bars compare waiters with each other; the "no waiter" row doesn't set the scale.
+    $top = max(1, (int) $named->max('visits'));
 @endphp
 <section>
     <h2>Cómo va cada mesero</h2>
@@ -33,8 +34,9 @@
                     <td><b>{{ $s['name'] }}</b>@if ($s['branch'])<br><span class="muted">{{ $s['branch'] }}</span>@endif</td>
                     <td class="visits">
                         <b>{{ $s['visits'] }}</b>
-                        <span class="bar" aria-hidden="true"><i style="width:{{ round(100 * $s['visits'] / $top) }}%"></i></span>
-                        @if ($s['visits'])<span class="muted">{{ $s['tap'] }} NFC · {{ $s['scan'] }} QR</span>@endif
+                        @if ($s['id'] !== null)<span class="bar" aria-hidden="true"><i style="width:{{ round(100 * $s['visits'] / $top) }}%"></i></span>@else<br>@endif
+                        @php($link = $s['visits'] - $s['tap'] - $s['scan'])
+                        @if ($s['visits'])<span class="muted">{{ implode(' · ', array_filter([$s['tap'] ? $s['tap'].' NFC' : null, $s['scan'] ? $s['scan'].' QR' : null, $link ? $link.' por enlace' : null])) }}</span>@endif
                     </td>
                     <td>{{ $s['review_clicks'] }}</td>
                     <td>
