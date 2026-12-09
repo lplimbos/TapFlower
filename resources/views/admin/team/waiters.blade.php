@@ -3,6 +3,14 @@
 @section('content')
 <h1>Equipo · {{ $restaurant->name }}</h1>
 
+@if (session('new_card') && auth()->user()->is_admin && \App\Support\CardTemplate::for($restaurant))
+<section>
+    <h2>Tarjeta de {{ session('new_card.name') }}</h2>
+    <p class="inline"><a class="btn" href="{{ route('admin.print.pdf', [$restaurant, 'codes' => [session('new_card.code')]]) }}">Descargar PDF para imprenta</a>
+    <a class="btn secondary" href="{{ route('admin.print', $restaurant) }}">Ver todas las tarjetas</a></p>
+</section>
+@endif
+
 <section>
     <h2>Agregar mesero</h2>
     <form method="post" action="{{ route('admin.team.store', $restaurant) }}">
@@ -17,6 +25,13 @@
                 </select>
             </div>
             @endif
+            <div>
+                <label for="card">Tarjeta</label>
+                <select id="card" name="card">
+                    @foreach ($spares as $code)<option value="{{ $code }}" @selected(old('card', $spares->first()) === $code)>{{ $code }} (libre)</option>@endforeach
+                    <option value="" @selected($spares->isEmpty())>{{ $spares->isEmpty() ? 'No hay tarjetas libres' : 'Sin tarjeta por ahora' }}</option>
+                </select>
+            </div>
             <div style="flex:0 0 auto"><button type="submit">Agregar</button></div>
         </div>
     </form>
@@ -30,6 +45,7 @@
     <table>
         <thead><tr><th>Nombre</th>@if ($branches->count() > 1)<th>Sucursal</th>@endif<th>Activo</th><th>Tarjetas</th><th></th></tr></thead>
         <tbody>
+        @php($printable = \App\Support\CardTemplate::for($restaurant) !== null)
         @foreach ($waiters as $w)
             <tr @style(['opacity:.6' => ! $w->active])>
                 <td><input name="name" form="w{{ $w->id }}" value="{{ $w->name }}" maxlength="80" required aria-label="Nombre"></td>
@@ -42,7 +58,9 @@
                 @endif
                 <td><input type="hidden" name="active" value="0" form="w{{ $w->id }}"><input type="checkbox" name="active" value="1" form="w{{ $w->id }}" @checked($w->active) style="width:auto" aria-label="Activo"></td>
                 <td class="mono">
-                    @forelse ($cards->get($w->id, collect()) as $c)<span class="pill">{{ $c->code }}</span> @empty<span class="muted">—</span>@endforelse
+                    @forelse ($cards->get($w->id, collect()) as $c)
+                        @if (auth()->user()->is_admin && $printable)<a class="pill" href="{{ route('admin.print.pdf', [$restaurant, 'codes' => [$c->code]]) }}" title="Descargar PDF de la tarjeta">{{ $c->code }} ↓</a>@else<span class="pill">{{ $c->code }}</span>@endif
+                    @empty<span class="muted">—</span>@endforelse
                 </td>
                 <td style="text-align:right">
                     <form id="w{{ $w->id }}" method="post" action="{{ route('admin.team.update', [$restaurant, $w]) }}">@csrf<button type="submit" class="small secondary">Guardar</button></form>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,16 @@ class Card extends Model
     public function waiter(): BelongsTo { return $this->belongsTo(Waiter::class); }
     public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
     public function assignments(): HasMany { return $this->hasMany(CardAssignment::class); }
+
+    /**
+     * Spare cards: active, with no waiter now or ever. A card that was someone's may have
+     * their name printed on it, so it isn't offered to a new waiter.
+     */
+    public function scopeSpare(Builder $query): void
+    {
+        $query->where('status', 'active')->whereNull('waiter_id')
+            ->whereDoesntHave('assignments', fn ($q) => $q->whereNotNull('waiter_id'));
+    }
 
     /** The assignment that was open at $at (defaults to now): the holder a tap is credited to. */
     public function holderAt(?Carbon $at = null): ?CardAssignment

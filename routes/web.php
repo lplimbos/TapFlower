@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\CardBatchController;
 use App\Http\Controllers\Admin\CardCheckController;
+use App\Http\Controllers\Admin\CardPrintController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignController;
 use App\Http\Controllers\Admin\LoginLinkController;
@@ -62,6 +63,15 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
 
     // Per restaurant. manage = owner + manager; content = owner.
     Route::prefix('r/{restaurant:slug}')->group(function () {
+        // Printing cards is a Marketing Sunflower service.
+        Route::middleware('restaurant.access:admin')->prefix('imprimir')->group(function () {
+            Route::get('/', [CardPrintController::class, 'show'])->name('admin.print');
+            Route::get('pdf', [CardPrintController::class, 'pdf'])->name('admin.print.pdf');
+            Route::get('vista/{side}', [CardPrintController::class, 'preview'])->name('admin.print.preview')->whereIn('side', ['frente', 'reverso', 'arte']);
+            Route::post('arte', [CardPrintController::class, 'upload'])->name('admin.print.upload');
+            Route::post('posiciones', [CardPrintController::class, 'layout'])->name('admin.print.layout');
+            Route::post('restaurar', [CardPrintController::class, 'reset'])->name('admin.print.reset');
+        });
         Route::middleware('restaurant.access:manage')->group(function () {
             Route::get('/', [DashboardController::class, 'show'])->name('admin.dashboard');
             Route::get('equipo', [TeamController::class, 'waiters'])->name('admin.team');

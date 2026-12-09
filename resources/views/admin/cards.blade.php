@@ -15,7 +15,7 @@
                 <label for="restaurant_id">Restaurante</label>
                 <select id="restaurant_id" name="restaurant_id" required>
                     @foreach ($restaurants as $r)
-                        <option value="{{ $r->id }}" @selected(old('restaurant_id') == $r->id)>{{ $r->name }}</option>
+                        <option value="{{ $r->id }}" @selected(old('restaurant_id') ? old('restaurant_id') == $r->id : session('admin.restaurant') === $r->slug)>{{ $r->name }}</option>
                     @endforeach
                 </select>
             </div>

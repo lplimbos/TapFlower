@@ -14,6 +14,7 @@ class Restaurant extends Model
         return [
             'branding' => 'array',
             'branding_original' => 'array',
+            'card_template' => 'array',
             'enabled_blocks' => 'array',
             'links' => 'array',
             'texts' => 'array',

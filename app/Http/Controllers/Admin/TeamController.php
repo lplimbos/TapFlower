@@ -11,6 +11,7 @@ use App\Models\Waiter;
 use App\Services\Team;
 use App\Support\CardCode;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -33,6 +34,7 @@ class TeamController extends Controller
             'waiters' => $waiters,
             'cards' => $cards,
             'branches' => $restaurant->branches()->where('active', true)->get(),
+            'spares' => Card::where('restaurant_id', $restaurant->id)->spare()->orderBy('batch')->orderBy('code')->pluck('code'),
         ]);
     }
 
@@ -41,20 +43,38 @@ class TeamController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'],
             'branch_id' => ['nullable', 'integer'],
-        ], [], ['name' => 'nombre']);
+            'card' => ['nullable', 'string', 'max:12'],
+        ], [], ['name' => 'nombre', 'card' => 'tarjeta']);
 
         $exists = Waiter::where('restaurant_id', $restaurant->id)->where('name', trim($data['name']))->exists();
         if ($exists) {
             return back()->withErrors(['name' => 'Ya hay un mesero con ese nombre.'])->withInput();
         }
 
+        $card = null;
+        if (! empty($data['card'])) {
+            $card = Card::where('restaurant_id', $restaurant->id)->spare()->where('code', CardCode::normalize($data['card']))->first();
+            if (! $card) {
+                return back()->withErrors(['card' => 'Esa tarjeta ya no está libre. Elija otra.'])->withInput();
+            }
+        }
+
         try {
-            $waiter = $this->team->addWaiter($restaurant, $data['name'], $this->branch($restaurant, $data['branch_id'] ?? null));
+            $waiter = DB::transaction(function () use ($restaurant, $data, $card) {
+                $waiter = $this->team->addWaiter($restaurant, $data['name'], $this->branch($restaurant, $data['branch_id'] ?? null));
+                if ($card) {
+                    $this->team->assignCard($card, $restaurant, $waiter);
+                }
+
+                return $waiter;
+            });
         } catch (InvalidArgumentException $e) {
             return back()->withErrors(['branch_id' => $e->getMessage()])->withInput();
         }
 
-        return back()->with('status', "{$waiter->name} agregado. Ahora puede darle una tarjeta en «Tarjetas».");
+        return $card
+            ? back()->with('status', "{$waiter->name} agregado con la tarjeta {$card->code}.")->with('new_card', ['code' => $card->code, 'name' => $waiter->name])
+            : back()->with('status', "{$waiter->name} agregado. Ahora puede darle una tarjeta en «Tarjetas».");
     }
 
     public function updateWaiter(Request $request, Restaurant $restaurant, Waiter $waiter)

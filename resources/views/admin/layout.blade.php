@@ -42,6 +42,7 @@
         .side a.nav.on{background:var(--sun);color:var(--seed);font-weight:650}
         .side a.nav.on svg{opacity:1}
         .side .badge{margin-left:auto}
+        .side .agency{margin-top:.9rem;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:.25rem}
         .side .foot{margin-top:auto;padding-top:1rem;border-top:1px solid rgba(255,255,255,.1);font-size:.8rem;color:#cdb68f}
         .side .foot button{width:100%;margin-top:.5rem;background:rgba(255,255,255,.08);color:#fff4d6}
         .side .foot button:hover{background:rgba(255,255,255,.14)}
@@ -122,8 +123,14 @@
     $navUser = auth()->user();
     $navList = $navUser?->accessibleRestaurants() ?? collect();
     $navR = request()->route('restaurant');
+    // Pages that belong to no restaurant (Marketing Sunflower's) keep the one you were on.
     $navR = $navR instanceof \App\Models\Restaurant ? $navR
-        : ($navList->firstWhere('slug', request()->query('r')) ?? $navList->first());
+        : ($navList->firstWhere('slug', request()->query('r'))
+            ?? $navList->firstWhere('slug', session('admin.restaurant'))
+            ?? $navList->first());
+    if ($navR) {
+        session(['admin.restaurant' => $navR->slug]);
+    }
     $navPending = $navR ? \App\Models\ManagerMessage::where('restaurant_id', $navR->id)->whereNull('handled_at')->count() : 0;
     $navCan = fn (string $a) => $navUser && $navUser->allows($a, $navR);
     $ico = fn (string $d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
@@ -139,6 +146,7 @@
         'batch' => '<rect x="3" y="4" width="13" height="9" rx="1.5"/><rect x="8" y="11" width="13" height="9" rx="1.5"/>',
         'check' => '<path d="M4 12l5 5L20 6"/>',
         'users' => '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
+        'print' => '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
         'brush' => '<path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12.5 6.5l5 5"/>',
         'store' => '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a3 3 0 01-5.3 2 3 3 0 01-5.4 0A3 3 0 014 11z"/><path d="M5.5 13.5V20h13v-6.5"/>',
     ];
@@ -162,6 +170,7 @@
     <aside class="side">
         <a class="brand" href="{{ route('admin.home') }}">{!! $logo !!}<span><b>TapFlower</b><small>Marketing Sunflower</small></span></a>
         @if ($navList->count() > 1 && $navR)
+        <div class="grp" style="padding-top:0">Restaurante</div>
         <select aria-label="Restaurante" onchange="location.href=this.value">
             @foreach ($navList as $r)
                 @php($sameRoute = request()->route('restaurant') && request()->route()->getName() && ! str_contains((string) request()->route()->uri(), '{week}') ? route(request()->route()->getName(), $r) : route('admin.dashboard', $r))
@@ -178,23 +187,28 @@
         {!! $navLink('admin.reports', $navR ? ['r' => $navR->slug] : [], 'Reportes', 'report', 'admin.reports*') !!}
         @if ($navR && $navCan('manage'))
             {!! $navLink('admin.messages', $navR, 'Mensajes', 'msg', 'admin.messages*', $navPending ? '<span class="badge">'.$navPending.'</span>' : '') !!}
-            <div class="grp">Equipo</div>
+            <div class="grp">Equipo y tarjetas</div>
             {!! $navLink('admin.team', $navR, 'Meseros', 'team', 'admin.team*') !!}
             {!! $navLink('admin.rcards', $navR, 'Tarjetas', 'card', 'admin.rcards*') !!}
+            @if ($navUser->is_admin)
+                {!! $navLink('admin.print', $navR, 'Imprimir tarjetas', 'print', 'admin.print*') !!}
+            @endif
         @endif
         @if ($navR && $navCan('content'))
-            <div class="grp">Restaurante</div>
-            {!! $navLink('admin.page', $navR, 'Página', 'page', 'admin.page*') !!}
+            <div class="grp">Página del comensal</div>
+            {!! $navLink('admin.page', $navR, 'Contenido', 'page', 'admin.page*') !!}
             {!! $navLink('admin.design', $navR, 'Diseño', 'brush', 'admin.design*') !!}
-            {!! $navLink('admin.branches', $navR, 'Sucursales', 'pin', 'admin.branches*') !!}
             {!! $navLink('admin.survey', $navR, 'Encuesta', 'survey', 'admin.survey*') !!}
+            {!! $navLink('admin.branches', $navR, 'Sucursales', 'pin', 'admin.branches*') !!}
         @endif
         @if ($navUser?->is_admin)
-            <div class="grp">Marketing Sunflower</div>
-            {!! $navLink('admin.restaurants', [], 'Restaurantes', 'store', 'admin.restaurants*') !!}
-            {!! $navLink('admin.cards', [], 'Lotes', 'batch', 'admin.cards*') !!}
-            {!! $navLink('admin.check', [], 'Revisar tarjeta', 'check', 'admin.check*') !!}
-            {!! $navLink('admin.users', [], 'Usuarios', 'users', 'admin.users*') !!}
+            <div class="agency">
+                <div class="grp">Marketing Sunflower · todos</div>
+                {!! $navLink('admin.restaurants', [], 'Restaurantes', 'store', 'admin.restaurants*') !!}
+                {!! $navLink('admin.users', [], 'Usuarios', 'users', 'admin.users*') !!}
+                {!! $navLink('admin.cards', [], 'Lotes de códigos', 'batch', 'admin.cards*') !!}
+                {!! $navLink('admin.check', [], 'Revisar tarjeta', 'check', 'admin.check*') !!}
+            </div>
         @endif
         @if ($navUser)
         <div class="foot">
