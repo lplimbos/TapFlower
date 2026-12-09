@@ -6,7 +6,7 @@
 <section>
     <h2>Nuevo lote</h2>
     @unless ($worksHere)
-    <div class="error" role="alert">Este servidor no es el de las tarjetas. Sus URL apuntan a <code>{{ $baseUrl }}</code>, pero se guardarían en la base de datos de este servidor: impresas, no funcionarían. Cree los lotes en producción.</div>
+    <div class="error" role="alert"><span>Este servidor no es el de las tarjetas. Sus URL apuntan a <code>{{ $baseUrl }}</code>, pero se guardarían en la base de datos de este servidor: impresas, no funcionarían. Cree los lotes en producción.</span></div>
     @endunless
     <form method="post" action="{{ route('admin.cards.store') }}">
         @csrf

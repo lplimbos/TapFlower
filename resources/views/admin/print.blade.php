@@ -18,7 +18,7 @@
 <h1>Imprimir tarjetas · {{ $restaurant->name }}</h1>
 
 @unless ($worksHere)
-<div class="error" role="alert">Este es un servidor de pruebas: las tarjetas apuntan a <code>{{ $baseUrl }}</code>, donde los códigos de aquí pueden no existir. Úselo para revisar el diseño; para mandar a imprenta, descargue el PDF en producción.</div>
+<div class="error" role="alert"><span>Este es un servidor de pruebas: las tarjetas apuntan a <code>{{ $baseUrl }}</code>, donde los códigos de aquí pueden no existir. Úselo para revisar el diseño; para mandar a imprenta, descargue el PDF en producción.</span></div>
 @endunless
 
 @if (! $template)
@@ -135,7 +135,7 @@
     const get = (f, k) => parseFloat(input(f, k).value);
     const set = (f, k, v) => input(f, k).value = v.toFixed(4);
     const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    const families = { 'kaushan': 'cursive', 'montserrat-bold': 'sans-serif', 'montserrat': 'sans-serif' };
+    const families = { 'kaushan': '"Segoe Script", cursive', 'montserrat-bold': 'sans-serif', 'montserrat': 'sans-serif' };
 
     function draw(box) {
         const f = box.dataset.field, s = box.style;

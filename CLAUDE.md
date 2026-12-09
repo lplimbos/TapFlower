@@ -28,6 +28,7 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 | P2-D2 | Admin look: sunflower theme, sidebar, generative falling-petal background, "Inicio" dashboard (`/admin/r/{slug}`) | Done, on staging |
 | P2-F | Design system: theme record per restaurant (`branding` + `branding_original`), owner self-service **Diseño** page with guardrails and live preview, super-admin **Restaurantes** list + "Nuevo restaurante", Food Park as a staging sample | Done, on staging |
 | P2-G | Review fixes (2026-11-28): visit counting (reload/double tap vs. two diners), per-visit rate limits, no diner text to Anthropic, alert retries over ~16 h + dashboard warning, report email resend without a new Claude call, Lotes refuses batches on a server that isn't the card domain, `foodpark` and public folders reserved, sign-in links expire after 90 days and a new link ends old sessions, upload size guard | Done, on staging |
+| P2-H | Admin (2026-12-09): **Imprimir tarjetas** (print-ready card PDF per waiter, per-restaurant card art), new waiter + spare card in one form, regrouped menu, Marketing Sunflower pages keep the current restaurant | Done, on staging. **Not in production** |
 | P2-E | Next feature ideas (owner to pick): login page, owner self-service users, report PDF, card replacement flow, data retention job | Open |
 | P2-D | Google Business Profile reviews | Blocked on API access |
 | WP6 | QA on real phones + owner sign-off | Skipped before go-live by the owner; still worth doing on production with the printed cards |
@@ -82,6 +83,15 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 - The Diseño preview (`/diseno/vista`) is the real tap page with `TapPage::response(..., preview: true)`: no event, survey rotation not advanced, posts and click beacons off, links open in a new tab.
 - Bigger redesigns (palette, fonts) are a Marketing Sunflower service: edit the seed file and re-apply it, or update `branding` and `branding_original` together.
 - New restaurants: `/admin/restaurantes` → "Nuevo restaurante" (super-admin) creates it with `Theme::starter()` (sunflower palette, name as badge), the default survey and one branch. Reserved slugs: `RestaurantsController::RESERVED`.
+
+## Printed cards (P2-H)
+
+- `/admin/r/{slug}/imprimir` (super-admin only): pick waiter cards, download the print PDF (front + back per card, bleed included). Print from **production**, where the card codes exist.
+- Card art per restaurant: Tuna Azul's is built in (`database/seed-data/cards/tunaazul/`: blank front/back at 600 dpi + `layout.php`). Others upload front/back (JPG/PNG, name/QR/code areas blank) and drag the three fields into place; stored in `restaurants.card_template` + the private disk (`cards/{slug}/`).
+- Code: `App\Support\CardTemplate`, `App\Services\CardArt` (GD drawing, fonts in `resources/fonts/cards/`), `App\Support\ImagePdf`, `Admin\CardPrintController`. Tests: `tests/Feature/CardPrintTest.php`. After changing it, decode the QRs of a generated PDF before printing.
+- A "spare" card (`Card::spare()`) never had a waiter: only those are offered to a new waiter, since a used one may carry a printed name.
+- `scripts/personalize-cards.py` is the old manual way; the admin replaces it.
+- Staging has demo batch `demo-1` (5 cards, 3 assigned) to try the screens.
 
 ## Admin access (P2-C)
 
