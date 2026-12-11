@@ -10,7 +10,7 @@
 .ev-stage::before { content: ""; position: absolute; inset: -40% -30% auto; height: 120%; z-index: -1;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--sun) 26%, transparent), transparent 70%); }
 .ev-kicker { margin: 0; font: 700 .72rem/1.3 var(--body); letter-spacing: .22em; text-transform: uppercase; color: var(--fin); }
-.ev-title { margin: 6px 0 0; font: 400 clamp(2.4rem, 12vw, 3.1rem)/.95 var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--sun);
+.ev .ev-title { margin: 6px 0 0; font: 400 clamp(2.4rem, 12vw, 3.1rem)/.95 var(--display); text-transform: uppercase; letter-spacing: .01em; color: var(--sun);
   text-shadow: 0 0 6px color-mix(in srgb, var(--sun) 70%, transparent), 0 0 22px color-mix(in srgb, var(--sun) 55%, transparent), 0 0 48px color-mix(in srgb, var(--sun) 35%, transparent); }
 .ev-intro { margin: 10px 0 0; color: var(--band-muted); font-size: .95rem; }
 .ev-sample { display: inline-block; margin-top: 12px; padding: 6px 10px; border-radius: 10px; font-size: .78rem; line-height: 1.35;

@@ -4,7 +4,7 @@
 // Sources: santahamburguesa.com (menu data from its app bundle, photos, logo), Instagram @santahamburguesa.vd
 // (bio: "Hamburguesas al carbón y más", lunes a sábado 5:30–11:00 pm, bread from @puertodona).
 //  - Logo: their Logo-hamburguesa.png (1920x1080 on black), black turned into transparency (un-premultiplied,
-//    so the neon glow keeps its look on any dark header) -> public/brand/santahamburguesa/logo.png.
+//    so the neon glow keeps its look on any dark header) -> public/brand/santahamburguesa/logo.webp.
 //    The Christmas variant (Santa hat, "By Puerto Dona") was only available at 150 px.
 //  - Icon: the gold burger from the logo on black.
 //  - Menu ON the tap page (content.menu): their site's menu. Photos are square food crops of their poster
@@ -25,8 +25,8 @@ return [
     'branding' => [
         'title' => ['es' => 'Santa Hamburguesa · Hamburguesas al carbón', 'en' => 'Santa Hamburguesa · Charcoal-grilled burgers'],
         'tagline' => 'HAMBURGUESAS AL CARBÓN',
-        'logo' => '/brand/santahamburguesa/logo.png',
-        'logo_size' => [820, 410],
+        'logo' => '/brand/santahamburguesa/logo.webp',
+        'logo_size' => [600, 300],
         'icon' => '/brand/santahamburguesa/icon.png',
         'apple_icon' => '/brand/santahamburguesa/apple-icon.png',
         'mode' => 'auto',

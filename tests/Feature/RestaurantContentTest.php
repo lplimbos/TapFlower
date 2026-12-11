@@ -28,7 +28,7 @@ class RestaurantContentTest extends TestCase
         $this->travelTo(new \DateTimeImmutable('2026-12-10 12:00', new \DateTimeZone('America/Mexico_City')));
 
         $this->get('/santahamburguesa')->assertOk()
-            ->assertSee('/brand/santahamburguesa/logo.png', false)->assertSee('class="logo-wide"', false)
+            ->assertSee('/brand/santahamburguesa/logo.webp', false)->assertSee('class="logo-wide"', false)
             // menu on the page: tabs + items, no "see the menu" button
             ->assertSee('data-track="menu_section:hamburguesas"', false)->assertSee('data-track="menu_section:bebidas"', false)
             ->assertSee('San Pancho')->assertSee('$165')->assertSee('/brand/santahamburguesa/menu/san-pancho.webp', false)
@@ -43,7 +43,7 @@ class RestaurantContentTest extends TestCase
         $this->travelTo(new \DateTimeImmutable('2026-12-14 09:00', new \DateTimeZone('America/Mexico_City')));
         $this->get('/santahamburguesa')->assertSee('La Posada')->assertSee('13 ediciones')->assertSee('Domingo 20 de diciembre');
 
-        foreach (['logo.png', 'icon.png', 'apple-icon.png'] as $file) {
+        foreach (['logo.webp', 'icon.png', 'apple-icon.png'] as $file) {
             $this->assertFileExists(public_path("brand/santahamburguesa/{$file}"));
         }
         $r = Restaurant::where('slug', 'santahamburguesa')->firstOrFail();

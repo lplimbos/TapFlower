@@ -1,7 +1,7 @@
 {{-- Menu on the page itself (restaurants.content.menu, see App\Support\RestaurantContent).
      Tabs per section; without JavaScript every section shows, one after the other. --}}
 <style>
-.mn-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 14px -16px 0; padding: 2px 16px 6px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.mn-tabs { display: flex; gap: 8px; overflow-x: auto; margin: 14px -16px 0; padding: 2px 16px 6px; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-inline: 16px; }
 .mn-tabs::-webkit-scrollbar { display: none; }
 .mn-tabs button { flex: none; scroll-snap-align: start; border: 0; border-radius: 999px; min-height: 40px; padding: 9px 16px; background: var(--chip); color: var(--ink);
   font: 700 .92rem/1 var(--body); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s, color .15s; }
