@@ -106,3 +106,4 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 ## Sample restaurant on staging
 
 - Food Park (`/foodpark`) is seeded only on staging: `php artisan db:seed --class=FoodParkSeeder --force`. Never run it in production while the static Food Park page is live.
+- Cafe Top (`/cafetop`, `CafeTopSeeder`) and Santa Hamburguesa (`/santahamburguesa`, `SantaHamburguesaSeeder`) are staging samples too. The 2026-12-10 migration `restaurant_content` (nullable JSON `content`) is additive: production gets it with its next release, unused until a restaurant has content.

@@ -30,7 +30,7 @@
 .ev-tags span { font-size: .78rem; font-weight: 600; padding: 5px 9px; border-radius: 999px; background: rgb(255 255 255 / .09); }
 
 .ev-lib-head { display: flex; align-items: baseline; gap: 10px; margin-top: 22px; }
-.ev-lib-head h3 { margin: 0; font: 400 1.6rem/1.05 var(--display); text-transform: uppercase; }
+.ev-lib-head h3 { margin: 0; font: 600 1.75rem/1.05 var(--display); text-transform: uppercase; }
 .ev-lib-head span { margin-left: auto; color: var(--muted); font-size: .86rem; }
 .ev-lib { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 html:not(.no-js) .ev-lib:not(.all) .ev-card.more { display: none; }
