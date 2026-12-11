@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Card;
 use App\Models\Restaurant;
 use App\Support\BotDetector;
+use App\Support\RestaurantContent;
 use App\Support\Theme;
 use App\Support\TapLocale;
 use App\Support\VisitToken;
@@ -20,7 +21,7 @@ class TapPage
         private readonly EventRecorder $events,
     ) {}
 
-    public const BLOCKS = ['menu', 'survey', 'reviews', 'branches', 'wifi'];
+    public const BLOCKS = ['menu', 'events', 'survey', 'reviews', 'branches', 'wifi'];
 
     /**
      * $preview (Admin → Diseño): the same page, but nothing is recorded, the survey rotation doesn't
@@ -86,6 +87,8 @@ class TapPage
             'reviews' => $restaurant->reviewLinksFor($branch),
             'social' => $this->social($restaurant),
             'menuUrl' => $restaurant->links['menu'] ?? null,
+            'menuSections' => RestaurantContent::menu($restaurant),
+            'series' => RestaurantContent::series($restaurant),
             'wifi' => $this->wifi($restaurant),
             'cssVars' => $this->cssVars($base),
             'cssVarsDark' => $mode === 'auto' ? $this->cssVars($dark) : '',

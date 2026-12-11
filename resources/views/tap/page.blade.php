@@ -289,7 +289,13 @@ main .wrap > .section:first-child::before { display: none; }
 
 <main><div class="wrap">
 @foreach ($blocks as $block)
-    @if ($block === 'menu' && $menuUrl)
+    @if ($block === 'menu' && $menuSections)
+    @include('tap.menu-inline')
+
+    @elseif ($block === 'events' && $series)
+    @include('tap.events')
+
+    @elseif ($block === 'menu' && $menuUrl)
     <a class="menu-cta" href="{{ $menuUrl }}" data-track="menu">
         <span class="ic">@include('tap.icon', ['name' => 'menu'])</span>
         <span><b><x-tr :text="$restaurant->text('menu_title')" /></b><small><x-tr :text="$restaurant->text('menu_sub')" /></small></span>

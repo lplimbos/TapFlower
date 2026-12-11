@@ -30,7 +30,7 @@ abstract class RestaurantDataSeeder extends Seeder
         }
 
         $restaurant = Restaurant::updateOrCreate(['slug' => $cfg['slug']], collect($cfg)->only([
-            'name', 'branding', 'enabled_blocks', 'links', 'texts', 'default_locale', 'locales',
+            'name', 'branding', 'enabled_blocks', 'links', 'content', 'texts', 'default_locale', 'locales',
             'timezone', 'survey_display_mode', 'survey_settings', 'alert_email',
         ])->all() + ['branding_original' => $cfg['branding'] ?? null]);
 

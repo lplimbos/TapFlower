@@ -15,11 +15,12 @@ class RestaurantController extends Controller
 {
     public const SOCIAL = ['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'x' => 'X', 'whatsapp' => 'WhatsApp'];
 
-    public const BLOCK_LABELS = ['menu' => 'Menú', 'survey' => 'Encuesta', 'reviews' => 'Reseñas + «Avisar al gerente»', 'branches' => 'Sucursales', 'wifi' => 'Wi-Fi'];
+    public const BLOCK_LABELS = ['menu' => 'Menú', 'events' => 'Eventos (p. ej. chef invitado)', 'survey' => 'Encuesta', 'reviews' => 'Reseñas + «Avisar al gerente»', 'branches' => 'Sucursales', 'wifi' => 'Wi-Fi'];
 
     /** Diner-page wording a restaurant may override (default wording in lang/{es,en}/tap.php). */
     public const TEXTS = [
         'menu_title' => 'Botón del menú', 'menu_sub' => 'Botón del menú (subtítulo)',
+        'menu_heading' => 'Menú en la página (título)',
         'survey_title' => 'Encuesta (título)', 'survey_sub' => 'Encuesta (subtítulo)',
         'reviews_title' => 'Reseñas (título)', 'reviews_sub' => 'Reseñas (subtítulo)',
         'branches_title' => 'Sucursales (título)', 'branches_sub' => 'Sucursales (subtítulo)',

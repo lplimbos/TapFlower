@@ -19,6 +19,8 @@ class ReportLabels
             'review' => 'Reseña '.$site,
             'social' => $site ?? 'Redes',
             'menu' => 'Menú',
+            'menu_section' => 'Menú · '.($detail ? ucfirst(str_replace(['-', '_'], ' ', $detail)) : ''),
+            'event' => 'Evento'.($detail ? ' · '.str_replace(['-', '_'], [' ', ' '], $detail) : ''),
             'directions' => 'Cómo llegar'.($site ? " ({$site})" : ''),
             'call', 'phone' => 'Llamar'.($site ? " ({$site})" : ''),
             'wifi' => 'Wi-Fi',

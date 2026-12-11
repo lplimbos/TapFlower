@@ -17,6 +17,7 @@ class Restaurant extends Model
             'card_template' => 'array',
             'enabled_blocks' => 'array',
             'links' => 'array',
+            'content' => 'array',
             'texts' => 'array',
             'survey_settings' => 'array',
             'locales' => 'array',
