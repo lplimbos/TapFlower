@@ -209,8 +209,8 @@ footer .wrap { padding-block: 18px calc(34px + env(safe-area-inset-bottom, 0px))
 .edge-check footer::before { content: ""; display: block; height: 16px; background: conic-gradient(var(--bg) 25%, var(--wave) 0 50%, var(--bg) 0 75%, var(--wave) 0) 0 0 / 16px 16px; }
 .edge-none .hero::after { display: none; }
 /* The first block right under the header needs no divider: the header edge already is one. */
-main .wrap > .section:first-child { margin-top: 4px; padding-top: 10px; }
-main .wrap > .section:first-child::before { display: none; }
+main .wrap > .section:first-child, main .wrap > style:first-child + .section { margin-top: 4px; padding-top: 10px; }
+main .wrap > .section:first-child::before, main .wrap > style:first-child + .section::before { display: none; }   /* blocks with their own <style> */
 .edge-none .section::before { -webkit-mask: none; mask: none; height: 1px; background: var(--line); }
 
 /* ---------- hero_layout: background (photo behind the whole page, compact header) ---------- */
