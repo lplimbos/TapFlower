@@ -205,7 +205,7 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 ### Cafe Top sample (2026-12-10, staging only, not yet deployed)
 
 - CAFETOP Vallarta (cafetopvallarta.com, @cafetopvallarta): a **sample** for a prospective client; owner: "don't host it on our live site". Seed `database/seed-data/cafetop.php`, `CafeTopSeeder` (**not** in `DatabaseSeeder`; never seed it in production). Deploy = release staging, then `php artisan db:seed --class=CafeTopSeeder --force` on staging → `/cafetop`.
-- Built from their website and `MENU-ESPANOL-2026-CAFETOP.pdf` (+ English PDF; image-only pages, read from renders). Logo is their raster PNG recoloured cream for the espresso header (`logo-cream.png`; ask for a vector before going live). Photos from their site. `hero_layout: background`, light mode, wave edges, Fraunces / Jost / Caveat.
+- Built from their website and `MENU-ESPANOL-2026-CAFETOP.pdf` (+ English PDF; image-only pages, read from renders). Logo: our vector rebuild of their PNG, cream for the espresso header (`logo-cream.svg`, 2026-12-10; a real vector from the client replaces it). Photos from their site. `hero_layout: banner` with a cappuccino photo (owner disliked the full-page background, 2026-12-10), light mode, wave edges, Fraunces / Jost / Caveat.
 - Web menu `public/brand/cafetop/menu.html` (same structure as Brasero's; content in the `MENU` block). Prices from the Spanish PDF; where the English PDF differs (national beer 59/52 vs 65/55, crepe extra $15 vs $25, some ★ marks) the Spanish one wins.
 - **Placeholders:** Google review link is a Google search; no Tripadvisor; no address (directions = Maps search "CAFETOP Vallarta"); no hours; default survey; alert email = owner's.
 

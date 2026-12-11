@@ -6,9 +6,10 @@
 // DatabaseSeeder and the restaurant must not be seeded in production without the owner's OK.
 // Look from their own material: wordmark "CAFÉTOP" in dark letter-spaced type with a brown
 // map-pin coffee bean; cream / beige menu pages, rust-brown section labels, orange accents.
-//  - Logo: their PNG (wp-content/uploads/2024/07/Cafe-Top-Logo.png), trimmed and recoloured for the
-//    espresso header: wordmark cream #f6ecdc, pin caramel #de8e58 -> public/brand/cafetop/logo-cream.png
-//    (559x218). The original is raster only: ask the client for a vector logo before going live.
+//  - Logo: vector rebuild of their PNG (wp-content/uploads/2024/07/Cafe-Top-Logo.png), 2026-12-10: pin and
+//    bean as geometry fitted to the original, wordmark in Source Sans 3 (650) as outlines. Cream for the
+//    espresso header: wordmark #f6ecdc, pin caramel #de8e58 -> public/brand/cafetop/logo-cream.svg.
+//    All colour variants: Sunflower/library/clients/cafetop/brand/. A real vector from the client replaces it.
 //  - Icon: the pin on espresso (icon.png 64 px, apple-icon.png 180 px).
 //  - Header: a simple banner, their cappuccino on the dark marble table (DSC01177-Mejorado-NR-1.jpg,
 //    cropped 1200x936 WebP: header.webp). Owner (2026-12-10): no full-page background photo.
@@ -29,8 +30,8 @@ return [
     'branding' => [
         'title' => ['es' => 'CAFETOP Vallarta · Local coffee, fresh food', 'en' => 'CAFETOP Vallarta · Local coffee, fresh food'],
         'tagline' => 'LOCAL COFFEE · FRESH FOOD',
-        'logo' => '/brand/cafetop/logo-cream.png',
-        'logo_size' => [559, 218],
+        'logo' => '/brand/cafetop/logo-cream.svg',
+        'logo_size' => [565, 222],
         'icon' => '/brand/cafetop/icon.png',
         'apple_icon' => '/brand/cafetop/apple-icon.png',
         'hero_image' => '/brand/cafetop/header.webp',
