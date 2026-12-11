@@ -227,9 +227,9 @@ class AdminDesignTest extends TestCase
         $this->assertTrue(SurveyQuestion::where('restaurant_id', $ct->id)->where('active', true)->exists());
 
         $this->get('/cafetop')->assertOk()
-            ->assertSee('class="edge-wave hero-bg"', false)->assertSee('/brand/cafetop/logo-cream.png', false)
+            ->assertSee('<body class="edge-wave">', false)->assertDontSee('hero-bg"', false)->assertSee('/brand/cafetop/logo-cream.png', false)
             ->assertSee('rel="icon" href="/brand/cafetop/icon.png"', false)->assertSee('rel="apple-touch-icon" href="/brand/cafetop/apple-icon.png"', false)
-            ->assertSee('/brand/cafetop/hero.webp', false)->assertSee('LOCAL COFFEE · FRESH FOOD')
+            ->assertSee('/brand/cafetop/header.webp', false)->assertSee('LOCAL COFFEE · FRESH FOOD')
             ->assertSee('--bg:#f4ece1;', false)->assertSee('Fraunces', false)
             ->assertSee('class="menu-cta" href="/brand/cafetop/menu.html"', false)->assertSee('tel:+523221179435', false)
             ->assertSee('instagram.com/cafetopvallarta', false)->assertSee('facebook.com/Cafetopvallart', false)->assertSee('wa.me/523221179435', false)
@@ -237,7 +237,7 @@ class AdminDesignTest extends TestCase
             ->assertSee('google.com/maps/search/?api=1&amp;query=CAFETOP', false);
 
         $menu = file_get_contents(public_path('brand/cafetop/menu.html'));
-        foreach (['logo-cream.png', 'icon.png', 'apple-icon.png', 'hero.webp', 'fotos/terraza.webp'] as $file) {
+        foreach (['logo-cream.png', 'icon.png', 'apple-icon.png', 'header.webp', 'fotos/terraza.webp'] as $file) {
             $this->assertFileExists(public_path("brand/cafetop/{$file}"));
         }
         preg_match_all('/(?:photo|banner): "([a-z-]+)"/', $menu, $m);

@@ -10,7 +10,8 @@
 //    espresso header: wordmark cream #f6ecdc, pin caramel #de8e58 -> public/brand/cafetop/logo-cream.png
 //    (559x218). The original is raster only: ask the client for a vector logo before going live.
 //  - Icon: the pin on espresso (icon.png 64 px, apple-icon.png 180 px).
-//  - Hero: their photo of the terrace and bar with the CAFETOP sign (Cafetop-3-2.jpg), square WebP.
+//  - Header: a simple banner, their cappuccino on the dark marble table (DSC01177-Mejorado-NR-1.jpg,
+//    cropped 1200x936 WebP: header.webp). Owner (2026-12-10): no full-page background photo.
 //  - Menu: public/brand/cafetop/menu.html (ES/EN, content is one data block in its script) +
 //    fotos/*.webp from the photos on their website.
 // PLACEHOLDERS (not confirmed by the client):
@@ -32,10 +33,10 @@ return [
         'logo_size' => [559, 218],
         'icon' => '/brand/cafetop/icon.png',
         'apple_icon' => '/brand/cafetop/apple-icon.png',
-        'hero_image' => '/brand/cafetop/hero.webp',
-        'hero_size' => [1000, 1000],
-        'hero_position' => '50% 40%',
-        'hero_layout' => 'background',   // like Tuna Azul: compact header, more of the page on the first screen
+        'hero_image' => '/brand/cafetop/header.webp',
+        'hero_size' => [1200, 936],
+        'hero_position' => '50% 30%',
+        'hero_layout' => 'banner',       // photo at the top of the header (owner disliked the full-page background)
         'mode' => 'light',
         'edge' => 'wave',                 // the café sits by the river
         'script' => ['Local coffee, fresh food', '& happy people'],   // their website's slogan
