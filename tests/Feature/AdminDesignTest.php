@@ -8,6 +8,7 @@ use App\Models\Restaurant;
 use App\Models\SurveyQuestion;
 use App\Models\User;
 use Database\Seeders\BraseroSeeder;
+use Database\Seeders\CafeTopSeeder;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\FoodParkSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -215,6 +216,35 @@ class AdminDesignTest extends TestCase
         $this->assertFileExists(public_path('brand/brasero/logo-white.svg'));
         $this->get('/tunaazul')->assertSee('class="edge-wave hero-bg"', false)    // other tenants untouched
             ->assertDontSee('class="logo-wide"', false);                    // 360x292 logo keeps the normal size
+    }
+
+    public function test_cafetop_sample_uses_its_own_theme(): void
+    {
+        $this->assertFalse(Restaurant::where('slug', 'cafetop')->exists());   // staging sample: not in DatabaseSeeder
+        $this->seed(CafeTopSeeder::class);
+        $ct = Restaurant::where('slug', 'cafetop')->firstOrFail();
+        $this->assertSame($ct->branding, $ct->branding_original);
+        $this->assertTrue(SurveyQuestion::where('restaurant_id', $ct->id)->where('active', true)->exists());
+
+        $this->get('/cafetop')->assertOk()
+            ->assertSee('class="edge-wave hero-bg"', false)->assertSee('/brand/cafetop/logo-cream.png', false)
+            ->assertSee('rel="icon" href="/brand/cafetop/icon.png"', false)->assertSee('rel="apple-touch-icon" href="/brand/cafetop/apple-icon.png"', false)
+            ->assertSee('/brand/cafetop/hero.webp', false)->assertSee('LOCAL COFFEE · FRESH FOOD')
+            ->assertSee('--bg:#f4ece1;', false)->assertSee('Fraunces', false)
+            ->assertSee('class="menu-cta" href="/brand/cafetop/menu.html"', false)->assertSee('tel:+523221179435', false)
+            ->assertSee('instagram.com/cafetopvallarta', false)->assertSee('facebook.com/Cafetopvallart', false)->assertSee('wa.me/523221179435', false)
+            ->assertSee('data-track="review:google"', false)->assertDontSee('data-track="review:tripadvisor"', false)
+            ->assertSee('google.com/maps/search/?api=1&amp;query=CAFETOP', false);
+
+        $menu = file_get_contents(public_path('brand/cafetop/menu.html'));
+        foreach (['logo-cream.png', 'icon.png', 'apple-icon.png', 'hero.webp', 'fotos/terraza.webp'] as $file) {
+            $this->assertFileExists(public_path("brand/cafetop/{$file}"));
+        }
+        preg_match_all('/(?:photo|banner): "([a-z-]+)"/', $menu, $m);
+        $this->assertNotEmpty($m[1]);
+        foreach ($m[1] as $photo) {
+            $this->assertFileExists(public_path("brand/cafetop/fotos/{$photo}.webp"));   // every photo the menu names exists
+        }
     }
 
     public function test_super_admin_lists_and_creates_restaurants(): void

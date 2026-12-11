@@ -202,6 +202,13 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 - **Pending from the client:** TikTok/WhatsApp, hours, alert email (now the owner's), survey questions (default template for now).
 - Branding already on staging was refreshed with tinker (the seeder leaves existing restaurants alone and staging's config is cached, so `TAPFLOWER_SEED_OVERWRITE` from the shell doesn't apply).
 
+### Cafe Top sample (2026-12-10, staging only, not yet deployed)
+
+- CAFETOP Vallarta (cafetopvallarta.com, @cafetopvallarta): a **sample** for a prospective client; owner: "don't host it on our live site". Seed `database/seed-data/cafetop.php`, `CafeTopSeeder` (**not** in `DatabaseSeeder`; never seed it in production). Deploy = release staging, then `php artisan db:seed --class=CafeTopSeeder --force` on staging → `/cafetop`.
+- Built from their website and `MENU-ESPANOL-2026-CAFETOP.pdf` (+ English PDF; image-only pages, read from renders). Logo is their raster PNG recoloured cream for the espresso header (`logo-cream.png`; ask for a vector before going live). Photos from their site. `hero_layout: background`, light mode, wave edges, Fraunces / Jost / Caveat.
+- Web menu `public/brand/cafetop/menu.html` (same structure as Brasero's; content in the `MENU` block). Prices from the Spanish PDF; where the English PDF differs (national beer 59/52 vs 65/55, crepe extra $15 vs $25, some ★ marks) the Spanish one wins.
+- **Placeholders:** Google review link is a Google search; no Tripadvisor; no address (directions = Maps search "CAFETOP Vallarta"); no hours; default survey; alert email = owner's.
+
 ## Business context
 
 - MXN pricing: setup fee + monthly; replacement cards charged. Amounts not set. Invoices need IVA 16% + CFDI.

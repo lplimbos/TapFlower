@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CAFETOP · Menú</title>
+<meta name="description" content="Menú de CAFETOP Vallarta: café de especialidad, frappés, jugos y smoothies, desayunos, para comer y ensaladas.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2a1d16">
+<link rel="icon" href="icon.png">
+<link rel="preload" as="image" href="fotos/terraza.webp" fetchpriority="high">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Jost:ital,wght@0,400..600;1,400&family=Caveat:wght@600&display=swap">
+<style>
+/* Design plan
+   Subject: CAFETOP Vallarta's table menu (their "MENU ESPAÑOL 2026" PDF), read on a phone after
+   tapping the waiter's card. Structure follows the Brasero / Tuna Azul web menus: photo hero fading
+   into the band, logo, language switch, sticky section chips, quiet item rows, photos only where the
+   photo really is that dish (otherwise a section banner), add-ons as small chips.
+   Look follows their printed menu: cream paper, espresso ink, rust section labels, caramel accents,
+   the ❄ "also iced" and ribbon "house favourite" marks. Fraunces / Jost / Caveat.
+   Content: every price copied from the Spanish PDF (source of truth); English names from their
+   English PDF, translated only where it had none. */
+:root {
+  --bg: #f4ece1; --surface: #fffaf3; --ink: #2a1d16; --muted: #6e5a4a; --line: #e0cfba;
+  --rule: #c9a27f; --band: #2a1d16; --band-ink: #f6ecdc; --band-muted: #cdb59c;
+  --rust: #a64b1e; --caramel: #de8e58; --caramel-ink: #2a1d16; --chip: #ece0d1; --leaf: #5f7f45;
+  --shadow: 0 1px 2px rgb(42 29 22 / .08), 0 10px 26px rgb(42 29 22 / .1);
+  --display: "Fraunces", Georgia, "Times New Roman", serif;
+  --body: "Jost", "Century Gothic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --script: "Caveat", "Segoe Print", "Bradley Hand", serif;
+  --art-h: min(92vw, 520px);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--body); -webkit-font-smoothing: antialiased; font-synthesis-weight: none; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--band); }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { display: block; }
+:focus-visible { outline: 3px solid var(--caramel); outline-offset: 2px; border-radius: 6px; }
+.wrap { max-width: 40rem; margin-inline: auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; background: var(--band); color: var(--band-ink); overflow: hidden; isolation: isolate; }
+.hero-art { position: absolute; inset: 0 0 auto 0; height: calc(var(--art-h) + env(safe-area-inset-top, 0px)); z-index: -1; overflow: hidden; }
+.hero-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; display: block; animation: settle 2.4s cubic-bezier(.2,.7,.2,1) both; }
+.hero-art::after { content: ""; position: absolute; inset: 0 0 -2px 0;
+  background: linear-gradient(to bottom, rgb(42 29 22 / .55) 0%, transparent 22%, transparent 36%, rgb(42 29 22 / .8) 66%, var(--band) 96%); }
+@keyframes settle { from { transform: scale(1.07); } to { transform: none; } }
+.controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: calc(env(safe-area-inset-top, 0px) + 14px); }
+.back { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 13px 6px 9px; border-radius: 999px; text-decoration: none; font-size: .82rem; font-weight: 500;
+  background: rgb(42 29 22 / .6); border: 1px solid rgb(255 255 255 / .2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.back svg { width: 16px; height: 16px; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgb(42 29 22 / .6); border: 1px solid rgb(255 255 255 / .2); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.seg button { border: 0; background: transparent; padding: 7px 13px; border-radius: 999px; font-size: .82rem; font-weight: 600; letter-spacing: .04em; color: var(--band-ink); min-height: 34px; }
+.seg button[aria-pressed="true"] { background: var(--caramel); color: var(--caramel-ink); }
+.hero-id { display: grid; justify-items: center; text-align: center; gap: 12px; padding-block: calc(var(--art-h) - 190px) 30px; }
+.logo { position: relative; margin: 0; }
+.logo::before { content: ""; position: absolute; inset: -50% -16%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgb(42 29 22 / .7), rgb(42 29 22 / .25) 65%, transparent); }
+.logo img { width: min(250px, 66vw); height: auto; display: block; filter: drop-shadow(0 2px 10px rgb(0 0 0 / .4)); }
+.tagline { margin: 0; font: 600 .72rem/1 var(--body); letter-spacing: .3em; color: var(--caramel); padding-left: .3em; display: flex; align-items: center; gap: 12px; }
+.tagline::before, .tagline::after { content: ""; width: 26px; height: 1px; background: currentColor; opacity: .7; }
+.kicker { margin: 2px 0 0; font: 600 clamp(2.1rem, 10vw, 2.6rem)/1 var(--script); color: var(--band-ink); }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+.btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 9px 18px 9px 14px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: .9rem; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn-main { background: var(--caramel); color: var(--caramel-ink); box-shadow: 0 0 34px -6px rgb(222 142 88 / .6); }
+.btn-ghost { background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .18); color: var(--band-ink); }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin: 4px 0 0; font-size: .8rem; color: var(--band-muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Marks: ribbon = house favourite, snowflake = also iced */
+.mark { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: none; vertical-align: -4px; }
+.mark svg { width: 13px; height: 13px; }
+.mark.fav { background: var(--rust); color: #fffaf3; }
+.mark.ice { background: #dbe9ef; color: #2f6c86; }
+
+/* ---------- Sticky chips ---------- */
+.chips-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-block: 1px solid var(--line); }
+.chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-block: 10px; }
+.chips::-webkit-scrollbar { display: none; }
+.chips a { flex: none; text-decoration: none; background: var(--chip); color: var(--ink); padding: 8px 14px; border-radius: 999px; font-size: .88rem; font-weight: 500; min-height: 36px; display: inline-flex; align-items: center;
+  transition: background-color .15s, color .15s; }
+.chips a.is-active { background: var(--band); color: var(--band-ink); }
+
+/* ---------- Sections ---------- */
+main .wrap { padding-block: 6px 28px; }
+.section { padding-top: 28px; }
+.section + .section { position: relative; margin-top: 26px; padding-top: 42px; }
+.section + .section::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 12px; opacity: .8;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M0 6 Q10 0 20 6 T40 6' fill='none' stroke='%23c9a27f' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x center / 40px 12px; }
+.sec-kicker { margin: 0 0 6px; font: 600 .72rem/1 var(--body); letter-spacing: .24em; text-transform: uppercase; color: var(--rust); }
+.section h2 { margin: 0; font: 700 clamp(1.65rem, 7.4vw, 2.1rem)/1.08 var(--display); letter-spacing: -.01em; text-wrap: balance; }
+.intro { margin: 8px 0 0; color: var(--muted); font-style: italic; max-width: 34rem; }
+.banner { margin: 16px 0 4px; border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 10; background: var(--chip); box-shadow: var(--shadow); }
+.banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.part { margin-top: 22px; }
+.part-title { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; font: 700 1.15rem/1.2 var(--display); color: var(--rust); }
+.part-title small { font: 400 .8rem/1.3 var(--body); color: var(--muted); }
+.part-note { margin: 4px 0 0; font-size: .86rem; color: var(--muted); }
+
+.items { display: grid; margin-top: 4px; }
+.item { display: grid; gap: 3px; padding-block: 11px; border-top: 1px dashed var(--line); }
+.item:first-child { border-top: 0; }
+.item-head { display: flex; align-items: baseline; gap: 10px; }
+.item h4 { margin: 0; flex: 1; min-width: 0; font: 600 1.04rem/1.3 var(--body); }
+.item h4 .mark { margin-left: 4px; }
+.item h4 .mark + .mark { margin-left: 2px; }
+.portion { font-weight: 400; font-size: .8rem; color: var(--muted); }
+.price { flex: none; font: 600 1.02rem/1 var(--body); color: var(--rust); font-variant-numeric: tabular-nums; }
+.price::before { content: "$"; font-size: .8em; margin-right: 1px; opacity: .85; }
+.desc { margin: 0; color: var(--muted); font-size: .92rem; max-width: 34rem; }
+
+.item.has-photo { background: var(--surface); border-radius: 18px; box-shadow: var(--shadow); padding: 0 0 14px; margin-block: 10px; overflow: hidden; border-top: 0; }
+.item.has-photo + .item { border-top: 0; }
+.item.has-photo > :not(figure) { padding-inline: 16px; }
+.item figure { margin: 0 0 8px; aspect-ratio: 16 / 10; background: var(--chip); }
+.item figure img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.extras { margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: var(--chip); }
+.extras h5 { margin: 0 0 6px; font: 600 .72rem/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--rust); }
+.extras ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.extras li { display: flex; align-items: baseline; gap: 10px; font-size: .92rem; }
+.extras li span:first-child { flex: 1; min-width: 0; }
+.extras li small { display: block; color: var(--muted); font-size: .8rem; }
+.extras .price { font-size: .92rem; }
+
+.prices-note { margin: 24px 0 0; font-size: .82rem; color: var(--muted); }
+
+/* ---------- Footer ---------- */
+footer { background: var(--band); color: var(--band-ink); margin-top: 36px; }
+footer .wrap { padding-block: 34px 44px; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.script { font: 600 clamp(1.9rem, 8.6vw, 2.4rem)/1.05 var(--script); }
+.script span { color: var(--caramel); }
+footer p { margin: 0; color: var(--band-muted); font-size: .9rem; max-width: 30rem; }
+footer p strong { color: var(--band-ink); font-weight: 500; }
+.socials { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.socials a { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 15px 8px 12px; border-radius: 999px; background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .18); text-decoration: none; font-weight: 500; font-size: .88rem; }
+.socials svg { width: 18px; height: 18px; flex: none; }
+footer .credit { font-size: .8rem; }
+footer .credit a { color: var(--band-ink); text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } .hero-art img { animation: none; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-art" aria-hidden="true"><img src="fotos/terraza.webp" alt="" width="1000" height="1000" fetchpriority="high"></div>
+  <div class="wrap">
+    <div class="controls">
+      <a class="back" id="back" href="/cafetop" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span data-ui="back"></span></a>
+      <span></span>
+      <div class="seg" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="es" lang="es">ES</button>
+        <button type="button" data-lang="en" lang="en">EN</button>
+      </div>
+    </div>
+    <div class="hero-id">
+      <h1 class="logo"><img src="logo-cream.png" alt="CAFETOP" width="559" height="218"></h1>
+      <p class="tagline">LOCAL COFFEE · FRESH FOOD</p>
+      <p class="kicker" data-ui="kicker"></p>
+      <div class="actions" id="actions"></div>
+      <p class="legend" id="legend"></p>
+    </div>
+  </div>
+</header>
+
+<nav class="chips-bar" id="chips-bar"><div class="wrap chips" id="chips"></div></nav>
+
+<main><div class="wrap" id="menu"></div></main>
+
+<footer>
+  <div class="wrap">
+    <div class="script">Local coffee, fresh food <span>&amp; happy people</span></div>
+    <p data-ui="thanks"></p>
+    <ul class="socials" id="socials"></ul>
+    <p data-ui="allergy"></p>
+    <p><strong>CAFETOP Vallarta</strong><br>Puerto Vallarta, Jal.</p>
+    <p class="credit"><span data-ui="credit"></span> <a href="https://marketingsunflower.com" target="_blank" rel="noopener">Marketing Sunflower</a></p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  // ---------- Content (from CAFETOP's "MENU ESPAÑOL 2026" PDF; prices in MXN, exactly as printed) ----------
+  // An item: [name, price, {d: description, fav: house favourite, ice: also iced, photo, portion}].
+  // Names and texts are plain strings (same in both languages) or {es, en}.
+  var LINKS = {
+    delivery: "https://cafetop.pidemelo.mx/order?location=PEDIDOS",
+    whatsapp: "https://wa.me/523221179435", phoneLabel: "322 117 9435",
+    site: "https://cafetopvallarta.com",
+    social: [
+      ["instagram", "https://www.instagram.com/cafetopvallarta/", "Instagram"],
+      ["facebook", "https://www.facebook.com/Cafetopvallart", "Facebook"]
+    ]
+  };
+  var FAV = true, ICE = true;
+  var MENU = [
+    { id: "cafe", chip: { es: "Café y frappés", en: "Coffee & frappés" }, kicker: { es: "Café y frappés", en: "Coffee & frappés" }, banner: "latte",
+      title: { es: "Café local, hecho al momento", en: "Local coffee, made to order" },
+      intro: { es: "Todas las bebidas incluyen leche regular o deslactosada.", en: "All drinks come with regular or lactose-free milk." }, parts: [
+      { title: { es: "Calientes", en: "Hot coffee" }, items: [
+        ["Americano", 49, { ice: ICE }],
+        ["Espresso", 50],
+        [{ es: "Capuchino", en: "Cappuccino" }, 75, { ice: ICE }],
+        ["Latte", 75, { ice: ICE }],
+        [{ es: "Moka", en: "Mocha" }, 98, { ice: ICE }],
+        [{ es: "Latte Caramelo", en: "Caramel Latte" }, 98, { ice: ICE }],
+        [{ es: "Latte Avellana", en: "Hazelnut Latte" }, 98, { ice: ICE }],
+        [{ es: "Latte Crema Irlandesa", en: "Irish Cream Latte" }, 98, { ice: ICE }],
+        [{ es: "Latte Vainilla", en: "Vanilla Latte" }, 98, { fav: FAV, ice: ICE }],
+        [{ es: "Chai Sucio (con café)", en: "Dirty Chai (with coffee)" }, 98, { ice: ICE }]
+      ], note: { es: "Agrega cold foam a tu bebida por $15.", en: "Add cold foam to your drink for $15." } },
+      { title: "Cold Brew", items: [
+        ["Cold Brew", 67],
+        ["Golden Brew", 69, { d: { es: "Jugo de naranja, agua mineral y cold brew.", en: "Orange juice, sparkling water and cold brew." } }],
+        ["Roselle Brew", 65, { fav: FAV, d: { es: "Jamaica, agua mineral, limón, cold brew y miel de agave orgánico.", en: "Hibiscus, sparkling water, lime, cold brew and organic agave syrup." } }],
+        [{ es: "Limonada Brew", en: "Lemonade Brew" }, 69, { d: { es: "Limón, agua mineral y cold brew.", en: "Lime, sparkling water and cold brew." } }]
+      ]},
+      { title: { es: "Frappés", en: "Frappés" }, items: [
+        [{ es: "Clásico", en: "Classic" }, 95],
+        [{ es: "Moka", en: "Mocha" }, 99],
+        ["Oreo", 99],
+        ["Mazapán", 99, { fav: FAV, d: { en: "Traditional Mexican peanut candy." } }],
+        [{ es: "Chai Sucio (con café)", en: "Dirty Chai (with coffee)" }, 99],
+        [{ es: "Chai (sin café)", en: "Chai (coffee free)" }, 95],
+        [{ es: "Matcha (sin café)", en: "Matcha (coffee free)" }, 99],
+        [{ es: "Carajillo (con café y Licor 43)", en: "Carajillo (with coffee & Licor 43)" }, 119]
+      ], note: { es: "Todos los frappés incluyen crema batida.", en: "All frappés come with whipped cream." } }
+    ], extras: { title: { es: "Extras", en: "Add-ons" }, items: [
+      [{ es: "Jarabes (1 oz)", en: "Syrups (1 oz)" }, 20, { es: "Avellana, caramelo, crema irlandesa, vainilla", en: "Hazelnut, caramel, Irish cream, vanilla" }],
+      [{ es: "Shot de espresso", en: "Espresso shot" }, 20],
+      [{ es: "Leche vegetal", en: "Plant-based milk" }, 18, { es: "Almendras, avena, soya, coco", en: "Almond, oat, soy, coconut" }],
+      [{ es: "Chispas de chocolate", en: "Chocolate chips" }, 15]
+    ]}},
+
+    { id: "sin-cafe", chip: { es: "Sin café", en: "Coffee free" }, kicker: { es: "Sin café", en: "Coffee free" },
+      title: { es: "Tés, aguas frescas y más", en: "Teas, aguas frescas and more" }, parts: [
+      { items: [
+        ["Matcha Latte", 95, { ice: ICE }],
+        ["Chai Latte", 95, { ice: ICE }],
+        [{ es: "Chocomilk", en: "Chocolate Milk" }, 79, { ice: ICE }]
+      ]},
+      { title: { es: "Tés", en: "Teas" }, items: [
+        [{ es: "Té de la casa", en: "House Tea" }, 59, { fav: FAV, ice: ICE, d: { es: "Mezcla de hierbas frescas: yerbabuena, jengibre, canela, cardamomo y naranja.", en: "A blend of fresh herbs: spearmint, ginger, cinnamon, cardamom and orange." } }],
+        [{ es: "Té simple", en: "Single flavor tea" }, 49, { ice: ICE, d: { es: "Manzanilla, frutos rojos o verde (Twinings); yerbabuena, jengibre o canela (naturales).", en: "Chamomile, red berries or green tea (Twinings); spearmint, ginger or cinnamon (fresh herbal ingredients)." } }]
+      ]},
+      { title: { es: "Aguas frescas", en: "Aguas frescas" }, sub: { es: "Fruta 100% natural · vaso de 32 oz", en: "100% natural fruit · 32 oz cup" }, items: [
+        [{ es: "Limonada de sandía", en: "Watermelon lemonade" }, 65],
+        [{ es: "Guanábana", en: "Soursop" }, 75, { fav: FAV }],
+        [{ es: "Limonada de frutos rojos", en: "Red berry lemonade" }, 75]
+      ]},
+      { title: { es: "Gasificadas", en: "Sparkling drinks" }, items: [
+        [{ es: "Limonada", en: "Lemonade" }, 49],
+        [{ es: "Naranjada", en: "Orangeade" }, 60],
+        [{ es: "Rusa", en: "Russian lemonade" }, 75],
+        ["Coca-Cola", 55],
+        [{ es: "Coca Light", en: "Diet Coke" }, 55],
+        [{ es: "Coca Cero", en: "Coke Zero" }, 55],
+        ["Topo Chico", 59]
+      ]}
+    ]},
+
+    { id: "jugos", chip: { es: "Jugos y smoothies", en: "Juices & smoothies" }, kicker: { es: "Jugos y smoothies", en: "Juices & smoothies" }, banner: "smoothie",
+      title: { es: "Fruta natural, sin azúcar añadida", en: "Natural fruit, no added sugar" },
+      intro: { es: "Preparados al momento con fruta 100% natural, sin azúcar añadida ni saborizantes artificiales; el sabor puede variar según la temporada.", en: "Made to order with 100% natural fruit, no added sugar or artificial flavourings; taste may vary with the season." }, parts: [
+      { title: { es: "Jugos", en: "Juices" }, items: [
+        [{ es: "Naranja", en: "Orange" }, 75],
+        [{ es: "Zanahoria", en: "Carrot" }, 59],
+        [{ es: "Betabel", en: "Beet" }, 65],
+        [{ es: "Piña", en: "Pineapple" }, 75]
+      ]},
+      { title: { es: "Jugos compuestos", en: "Blended juices" }, items: [
+        [{ es: "Rojo", en: "Red" }, 79, { d: { es: "Naranja, betabel y zanahoria.", en: "Orange, beet and carrot." } }],
+        [{ es: "Explosión Tropical", en: "Tropical Explosion" }, 95, { fav: FAV, d: { es: "Naranja, apio, piña y kiwi.", en: "Orange, celery, pineapple and kiwi." } }],
+        [{ es: "Verde", en: "Green" }, 69, { fav: FAV, d: { es: "Nopal, apio, perejil, manzana verde, piña, espinaca y jugo de naranja.", en: "Nopal cactus, celery, parsley, green apple, pineapple, spinach and orange juice." } }],
+        ["Golden Boost", 95, { d: { es: "Piña, jengibre y kiwi.", en: "Pineapple, ginger and kiwi." } }]
+      ]},
+      { title: "Smoothies", items: [
+        [{ es: "Fresakiwi", en: "Strawberry Kiwi" }, 110, { d: { es: "Jugo de naranja, fresa, kiwi y miel de agave orgánica.", en: "Orange juice, strawberry, kiwi and organic agave syrup." } }],
+        [{ es: "Piñacoco", en: "Pineapple Coconut" }, 75, { d: { es: "Leche de coco, piña y crema de coco.", en: "Coconut milk, pineapple and coconut cream." } }],
+        ["Super Berries", 99, { d: { es: "Leche de soya, frutos rojos, nuez y miel de agave.", en: "Soy milk, red berries, walnut and agave syrup." } }],
+        [{ es: "Colada de Fresa", en: "Strawberry Colada" }, 110, { d: { es: "Leche de coco, piña, fresa y plátano.", en: "Coconut milk, pineapple, strawberry and banana." } }],
+        ["Just Mango", 79, { fav: FAV, d: { es: "Leche de soya o jugo de naranja, con mango.", en: "Soy milk or orange juice, with mango." } }],
+        [{ es: "Plátano Vainilla", en: "Banana Vanilla" }, 55, { d: { es: "Leche de soya, plátano y vainilla.", en: "Soy milk, banana and vanilla." } }],
+        [{ es: "Fresandía", en: "Strawberry Watermelon" }, 110, { d: { es: "Sandía, fresa y jugo de naranja.", en: "Watermelon, strawberry and orange juice." } }],
+        [{ es: "Spritz Tropical", en: "Tropical Spritz" }, 75, { fav: FAV, d: { es: "Mango, piña, agua mineral y miel de agave orgánica.", en: "Mango, pineapple, sparkling water and organic agave syrup." } }]
+      ]}
+    ], extras: { items: [[{ es: "Ingrediente extra", en: "Extra ingredient" }, 25]] } },
+
+    { id: "cocteles", chip: { es: "Cócteles y cerveza", en: "Cocktails & beer" }, kicker: { es: "Cócteles y cerveza", en: "Cocktails & beer" },
+      title: { es: "Para brindar", en: "Something to toast with" }, parts: [
+      { title: { es: "Cócteles", en: "Cocktails" }, items: [
+        ["Tequila Expresso Martini", 130],
+        ["Carajillo", 130],
+        ["Carajillo Mazapán", 140],
+        ["Rosini", 125],
+        ["Mimosa", 115, { fav: FAV }]
+      ]},
+      { title: { es: "Margaritas", en: "Margaritas" }, items: [
+        [{ es: "Fresa", en: "Strawberry" }, 139],
+        ["Mango", 120],
+        [{ es: "Frutos Rojos", en: "Red Berries" }, 139, { fav: FAV }],
+        [{ es: "Limón", en: "Lime" }, 115]
+      ], note: { es: "Con 1½ oz de tequila cristalino Cazcabel y fruta 100% natural, endulzadas con jarabe de agave orgánico.", en: "With 1½ oz of Cazcabel cristalino tequila and 100% natural fruit, sweetened with organic agave syrup." } },
+      { title: { es: "Cerveza artesanal", en: "Craft beer" }, items: [
+        ["Zacapexco", 120, { fav: FAV, d: { es: "Tostada y ahumada, maltas ahumadas con leña de cerezo. 6.5%", en: "Toasty and smoky, malts smoked over cherry wood. 6.5% ABV" } }],
+        ["Carbonera", 120, { d: { es: "Oscura, maltas de chocolate y café. 1 IBU, 5.5%", en: "Dark, chocolate and coffee malts. 1 IBU, 5.5% ABV" } }],
+        [{ es: "Villana (suave malta)", en: "Villana (smooth malt)" }, 110, { d: { es: "Tonos ámbar como la miel, aromas de frutos tropicales y fresco herbal. 6.5%", en: "Honey-amber, with tropical fruit aromas and a fresh herbal note. 6.5% ABV" } }],
+        ["Mezcal Ale", 110, { d: { es: "Con agave espadín ahumado, ámbar claro, amargor suave. 11.5%", en: "With smoked espadín agave, light amber, gentle bitterness. 11.5% ABV" } }],
+        [{ es: "Taxhimay (jengibre y miel)", en: "Taxhimay (ginger & honey)" }, 110, { d: { es: "Dorado claro, jengibre fresco. 16 IBU, 3%", en: "Light gold, fresh ginger. 16 IBU, 3% ABV" } }]
+      ]},
+      { title: { es: "Cerveza nacional", en: "Mexican beer" }, items: [
+        ["Modelo Especial", 65], ["Negra Modelo", 65], ["Corona", 55], ["Pacífico", 55]
+      ]}
+    ]},
+
+    { id: "desayunos", chip: { es: "Desayunos", en: "Breakfast" }, kicker: { es: "Desayunos", en: "Breakfast" }, banner: "desayuno",
+      title: { es: "Para empezar bien el día", en: "A good start to the day" }, parts: [
+      { title: { es: "Entradas", en: "Starters" }, items: [
+        [{ es: "Sopa de tortilla", en: "Tortilla soup" }, 125, { d: { en: "Crisp tortilla soup with traditional Mexican flavours." } }],
+        ["Guacamole", 89]
+      ]},
+      { items: [
+        [{ es: "Desayuno Cafetop", en: "Cafetop Breakfast" }, 155, { fav: FAV, d: { es: "2 hot cakes, 2 huevos, fruta y tocino.", en: "2 pancakes, 2 eggs, fruit and bacon." } }]
+      ]},
+      { title: "Omelette", items: [
+        [{ es: "Clásico", en: "Classic" }, 145, { d: { es: "Con 2 ingredientes: queso panela, queso gouda, jamón, champiñones, chorizo, espinacas, tomate cherry o pimientos. Con frijoles refritos y aguacate; pan o tortillas de maíz.", en: "With 2 fillings: panela cheese, gouda, ham, mushrooms, chorizo, spinach, cherry tomato or peppers. With refried beans and avocado; bread or corn tortillas." } }],
+        ["Healthy", 175, { d: { es: "Claras, 2 vegetales y queso mozzarella. Con ensalada y aguacate.", en: "Egg whites, 2 vegetables and mozzarella. With salad and avocado." } }],
+        ["Careyitos", 229, { fav: FAV, d: { es: "130 g de camarones y queso gouda, bañado con crema de queso y nuez de la India. Con ensalada de espinaca y aguacate.", en: "130 g of shrimp and gouda, topped with a cheese and cashew sauce. With spinach salad and avocado." } }]
+      ]},
+      { title: { es: "Huevos al gusto", en: "Eggs any style" }, sub: { es: "Con frijoles refritos y aguacate; pan o tortillas de maíz", en: "With refried beans and avocado; bread or corn tortillas" }, items: [
+        [{ es: "Con jamón o a la mexicana", en: "With ham or Mexican style" }, 110],
+        [{ es: "Con chorizo", en: "With chorizo" }, 129],
+        [{ es: "Rancheros", en: "Rancheros" }, 149, { fav: FAV, d: { es: "Tortilla de maíz azul, frijoles refritos, queso gouda y salsa martajada.", en: "Blue corn tortilla, refried beans, gouda and rustic house salsa." } }]
+      ]},
+      { title: "Chilaquiles", sub: { es: "Salsa roja o verde; con aguacate y frijoles refritos", en: "Red or green sauce; with avocado and refried beans" }, items: [
+        [{ es: "Sencillos", en: "Plain" }, 129],
+        [{ es: "Con birria de res", en: "With beef birria" }, 225, { fav: FAV }],
+        [{ es: "Con pollo", en: "With chicken" }, 195, { portion: "130 g" }],
+        [{ es: "Con arrachera", en: "With flank steak" }, 209, { portion: "130 g" }],
+        [{ es: "Con huevo", en: "With eggs" }, 135, { portion: { es: "2 pzas", en: "2 pcs" } }]
+      ]},
+      { title: "Molletes", sub: { es: "Con salsa mexicana y aguacate", en: "With pico de gallo and avocado" }, items: [
+        [{ es: "Con chorizo", en: "With chorizo" }, 159, { d: { es: "Birote salado doradito, frijoles refritos, chorizo y queso gouda.", en: "Toasted salted birote bread, refried beans, chorizo and gouda." } }],
+        [{ es: "Con birria", en: "With birria" }, 190, { d: { es: "Birote salado doradito, frijoles refritos, queso gouda y birria de res.", en: "Toasted salted birote bread, refried beans, gouda and beef birria." } }],
+        [{ es: "Sencillos", en: "Plain" }, 125]
+      ]},
+      { title: "Burritos", items: [
+        [{ es: "Mexicano", en: "Mexican" }, 197, { d: { es: "130 g de arrachera, cebolla, arroz, frijoles refritos, pico de gallo y queso gouda. Con guacamole.", en: "130 g of flank steak, onion, rice, refried beans, pico de gallo and gouda. With guacamole." } }],
+        [{ es: "Mañanero", en: "Breakfast Burrito" }, 169, { fav: FAV, d: { es: "Huevo a la mexicana, tocino, queso gouda y aguacate. Con guacamole.", en: "Mexican-style eggs, bacon, gouda and avocado. With guacamole." } }],
+        [{ es: "Pollo al chipotle", en: "Chipotle Chicken" }, 197, { d: { es: "130 g de pollo en crema de chipotle, lechuga, aguacate y queso gouda.", en: "130 g of chicken in chipotle cream, lettuce, avocado and gouda." } }]
+      ]},
+      { title: "Bowls", items: [
+        [{ es: "Avena caliente", en: "Hot oatmeal" }, 115, { d: { es: "Coco, frutos rojos, plátano y almendras.", en: "Coconut, red berries, banana and almonds." } }],
+        [{ es: "Bowl de fruta", en: "Fruit bowl" }, 139, { photo: "bowl-fruta", d: { es: "Con yogurt natural y granola.", en: "With plain yogurt and granola." } }]
+      ]},
+      { title: { es: "Pan francés", en: "French toast" }, items: [
+        [{ es: "Con fruta", en: "With fresh fruit" }, 175, { photo: "pan-frances-fruta" }],
+        [{ es: "Tiramisú", en: "Tiramisu" }, 189],
+        [{ es: "Simple", en: "Plain" }, 129]
+      ]},
+      { title: "Hot cakes", items: [
+        [{ es: "Con fruta", en: "With fresh fruit" }, 159],
+        ["Blueberry", 167, { fav: FAV }],
+        [{ es: "Simples", en: "Plain" }, 95]
+      ]},
+      { title: "Waffles", items: [
+        ["Boreal", 149, { fav: FAV, d: { es: "Waffles de chocolate con chispas de chocolate y compota de blueberries.", en: "Chocolate waffles with chocolate chips and blueberry compote." } }],
+        [{ es: "Simples", en: "Plain" }, 85]
+      ]},
+      { title: { es: "Crepas", en: "Crêpes" }, items: [
+        [{ es: "Crepa con 2 ingredientes", en: "Crêpe with 2 fillings" }, 130, { d: { es: "Fruta: fresa, durazno, plátano o blueberry. Untable: Nutella, crema de cacahuate, mermelada de frutos rojos o cajeta.", en: "Fruit: strawberry, peach, banana or blueberry. Spread: Nutella, peanut butter, red berry jam or cajeta." } }]
+      ]}
+    ], extras: { title: { es: "Extras", en: "Add-ons" }, items: [
+      [{ es: "Tocino (90 g)", en: "Bacon (90 g)" }, 65],
+      ["Chorizo", 45],
+      [{ es: "Huevo extra", en: "Extra egg" }, 15],
+      [{ es: "Ingrediente extra", en: "Extra ingredient" }, 25]
+    ]}},
+
+    { id: "comer", chip: { es: "Para comer", en: "Main courses" }, kicker: { es: "Para comer", en: "Main courses" }, banner: "hamburguesa",
+      title: { es: "Hambre de verdad", en: "For a real appetite" }, parts: [
+      { title: "Tacos", sub: { es: "3 piezas", en: "3 pieces" }, items: [
+        ["Diego", 225, { fav: FAV, d: { es: "Tortilla de maíz, 130 g de arrachera, 130 g de camarón, queso gouda, cebolla guisada y guacamole.", en: "Corn tortilla, 130 g of flank steak, 130 g of shrimp, gouda, sautéed onion and guacamole." } }],
+        [{ es: "Gobernador", en: "Governor" }, 205, { d: { es: "130 g de camarón, tortilla de harina, queso gouda, pimiento, apio y cebolla.", en: "130 g of shrimp, flour tortilla, gouda, bell pepper, celery and onion." } }]
+      ]},
+      { title: { es: "Hamburguesas", en: "Burgers" }, sub: { es: "Incluyen papas tipo gajo", en: "With wedge-cut potatoes" }, items: [
+        [{ es: "Carnívora", en: "Carnivore" }, 215, { fav: FAV, d: { es: "150 g de res, queso americano, queso gouda, tocino, guacamole, lechuga y jitomate.", en: "150 g beef patty, American cheese, gouda, bacon, guacamole, lettuce and tomato." } }],
+        [{ es: "Doble queso", en: "Double Cheese" }, 179, { d: { es: "150 g de res, queso americano, lechuga y jitomate.", en: "150 g beef patty, American cheese, lettuce and tomato." } }],
+        ["Mar y Tierra", 259, { d: { es: "150 g de res, 130 g de camarones, queso gouda, guacamole, lechuga y jitomate.", en: "150 g beef patty, 130 g of shrimp, gouda, guacamole, lettuce and tomato." } }]
+      ]},
+      { title: { es: "Especiales", en: "Specialties" }, items: [
+        [{ es: "Fajitas de pollo", en: "Chicken fajitas" }, 165, { d: { es: "130 g de proteína; con frijoles refritos, guacamole y ensalada.", en: "130 g of protein; with refried beans, guacamole and salad." } }],
+        [{ es: "Fajitas de arrachera", en: "Steak fajitas" }, 197, { d: { es: "130 g de proteína; con frijoles refritos, guacamole y ensalada.", en: "130 g of protein; with refried beans, guacamole and salad." } }],
+        [{ es: "Pechuga a la plancha", en: "Grilled chicken breast" }, 179, { d: { es: "260 g de pollo, frijoles refritos, guacamole y ensalada.", en: "260 g of chicken, refried beans, guacamole and salad." } }],
+        [{ es: "Enchiladas verdes", en: "Green enchiladas" }, 165, { fav: FAV, d: { es: "Gratinadas con queso suizo, pechuga deshebrada, frijoles refritos y ensalada.", en: "Topped with melted Swiss cheese, shredded chicken breast, refried beans and salad." } }],
+        [{ es: "Quesadilla con pollo", en: "Chicken quesadilla" }, 159, { d: { es: "130 g de pollo, frijoles refritos, ensalada y salsa mexicana.", en: "130 g of chicken, refried beans, salad and pico de gallo." } }]
+      ]},
+      { title: "Baguette", sub: { es: "Pan multigrano o sabor ajo · con papas fritas o ensalada", en: "Multigrain or garlic bread · with fries or salad" }, items: [
+        ["Pepito", 215, { d: { es: "130 g de arrachera, cebolla guisada, queso gouda y guacamole.", en: "130 g of flank steak, sautéed onion, gouda and guacamole." } }],
+        [{ es: "Pollo Pesto", en: "Chicken and Pesto" }, 205, { fav: FAV, d: { es: "130 g de pechuga, pesto, queso suizo y espinacas.", en: "130 g of chicken breast, pesto, Swiss cheese and spinach." } }],
+        [{ es: "Jamón", en: "Ham" }, 159, { d: { es: "Jamón de pavo, queso gouda, mayonesa, lechuga y jitomate.", en: "Turkey ham, gouda, mayonnaise, lettuce and tomato." } }]
+      ]},
+      { title: "Bagel", items: [
+        [{ es: "Desayuno", en: "Breakfast" }, 169, { d: { es: "Huevo revuelto con jamón, tocino, queso gouda, queso crema, lechuga y jitomate.", en: "Scrambled eggs with ham, bacon, gouda, cream cheese, lettuce and tomato." } }],
+        [{ es: "Salmón", en: "Salmon" }, 209, { d: { es: "50 g de salmón ahumado, queso crema, alcaparras y germinado.", en: "50 g of smoked salmon, cream cheese, capers and sprouts." } }],
+        ["Hot Honey", 179, { fav: FAV, photo: "bagel-hot-honey", d: { es: "130 g de pechuga a la plancha con salsa de miel picante, tomate cherry, queso crema, pepino y col morada.", en: "130 g of grilled chicken breast with hot honey sauce, cherry tomato, cream cheese, cucumber and red cabbage." } }]
+      ]},
+      { title: "Toast", items: [
+        ["Avocado Toast", 159, { d: { es: "Espinaca, tomate cherry con aceituna negra salteados y mozzarella fresco.", en: "Spinach, sautéed cherry tomatoes with black olives and fresh mozzarella." } }]
+      ], note: { es: "Agrega proteína: huevo (1 pza) $15 · salmón (50 g) $55 · pollo (130 g) $55.", en: "Add protein: egg (1 pc) $15 · salmon (50 g) $55 · chicken (130 g) $55." } },
+      { title: "Sandwich", items: [
+        [{ es: "Club sándwich de pollo", en: "Chicken Club" }, 195, { d: { es: "Pechuga a la plancha, tocino, queso gouda, queso americano, lechuga y jitomate. Con papas fritas.", en: "Grilled chicken breast, bacon, gouda, American cheese, lettuce and tomato. With fries." } }],
+        [{ es: "Breakfast sándwich", en: "Breakfast Sandwich" }, 159, { fav: FAV, d: { es: "Queso crema, queso suizo, huevo estrellado, tocino, aguacate, espinaca y jitomate.", en: "Cream cheese, Swiss cheese, fried egg, bacon, avocado, spinach and tomato." } }],
+        [{ es: "Sándwich de pollo con pesto", en: "Chicken and Pesto Sandwich" }, 149, { d: { es: "Pechuga, pesto, queso suizo y espinacas.", en: "Chicken breast, pesto, Swiss cheese and spinach." } }]
+      ]}
+    ]},
+
+    { id: "ensaladas", chip: { es: "Ensaladas", en: "Salads" }, kicker: { es: "Ensaladas", en: "Salads" }, banner: "baguette",
+      title: { es: "Fresco y ligero", en: "Fresh and light" }, parts: [
+      { items: [
+        [{ es: "Ensalada Aurora", en: "Aurora Salad" }, 139, { d: { es: "Lechuga, espinaca, tomate, duraznos frescos, panela y nuez de Castilla, con salsa de miel picante y reducción de jamaica.", en: "Lettuce, spinach, tomato, fresh peaches, panela cheese and walnuts, with hot honey sauce and a hibiscus reduction." } }],
+        [{ es: "Ensalada Verde", en: "Green Salad" }, 105, { d: { es: "Lechuga, espinaca, pimientos verdes, germinado, pepino, aceituna negra, ajonjolí negro y aguacate, con aderezo de mostaza con miel.", en: "Lettuce, spinach, green peppers, sprouts, cucumber, black olives, black sesame and avocado, with honey mustard dressing." } }],
+        [{ es: "Bowl Bahía", en: "Bahía Bowl" }, 198, { d: { es: "Arroz integral, espinaca, pepino, zanahoria, tomate cherry y pollo en salsa de miel picante.", en: "Brown rice, spinach, cucumber, carrot, cherry tomato and chicken in hot honey sauce." } }]
+      ]}
+    ], extras: { title: { es: "Agrega proteína a tu ensalada", en: "Add protein to your salad" }, items: [
+      [{ es: "Pollo (130 g)", en: "Chicken (130 g)" }, 55],
+      [{ es: "Camarón (130 g)", en: "Shrimp (130 g)" }, 70]
+    ]}}
+  ];
+
+  var UI = {
+    es: { kicker: "Menú", back: "Volver", delivery: "Pedir a domicilio", sections: "Secciones del menú", social: "Redes sociales",
+          fav: "Favorito de la casa", ice: "También frío", prices: "Precios en pesos mexicanos (MXN).", credit: "Menú digital por", title: "CAFETOP · Menú",
+          thanks: "¡Gracias por visitarnos! ¿Alguna sugerencia? Escríbenos.",
+          allergy: "Tu bienestar es importante para nosotros. Si tienes alguna alergia alimentaria, por favor coméntalo con nuestro equipo." },
+    en: { kicker: "Menu", back: "Back", delivery: "Order delivery", sections: "Menu sections", social: "Social media",
+          fav: "House favourite", ice: "Also iced", prices: "Prices in Mexican pesos (MXN).", credit: "Digital menu by", title: "CAFETOP · Menu",
+          thanks: "Thank you for visiting! Any suggestions? Message us.",
+          allergy: "Your wellbeing is important to us. If you have any food allergies, please inform a member of our team." }
+  };
+  var ICON = {
+    instagram: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg>',
+    facebook: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.5 21v-7.6h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.1H8v3h2.5V21z"/></svg>',
+    whatsapp: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 20l1.3-4A8 8 0 1 1 8.4 19z"/><path d="M9 8.6c0 3.2 2.9 6.4 6.3 6.4l1-1.4-2-1-1 .9c-1-.4-2.3-1.6-2.7-2.6l.9-1-1-2z" fill="currentColor" stroke="none"/></svg>',
+    bag: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+    globe: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>',
+    fav: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg>',
+    ice: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2.5L15 4M9 20l3-2.5 3 2.5"/></svg>'
+  };
+
+  // ---------- Rendering ----------
+  var lang = "es";
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function t(x) { if (x == null) return ""; return typeof x === "object" ? (x[lang] || "") : String(x); }
+  function money(n) { return '<span class="price">' + n.toLocaleString("en-US") + "</span>"; }
+  function mark(kind) { return '<span class="mark ' + kind + '" role="img" aria-label="' + esc(UI[lang][kind]) + '" title="' + esc(UI[lang][kind]) + '">' + ICON[kind] + "</span>"; }
+
+  function item(d) {
+    var name = d[0], price = d[1], o = d[2] || {};
+    var h = '<article class="item' + (o.photo ? " has-photo" : "") + '">';
+    if (o.photo) h += '<figure><img src="fotos/' + o.photo + '.webp" alt="' + esc(t(name)) + '" width="900" height="562" loading="lazy" decoding="async"></figure>';
+    h += '<div class="item-head"><h4>' + esc(t(name)) + (o.portion ? ' <span class="portion">' + esc(t(o.portion)) + "</span>" : "") +
+      (o.fav ? mark("fav") : "") + (o.ice ? mark("ice") : "") + "</h4>" + money(price) + "</div>";
+    var desc = t(o.d); if (desc) h += '<p class="desc">' + esc(desc) + "</p>";
+    return h + "</article>";
+  }
+  function part(p) {
+    var h = '<div class="part">';
+    if (p.title) h += '<h3 class="part-title">' + esc(t(p.title)) + (p.sub ? " <small>" + esc(t(p.sub)) + "</small>" : "") + "</h3>";
+    h += '<div class="items">' + p.items.map(item).join("") + "</div>";
+    if (p.note) h += '<p class="part-note">' + esc(t(p.note)) + "</p>";
+    return h + "</div>";
+  }
+  function extras(x) {
+    return '<div class="extras">' + (x.title ? "<h5>" + esc(t(x.title)) + "</h5>" : "") + "<ul>" + x.items.map(function (e) {
+      var sub = t(e[2]); return "<li><span>" + esc(t(e[0])) + (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" + money(e[1]) + "</li>";
+    }).join("") + "</ul></div>";
+  }
+
+  function render() {
+    var u = UI[lang];
+    document.documentElement.lang = lang;
+    document.title = u.title;
+    document.querySelectorAll("[data-ui]").forEach(function (el) { el.textContent = u[el.getAttribute("data-ui")]; });
+    document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang)); });
+    document.getElementById("chips-bar").setAttribute("aria-label", u.sections);
+
+    document.getElementById("actions").innerHTML =
+      '<a class="btn btn-main" href="' + LINKS.delivery + '" target="_blank" rel="noopener">' + ICON.bag + esc(u.delivery) + "</a>" +
+      '<a class="btn btn-ghost" href="' + LINKS.whatsapp + '" target="_blank" rel="noopener">' + ICON.whatsapp + esc(LINKS.phoneLabel) + "</a>";
+    document.getElementById("legend").innerHTML = "<span>" + mark("fav") + esc(u.fav) + "</span><span>" + mark("ice") + esc(u.ice) + "</span>";
+    var foot = document.getElementById("socials"); foot.setAttribute("aria-label", u.social);
+    foot.innerHTML = LINKS.social.map(function (s) { return '<li><a href="' + s[1] + '" target="_blank" rel="noopener">' + ICON[s[0]] + "<span>" + esc(s[2]) + "</span></a></li>"; }).join("") +
+      '<li><a href="' + LINKS.whatsapp + '" target="_blank" rel="noopener">' + ICON.whatsapp + "<span>WhatsApp</span></a></li>" +
+      '<li><a href="' + LINKS.site + '" target="_blank" rel="noopener">' + ICON.globe + "<span>cafetopvallarta.com</span></a></li>";
+
+    document.getElementById("chips").innerHTML = MENU.map(function (s) { return '<a href="#' + s.id + '" data-id="' + s.id + '">' + esc(t(s.chip)) + "</a>"; }).join("");
+
+    document.getElementById("menu").innerHTML = MENU.map(function (s) {
+      var h = '<section class="section" id="' + s.id + '" aria-labelledby="h-' + s.id + '">';
+      h += '<p class="sec-kicker">' + esc(t(s.kicker)) + '</p><h2 id="h-' + s.id + '">' + esc(t(s.title)) + "</h2>";
+      if (s.intro) h += '<p class="intro">' + esc(t(s.intro)) + "</p>";
+      if (s.banner) h += '<div class="banner"><img src="fotos/' + s.banner + '.webp" alt="" width="900" height="562" loading="lazy" decoding="async"></div>';
+      h += s.parts.map(part).join("");
+      if (s.extras) h += extras(s.extras);
+      return h + "</section>";
+    }).join("") + '<p class="prices-note">' + esc(u.prices) + "</p>";
+    spy();
+  }
+
+  // Highlight the chip of the section in view and keep it visible in the chip row.
+  var observer;
+  function spy() {
+    if (!("IntersectionObserver" in window)) return;
+    if (observer) observer.disconnect();
+    observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        document.querySelectorAll(".chips a").forEach(function (a) {
+          var on = a.getAttribute("data-id") === e.target.id;
+          a.classList.toggle("is-active", on);
+          if (on) { var c = a.parentNode; c.scrollTo({ left: a.offsetLeft - c.clientWidth / 2 + a.clientWidth / 2, behavior: "smooth" }); }
+        });
+      });
+    }, { rootMargin: "-30% 0px -65% 0px" });
+    document.querySelectorAll(".section").forEach(function (s) { observer.observe(s); });
+  }
+
+  // Language: ?lang=en|es, then the last choice, then the phone's language.
+  function pick() {
+    var q = (location.search.match(/[?&]lang=(es|en)\b/) || [])[1];
+    var saved = null; try { saved = localStorage.getItem("cafetop-lang"); } catch (e) {}
+    return q || saved || ((navigator.language || "es").toLowerCase().indexOf("en") === 0 ? "en" : "es");
+  }
+  lang = pick();
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.addEventListener("click", function () { lang = b.getAttribute("data-lang"); try { localStorage.setItem("cafetop-lang", lang); } catch (e) {} render(); });
+  });
+  // Came from the tap page (same site): offer a way back.
+  try { if (document.referrer && new URL(document.referrer).origin === location.origin && /\/cafetop\b/.test(new URL(document.referrer).pathname)) { var b = document.getElementById("back"); b.href = document.referrer; b.hidden = false; } } catch (e) {}
+  render();
+  // Sections are built by script, so a link to #section has to be followed after rendering.
+  if (location.hash.length > 1) { var target = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (target) target.scrollIntoView(); }
+})();
+</script>
+<noscript><p style="text-align:center;padding:20px">Activa JavaScript para ver el menú · Enable JavaScript to see the menu.</p></noscript>
+</body>
+</html>
