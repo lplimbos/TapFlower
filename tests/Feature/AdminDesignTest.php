@@ -53,8 +53,11 @@ class AdminDesignTest extends TestCase
 
     public function test_seeded_restaurant_keeps_its_original_design(): void
     {
+        // The seed file's designer version (branding_original when exported after admin edits).
+        $cfg = require database_path('seed-data/tunaazul.php');
         $this->assertNotNull($this->tuna->branding_original);
-        $this->assertEquals($this->tuna->branding, $this->tuna->branding_original);
+        $this->assertEquals($cfg['branding_original'] ?? $cfg['branding'], $this->tuna->branding_original);
+        $this->assertEquals($cfg['branding'], $this->tuna->branding);
     }
 
     public function test_design_page_and_preview_record_nothing(): void

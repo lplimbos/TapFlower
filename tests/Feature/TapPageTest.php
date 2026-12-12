@@ -80,11 +80,12 @@ class TapPageTest extends TestCase
     {
         $olas = $this->branch('olas-altas');
         $card = $this->cardAt($olas);
+        $olas->update(['links' => ['directions' => $olas->directionsUrl()]]);   // a branch without its own review links
 
         $this->get("/c/{$card->code}?n")
             ->assertOk()
             ->assertSee('Sucursal Olas Altas')
-            ->assertSee(self::GOOGLE_VERSALLES, false);  // Olas Altas has no review links yet
+            ->assertSee(self::GOOGLE_VERSALLES, false);  // falls back to the main branch's
 
         // Adding the branch's own links is a data change only.
         $olas->update(['links' => ['reviews' => ['google' => 'https://g.page/r/OLAS/review'], 'directions' => $olas->directionsUrl()]]);
