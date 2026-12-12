@@ -23,10 +23,10 @@ use RuntimeException;
  */
 class RestaurantImporter
 {
-    /** Restaurant columns the file may set. branding_original always follows branding. */
+    /** Restaurant columns the file may set. branding_original follows branding unless the file sets it (tap:export does when they differ). */
     public const FIELDS = [
         'name', 'branding', 'enabled_blocks', 'links', 'content', 'texts', 'default_locale', 'locales',
-        'timezone', 'survey_display_mode', 'survey_settings', 'alert_email',
+        'timezone', 'survey_display_mode', 'survey_settings', 'alert_email', 'report_email',
     ];
 
     /**
@@ -142,7 +142,7 @@ class RestaurantImporter
         $changes = [];
         $restaurant = Restaurant::firstOrNew(['slug' => $cfg['slug']]);
         $creating = ! $restaurant->exists;
-        $restaurant->fill(collect($cfg)->only(self::FIELDS)->all() + ['branding_original' => $cfg['branding'] ?? null]);
+        $restaurant->fill(collect($cfg)->only(self::FIELDS)->all() + ['branding_original' => $cfg['branding_original'] ?? $cfg['branding'] ?? null]);
         $dirty = array_keys($restaurant->getDirty());
         $restaurant->save();
         $changes[] = $creating
@@ -158,7 +158,7 @@ class RestaurantImporter
 
         foreach ($cfg['branches'] as $position => $b) {
             $branch = Branch::firstOrNew(['restaurant_id' => $restaurant->id, 'slug' => $b['slug']]);
-            $branch->fill(collect($b)->only(['name', 'is_default', 'address', 'phone', 'links'])->all() + ['position' => $position]);
+            $branch->fill(collect($b)->only(['name', 'is_default', 'address', 'phone', 'links'])->all() + ['position' => $position, 'active' => $b['active'] ?? true]);
             $changes[] = $this->describe($branch, "Sucursal {$b['slug']}");
             $branch->save();
         }
