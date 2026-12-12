@@ -147,6 +147,7 @@ Both live outside `public_html`, have no `.git`, and keep secrets only in their 
 
 ### Lessons learned (don't repeat)
 
+- **Brand files are linked with a content hash** (branch `brand-asset-hashes`, 2026-12-11): the tap page writes `/brand/x/logo.webp` as `/brand/x/logo.<md5:8>.webp` (`App\Support\BrandAsset`, applied in `TapPage` to branding, menu link, menu and event photos); `public/.htaccess` maps it back to the file, route `brand.versioned` is the fallback. `php artisan tap:assets` (run by the release script) writes `bootstrap/cache/brand-assets.php`. So a replaced image in `public/brand/` shows at once despite the CDN. Photos *inside* a static `menu.html` (relative `fotos/…`) are not versioned: give a replaced one a new file name.
 - **Hostinger's CDN (hcdn) caches redirects** (and caches static pages for hours). After go-live it kept serving the old static site's 301 `/tunaazul` → `/tunaazul/` while the app redirected back: a loop / old page. Fixes: `public/.htaccess` no longer redirects `/{slug}/` (Laravel serves it), and purge the subdomain itself: connector `hosting_cache_clear` with `domain: tap.marketingsunflower.com, scope: cdn` (purging `marketingsunflower.com` alone did not clear it). App responses are `no-cache` (DYNAMIC), so the app itself isn't cached.
 - Laravel 13's CSRF middleware is `PreventRequestForgery` (`ValidateCsrfToken` is a subclass). Excluding the subclass doesn't remove it.
 - Don't name a command method `context()` (clashes with `Illuminate\Console\Command::context()`).
