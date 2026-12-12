@@ -133,6 +133,34 @@ class RestaurantImportTest extends TestCase
         $this->assertSame(['Ana', 'Beto'], Waiter::where('restaurant_id', $r->id)->orderBy('name')->pluck('name')->all());
     }
 
+    public function test_samples_stay_off_production(): void
+    {
+        $this->app['env'] = 'production';
+        $this->artisan('tap:import', ['slug' => 'santahamburguesa'])
+            ->expectsOutputToContain('santahamburguesa es solo para staging: no se importa en production.')
+            ->assertFailed();
+        $this->artisan('tap:import', ['slug' => 'santahamburguesa', '--dry-run' => true])->assertFailed();
+        try {
+            // the seeder goes through the same check (called directly: db:seed asks for confirmation on production)
+            (new SantaHamburguesaSeeder)->setContainer($this->app)->__invoke();
+            $this->fail('El seeder importó una muestra en production.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('solo para staging', $e->getMessage());
+        }
+        $this->assertNull($this->santa());
+    }
+
+    public function test_production_files_import_on_production(): void
+    {
+        $this->app['env'] = 'production';
+        $this->artisan('tap:import', ['slug' => 'brasero'])->assertSuccessful();
+        $this->assertNull($this->santa());
+
+        $this->app['env'] = 'staging';
+        $this->artisan('tap:import', ['slug' => 'santahamburguesa'])->assertSuccessful();
+        $this->assertNotNull($this->santa());
+    }
+
     public function test_bad_files_are_refused(): void
     {
         $this->artisan('tap:import', ['slug' => 'noexiste'])
@@ -149,6 +177,8 @@ class RestaurantImportTest extends TestCase
             'ruta' => ['slug' => 'admin'] + $good,
             'carpeta pública' => ['slug' => 'brand'] + $good,
             'sin nombre' => ['name' => ' '] + $good,
+            'sin entornos' => ['environments' => []] + $good,
+            'entorno desconocido' => ['environments' => ['prod']] + $good,
             'sin sucursal' => ['branches' => []] + $good,
             'dos principales' => ['branches' => [
                 ['slug' => 'a', 'name' => 'A', 'is_default' => true], ['slug' => 'b', 'name' => 'B', 'is_default' => true],

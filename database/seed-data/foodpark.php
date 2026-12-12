@@ -7,6 +7,7 @@
 
 return [
     'slug' => 'foodpark',
+    'environments' => ['staging'],  // sample: tap:import refuses it on production
     'name' => 'Food Park PV',
     'branding' => [
         'title' => ['es' => 'Food Park PV · Comida para todos los gustos', 'en' => 'Food Park PV · Food for every taste'],

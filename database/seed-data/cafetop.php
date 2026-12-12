@@ -26,6 +26,7 @@
 
 return [
     'slug' => 'cafetop',
+    'environments' => ['staging'],  // sample: tap:import refuses it on production
     'name' => 'Cafetop',
     'branding' => [
         'title' => ['es' => 'CAFETOP Vallarta · Local coffee, fresh food', 'en' => 'CAFETOP Vallarta · Local coffee, fresh food'],

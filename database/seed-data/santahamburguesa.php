@@ -21,6 +21,7 @@ $m = fn (string $file) => "/brand/santahamburguesa/menu/{$file}.webp";
 
 return [
     'slug' => 'santahamburguesa',
+    'environments' => ['staging'],  // sample: tap:import refuses it on production
     'name' => 'Santa Hamburguesa',
     'branding' => [
         'title' => ['es' => 'Santa Hamburguesa · Hamburguesas al carbón', 'en' => 'Santa Hamburguesa · Charcoal-grilled burgers'],

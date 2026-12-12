@@ -29,6 +29,20 @@ class RestaurantImporter
         'timezone', 'survey_display_mode', 'survey_settings', 'alert_email',
     ];
 
+    /**
+     * Servers a seed file may name in 'environments' (APP_ENV values). Development and tests (local,
+     * testing) may import any file; staging and production only the files that list them, so a sample
+     * like Cafe Top can't end up on production by mistake.
+     */
+    public const SERVERS = ['production', 'staging'];
+
+    public static function allowedHere(array $cfg): bool
+    {
+        $env = app()->environment();
+
+        return ! in_array($env, self::SERVERS, true) || in_array($env, $cfg['environments'], true);
+    }
+
     public static function path(string $slug): string
     {
         return database_path("seed-data/{$slug}.php");
@@ -62,6 +76,10 @@ class RestaurantImporter
         }
         if (file_exists(public_path($slug))) {
             throw new InvalidArgumentException("public/{$slug} existe: se serviría en lugar de la página del restaurante.");
+        }
+        $envs = $cfg['environments'] ?? null;
+        if (! is_array($envs) || $envs === [] || array_diff($envs, self::SERVERS)) {
+            throw new InvalidArgumentException("Falta 'environments' o tiene un valor desconocido: una lista con 'production' y/o 'staging'.");
         }
         if (! is_string($cfg['name'] ?? null) || trim($cfg['name']) === '') {
             throw new InvalidArgumentException('Falta el nombre (name).');
@@ -99,6 +117,9 @@ class RestaurantImporter
      */
     public function import(array $cfg, bool $update = false, bool $dryRun = false): array
     {
+        if (! self::allowedHere($cfg)) {
+            throw new RuntimeException("{$cfg['slug']} es solo para ".implode(', ', $cfg['environments']).': no se importa en '.app()->environment().'.');
+        }
         $exists = Restaurant::where('slug', $cfg['slug'])->exists();
         if ($exists && ! $update) {
             throw new RuntimeException("{$cfg['slug']} ya existe: no se modifica (use --update para re-aplicar el archivo).");

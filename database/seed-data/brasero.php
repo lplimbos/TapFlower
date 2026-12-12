@@ -24,6 +24,7 @@
 
 return [
     'slug' => 'brasero',
+    'environments' => ['production', 'staging'],
     'name' => 'Brasero',
     'branding' => [
         'title' => ['es' => 'Brasero · Grill & Wine', 'en' => 'Brasero · Grill & Wine'],

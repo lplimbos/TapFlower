@@ -6,6 +6,7 @@
 
 return [
     'slug' => 'tunaazul',
+    'environments' => ['production', 'staging'],
     'name' => 'Tuna Azul',
     'branding' => [
         'title' => ['es' => 'Tuna Azul · Tacos, marisquería y bar', 'en' => 'Tuna Azul · Tacos, seafood & bar'],
