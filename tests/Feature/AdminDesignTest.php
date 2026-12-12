@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\BrandAsset;
 use App\Http\Middleware\AdminKey;
 use App\Models\Event;
 use App\Models\Restaurant;
@@ -194,12 +195,12 @@ class AdminDesignTest extends TestCase
         $this->assertSame($br->branding, $br->branding_original);
 
         $this->get('/brasero')->assertOk()
-            ->assertSee('class="edge-none"', false)->assertSee('/brand/brasero/logo-white.svg', false)->assertSee('class="logo-wide"', false)
-            ->assertSee('rel="icon" href="/brand/brasero/icon.svg"', false)->assertSee('rel="apple-touch-icon" href="/brand/brasero/apple-icon.png"', false)
+            ->assertSee('class="edge-none"', false)->assertSee(BrandAsset::url('/brand/brasero/logo-white.svg'), false)->assertSee('class="logo-wide"', false)
+            ->assertSee('rel="icon" href="'.BrandAsset::url('/brand/brasero/icon.svg').'"', false)->assertSee('rel="apple-touch-icon" href="'.BrandAsset::url('/brand/brasero/apple-icon.png').'"', false)
             ->assertDontSee('class="logo-name"', false)->assertDontSee('class="logo-badge"', false)
-            ->assertSee('/brand/brasero/hero.webp', false)->assertSee('GRILL &amp; WINE', false)
+            ->assertSee(BrandAsset::url('/brand/brasero/hero.webp'), false)->assertSee('GRILL &amp; WINE', false)
             ->assertSee('--bg:#120d0a;', false)->assertSee('Cinzel', false)
-            ->assertSee('class="menu-cta" href="/brand/brasero/menu.html"', false)->assertSee('tel:+523221334818', false)
+            ->assertSee('class="menu-cta" href="'.BrandAsset::url('/brand/brasero/menu.html').'"', false)->assertSee('tel:+523221334818', false)
             ->assertSee('instagram.com/brasero.pv', false)->assertSee('facebook.com/brasero.pv', false)
             ->assertSee('Las Americas 277')->assertSee('data-track="review:google"', false)->assertSee('d34082302', false)
             ->assertSee('google.com/maps/search/?api=1&amp;query=Brasero', false);
@@ -227,11 +228,11 @@ class AdminDesignTest extends TestCase
         $this->assertTrue(SurveyQuestion::where('restaurant_id', $ct->id)->where('active', true)->exists());
 
         $this->get('/cafetop')->assertOk()
-            ->assertSee('<body class="edge-wave">', false)->assertDontSee('hero-bg"', false)->assertSee('/brand/cafetop/logo-cream.svg', false)->assertSee('class="logo-wide"', false)
-            ->assertSee('rel="icon" href="/brand/cafetop/icon.png"', false)->assertSee('rel="apple-touch-icon" href="/brand/cafetop/apple-icon.png"', false)
-            ->assertSee('/brand/cafetop/header.webp', false)->assertSee('LOCAL COFFEE · FRESH FOOD')
+            ->assertSee('<body class="edge-wave">', false)->assertDontSee('hero-bg"', false)->assertSee(BrandAsset::url('/brand/cafetop/logo-cream.svg'), false)->assertSee('class="logo-wide"', false)
+            ->assertSee('rel="icon" href="'.BrandAsset::url('/brand/cafetop/icon.png').'"', false)->assertSee('rel="apple-touch-icon" href="'.BrandAsset::url('/brand/cafetop/apple-icon.png').'"', false)
+            ->assertSee(BrandAsset::url('/brand/cafetop/header.webp'), false)->assertSee('LOCAL COFFEE · FRESH FOOD')
             ->assertSee('--bg:#f4ece1;', false)->assertSee('Fraunces', false)
-            ->assertSee('class="menu-cta" href="/brand/cafetop/menu.html"', false)->assertSee('tel:+523221179435', false)
+            ->assertSee('class="menu-cta" href="'.BrandAsset::url('/brand/cafetop/menu.html').'"', false)->assertSee('tel:+523221179435', false)
             ->assertSee('instagram.com/cafetopvallarta', false)->assertSee('facebook.com/Cafetopvallart', false)->assertSee('wa.me/523221179435', false)
             ->assertSee('data-track="review:google"', false)->assertDontSee('data-track="review:tripadvisor"', false)
             ->assertSee('google.com/maps/search/?api=1&amp;query=CAFETOP', false);

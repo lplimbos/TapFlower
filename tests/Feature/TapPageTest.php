@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\BrandAsset;
 use App\Models\Branch;
 use App\Models\Card;
 use App\Models\Restaurant;
@@ -53,7 +54,7 @@ class TapPageTest extends TestCase
             ->assertSee('Sucursal Versalles')
             ->assertSee('Olas Altas')
             ->assertSee('tel:+523221780657', false)
-            ->assertSee('/brand/tunaazul/mural.jpg', false)
+            ->assertSee(BrandAsset::url('/brand/tunaazul/mural.jpg'), false)
             ->assertSee('/privacidad?lang=es', false)
             ->assertSee('Aviso de privacidad')
             ->assertDontSee('Wi-Fi');  // disabled for Tuna Azul
@@ -146,7 +147,7 @@ class TapPageTest extends TestCase
         // Tuna Azul (seed): mural behind the whole page, compact header, no banner image.
         $this->get('/tunaazul')->assertOk()
             ->assertSee('class="edge-wave hero-bg"', false)
-            ->assertSee('<div class="page-art" aria-hidden="true"><img src="/brand/tunaazul/mural.jpg"', false)
+            ->assertSee('<div class="page-art" aria-hidden="true"><img src="'.BrandAsset::url('/brand/tunaazul/mural.jpg').'"', false)
             ->assertDontSee('<div class="hero-art"', false);
 
         // Default layout: the photo stays a banner at the top of the header.

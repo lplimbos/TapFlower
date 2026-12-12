@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\BrandAsset;
 use App\Models\Restaurant;
 use App\Services\Reports\ReportLabels;
 use App\Support\RestaurantContent;
@@ -28,10 +29,10 @@ class RestaurantContentTest extends TestCase
         $this->travelTo(new \DateTimeImmutable('2026-12-10 12:00', new \DateTimeZone('America/Mexico_City')));
 
         $this->get('/santahamburguesa')->assertOk()
-            ->assertSee('/brand/santahamburguesa/logo.webp', false)->assertSee('class="logo-wide"', false)
+            ->assertSee(BrandAsset::url('/brand/santahamburguesa/logo.webp'), false)->assertSee('class="logo-wide"', false)
             // menu on the page: tabs + items, no "see the menu" button
             ->assertSee('data-track="menu_section:hamburguesas"', false)->assertSee('data-track="menu_section:bebidas"', false)
-            ->assertSee('San Pancho')->assertSee('$165')->assertSee('/brand/santahamburguesa/menu/san-pancho.webp', false)
+            ->assertSee('San Pancho')->assertSee('$165')->assertSee(BrandAsset::url('/brand/santahamburguesa/menu/san-pancho.webp'), false)
             ->assertDontSee('class="menu-cta"', false)
             // Santo Palomazo: next edition (13, Sunday 13 Dec), 12 past editions newest first, sample note
             ->assertSee('Santo Palomazo')->assertSee('Próximo palomazo')->assertSee('La Chilanga')->assertSee('Domingo 13 de diciembre')

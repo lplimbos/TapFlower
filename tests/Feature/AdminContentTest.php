@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\BrandAsset;
 use App\Http\Middleware\AdminKey;
 use App\Models\Branch;
 use App\Models\Restaurant;
@@ -112,7 +113,7 @@ class AdminContentTest extends TestCase
         }
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => '/brand/tunaazul/menu.pdf']))->assertSessionHasNoErrors();
         $this->assertSame('/brand/tunaazul/menu.pdf', $this->restaurant()->links['menu']);
-        $this->get('/tunaazul')->assertSee('class="menu-cta" href="/brand/tunaazul/menu.pdf"', false);
+        $this->get('/tunaazul')->assertSee('class="menu-cta" href="'.BrandAsset::url('/brand/tunaazul/menu.pdf').'"', false);
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => 'https://menu.tunaazul.mx/']))->assertSessionHasNoErrors();
 
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['alert_email' => 'a@example.test,b@example.test']))->assertSessionHasNoErrors();

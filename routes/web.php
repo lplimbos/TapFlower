@@ -17,6 +17,7 @@ use App\Http\Controllers\CardController;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\TapController;
 use App\Http\Middleware\AdminKey;
+use App\Support\BrandAsset;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\StartSession;
@@ -127,6 +128,15 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
 // use the language toggle (see the aviso de privacidad). Survey posts are tied to the visit by
 // the encrypted token in the page instead.
 Route::withoutMiddleware([StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class])->group(function () {
+    // Versioned brand files (/brand/x/logo.1a2b3c4d.webp, see App\Support\BrandAsset). public/.htaccess
+    // serves them without PHP; this route is the fallback (local server, tests, a host without the rewrite).
+    Route::get('/brand/{path}', function (string $path) {
+        $plain = BrandAsset::unversioned('brand/'.$path);
+        abort_unless($plain, 404);
+
+        return response()->file(public_path($plain), ['Cache-Control' => 'public, max-age=31536000, immutable']);
+    })->where('path', '.+\.[0-9a-f]{8}\.[A-Za-z0-9]+')->name('brand.versioned');
+
     // A card: chip tap (?n), QR scan (?q) or typed link (no marker).
     Route::get('/c/{code}', [CardController::class, 'show'])->name('card')->where('code', '[A-Za-z0-9]{1,12}');
 

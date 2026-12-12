@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Card;
 use App\Models\Restaurant;
 use App\Support\BotDetector;
+use App\Support\BrandAsset;
 use App\Support\RestaurantContent;
 use App\Support\Theme;
 use App\Support\TapLocale;
@@ -78,7 +79,7 @@ class TapPage
 
         $response = response()->view('tap.page', [
             'restaurant' => $restaurant,
-            'branding' => $branding,
+            'branding' => BrandAsset::urls($branding),   // versioned /brand/ URLs (Hostinger's CDN)
             'locale' => $locale,
             'locales' => array_values(array_intersect($restaurant->locales ?: ['es', 'en'], ['es', 'en'])),
             'branch' => $branch,
@@ -86,9 +87,9 @@ class TapPage
             'blocks' => $blocks,
             'reviews' => $restaurant->reviewLinksFor($branch),
             'social' => $this->social($restaurant),
-            'menuUrl' => $restaurant->links['menu'] ?? null,
-            'menuSections' => RestaurantContent::menu($restaurant),
-            'series' => RestaurantContent::series($restaurant),
+            'menuUrl' => BrandAsset::url($restaurant->links['menu'] ?? null),
+            'menuSections' => BrandAsset::urls(RestaurantContent::menu($restaurant)),
+            'series' => BrandAsset::urls(RestaurantContent::series($restaurant)),
             'wifi' => $this->wifi($restaurant),
             'cssVars' => $this->cssVars($base),
             'cssVarsDark' => $mode === 'auto' ? $this->cssVars($dark) : '',

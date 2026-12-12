@@ -21,4 +21,4 @@ git archive HEAD | "${SSH[@]}" "mkdir -p $DIR && tar -x -C $DIR"
 "${SSH[@]}" "cd $DIR && grep -q php84 public/.htaccess || sed -i '1i AddHandler application/x-httpd-php84 .php' public/.htaccess"
 
 # 3. Dependencies, migrations, caches.
-"${SSH[@]}" "cd $DIR && $PHP \$(command -v composer) install --no-dev --optimize-autoloader && $PHP artisan migrate --force && { [ -e public/storage ] || $PHP artisan storage:link; } && $PHP artisan config:cache && $PHP artisan route:cache && $PHP artisan view:cache"
+"${SSH[@]}" "cd $DIR && $PHP \$(command -v composer) install --no-dev --optimize-autoloader && $PHP artisan migrate --force && { [ -e public/storage ] || $PHP artisan storage:link; } && $PHP artisan config:cache && $PHP artisan route:cache && $PHP artisan view:cache && $PHP artisan tap:assets"
