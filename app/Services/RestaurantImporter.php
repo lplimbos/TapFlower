@@ -57,8 +57,11 @@ class RestaurantImporter
         if (($cfg['slug'] ?? null) !== $slug) {
             throw new InvalidArgumentException("El archivo dice slug «".($cfg['slug'] ?? '')."», no «{$slug}».");
         }
-        if (in_array($slug, RestaurantsController::RESERVED, true)) {
-            throw new InvalidArgumentException("«{$slug}» es un enlace reservado.");
+        if (in_array($slug, RestaurantsController::ROUTE_WORDS, true)) {
+            throw new InvalidArgumentException("«{$slug}» es una ruta de la aplicación, no puede ser un restaurante.");
+        }
+        if (file_exists(public_path($slug))) {
+            throw new InvalidArgumentException("public/{$slug} existe: se serviría en lugar de la página del restaurante.");
         }
         if (! is_string($cfg['name'] ?? null) || trim($cfg['name']) === '') {
             throw new InvalidArgumentException('Falta el nombre (name).');

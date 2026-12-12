@@ -146,7 +146,8 @@ class RestaurantImportTest extends TestCase
         $good = $importer->load('santahamburguesa');
         $bad = [
             'otro slug' => ['slug' => 'otro'] + $good,
-            'reservado' => ['slug' => 'admin'] + $good,
+            'ruta' => ['slug' => 'admin'] + $good,
+            'carpeta pública' => ['slug' => 'brand'] + $good,
             'sin nombre' => ['name' => ' '] + $good,
             'sin sucursal' => ['branches' => []] + $good,
             'dos principales' => ['branches' => [
@@ -156,7 +157,7 @@ class RestaurantImportTest extends TestCase
         ];
         foreach ($bad as $why => $cfg) {
             try {
-                $importer->check($cfg, $why === 'reservado' ? 'admin' : 'santahamburguesa');
+                $importer->check($cfg, $cfg['slug'] === 'otro' ? 'santahamburguesa' : $cfg['slug']);
                 $this->fail("No rechazó: {$why}");
             } catch (InvalidArgumentException) {
                 $this->addToAssertionCount(1);

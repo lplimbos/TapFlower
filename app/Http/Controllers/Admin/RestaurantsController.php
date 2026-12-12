@@ -18,7 +18,11 @@ class RestaurantsController extends Controller
 {
     /** Paths that already mean something at the top level, so they can't be a restaurant's link. */
     /** foodpark / tuktuk: static pages of the old tap site, copied into public/ at go-live (a real folder wins over a route). */
-    public const RESERVED = ['admin', 'c', 's', 'entrar', 'privacidad', 'brand', 'storage', 'staging', 'up', 'build', 'api', 'foodpark', 'tuktuk', 'index', 'robots', 'favicon'];
+    /** Words the app's own routes and files use: never a restaurant slug. */
+    public const ROUTE_WORDS = ['admin', 'c', 's', 'entrar', 'privacidad', 'brand', 'storage', 'staging', 'up', 'build', 'api', 'index', 'robots', 'favicon'];
+
+    /** Not offered in "Nuevo restaurante": route words plus slugs kept for our own samples (created from their seed files). */
+    public const RESERVED = [...self::ROUTE_WORDS, 'foodpark', 'tuktuk'];
 
     public function index()
     {
