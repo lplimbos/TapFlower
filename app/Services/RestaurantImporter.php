@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Services;
+
+use App\Http\Controllers\Admin\RestaurantsController;
+use App\Models\Branch;
+use App\Models\Restaurant;
+use App\Models\SurveyQuestion;
+use App\Models\SurveyTemplate;
+use App\Models\Waiter;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use RuntimeException;
+
+/**
+ * Creates or updates a restaurant from its file database/seed-data/{slug}.php.
+ *
+ * The file is the starting point. Once the restaurant exists the admin pages own its content, so
+ * import() refuses an existing restaurant unless $update is true. Every call returns the list of
+ * changes it made (or, with $dryRun, would make: the work runs in a transaction that is rolled back).
+ * Used by `php artisan tap:import` and by the RestaurantDataSeeder subclasses.
+ */
+class RestaurantImporter
+{
+    /** Restaurant columns the file may set. branding_original always follows branding. */
+    public const FIELDS = [
+        'name', 'branding', 'enabled_blocks', 'links', 'content', 'texts', 'default_locale', 'locales',
+        'timezone', 'survey_display_mode', 'survey_settings', 'alert_email',
+    ];
+
+    public static function path(string $slug): string
+    {
+        return database_path("seed-data/{$slug}.php");
+    }
+
+    /** Read and check a seed file. Throws InvalidArgumentException with a Spanish message. */
+    public function load(string $slug): array
+    {
+        if (! preg_match('/^[a-z0-9]+(-[a-z0-9]+)*$/', $slug)) {
+            throw new InvalidArgumentException("«{$slug}» no es un enlace válido (minúsculas, números y guiones).");
+        }
+        $file = self::path($slug);
+        if (! is_file($file)) {
+            throw new InvalidArgumentException("No existe el archivo database/seed-data/{$slug}.php.");
+        }
+        $cfg = require $file;
+
+        return $this->check($cfg, $slug);
+    }
+
+    public function check(mixed $cfg, string $slug): array
+    {
+        if (! is_array($cfg)) {
+            throw new InvalidArgumentException("database/seed-data/{$slug}.php no devuelve un arreglo.");
+        }
+        if (($cfg['slug'] ?? null) !== $slug) {
+            throw new InvalidArgumentException("El archivo dice slug «".($cfg['slug'] ?? '')."», no «{$slug}».");
+        }
+        if (in_array($slug, RestaurantsController::RESERVED, true)) {
+            throw new InvalidArgumentException("«{$slug}» es un enlace reservado.");
+        }
+        if (! is_string($cfg['name'] ?? null) || trim($cfg['name']) === '') {
+            throw new InvalidArgumentException('Falta el nombre (name).');
+        }
+        $branches = $cfg['branches'] ?? null;
+        if (! is_array($branches) || $branches === []) {
+            throw new InvalidArgumentException('Hace falta al menos una sucursal (branches).');
+        }
+        $branchSlugs = array_column($branches, 'slug');
+        if (count($branchSlugs) !== count($branches) || count(array_unique($branchSlugs)) !== count($branchSlugs)) {
+            throw new InvalidArgumentException('Cada sucursal necesita un slug distinto.');
+        }
+        if (count(array_filter($branches, fn ($b) => ! empty($b['is_default']))) !== 1) {
+            throw new InvalidArgumentException('Debe haber exactamente una sucursal principal (is_default).');
+        }
+        foreach ($cfg['waiters'] ?? [] as $w) {
+            if (! is_array($w) || count($w) !== 2 || ! in_array($w[1], $branchSlugs, true)) {
+                throw new InvalidArgumentException('Meseros: cada uno es [nombre, slug de una sucursal del archivo].');
+            }
+        }
+        if (isset($cfg['survey'])) {
+            $keys = array_column($cfg['survey'], 'key');
+            if (count($keys) !== count($cfg['survey']) || count(array_unique($keys)) !== count($keys)) {
+                throw new InvalidArgumentException('Cada pregunta de la encuesta necesita una key distinta.');
+            }
+        }
+
+        return $cfg;
+    }
+
+    /**
+     * Apply a checked file. Returns the changes as short Spanish lines.
+     *
+     * @throws RuntimeException when the restaurant exists and $update is false
+     */
+    public function import(array $cfg, bool $update = false, bool $dryRun = false): array
+    {
+        $exists = Restaurant::where('slug', $cfg['slug'])->exists();
+        if ($exists && ! $update) {
+            throw new RuntimeException("{$cfg['slug']} ya existe: no se modifica (use --update para re-aplicar el archivo).");
+        }
+
+        DB::beginTransaction();
+        try {
+            $changes = $this->apply($cfg);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
+        $dryRun ? DB::rollBack() : DB::commit();
+
+        return $changes;
+    }
+
+    private function apply(array $cfg): array
+    {
+        $changes = [];
+        $restaurant = Restaurant::firstOrNew(['slug' => $cfg['slug']]);
+        $creating = ! $restaurant->exists;
+        $restaurant->fill(collect($cfg)->only(self::FIELDS)->all() + ['branding_original' => $cfg['branding'] ?? null]);
+        $dirty = array_keys($restaurant->getDirty());
+        $restaurant->save();
+        $changes[] = $creating
+            ? "Restaurante nuevo: {$cfg['slug']} ({$cfg['name']})"
+            : ($dirty ? 'Restaurante: cambia '.implode(', ', $dirty) : 'Restaurante: sin cambios');
+
+        if (isset($cfg['survey'])) {
+            $changes = array_merge($changes, $this->syncQuestions($restaurant, $cfg['survey']));
+        } elseif ($creating) {
+            SurveyTemplate::where('key', 'default')->firstOrFail()->copyTo($restaurant);
+            $changes[] = 'Encuesta: plantilla por defecto';
+        }
+
+        foreach ($cfg['branches'] as $position => $b) {
+            $branch = Branch::firstOrNew(['restaurant_id' => $restaurant->id, 'slug' => $b['slug']]);
+            $branch->fill(collect($b)->only(['name', 'is_default', 'address', 'phone', 'links'])->all() + ['position' => $position]);
+            $changes[] = $this->describe($branch, "Sucursal {$b['slug']}");
+            $branch->save();
+        }
+
+        // Waiters as [name, branch slug]. Existing waiters are left alone (the admin owns them).
+        // Cards are never imported: they come from batches.
+        foreach ($cfg['waiters'] ?? [] as [$name, $branchSlug]) {
+            $waiter = Waiter::firstOrCreate(
+                ['restaurant_id' => $restaurant->id, 'name' => $name],
+                ['branch_id' => Branch::where('restaurant_id', $restaurant->id)->where('slug', $branchSlug)->value('id')],
+            );
+            if ($waiter->wasRecentlyCreated) {
+                $changes[] = "Mesero nuevo: {$name} ({$branchSlug})";
+            }
+        }
+
+        return array_values(array_filter($changes));
+    }
+
+    /**
+     * The restaurant's own questions, by key. Questions removed from the list are deactivated,
+     * not deleted, so past answers keep their question.
+     */
+    private function syncQuestions(Restaurant $restaurant, array $questions): array
+    {
+        $changes = [];
+        foreach ($questions as $position => $q) {
+            $question = SurveyQuestion::firstOrNew(['restaurant_id' => $restaurant->id, 'key' => $q['key']]);
+            $question->fill([
+                'type' => $q['type'],
+                'group' => $q['group'] ?? 'main',
+                'prompt' => $q['prompt'],
+                'options' => $q['options'] ?? null,
+                'position' => $position,
+                'active' => true,
+            ]);
+            $changes[] = $this->describe($question, "Pregunta {$q['key']}");
+            $question->save();
+        }
+        $gone = SurveyQuestion::where('restaurant_id', $restaurant->id)->where('active', true)
+            ->whereNotIn('key', array_column($questions, 'key'));
+        foreach ($gone->pluck('key') as $key) {
+            $changes[] = "Pregunta {$key}: se desactiva";
+        }
+        $gone->update(['active' => false]);
+
+        return $changes;
+    }
+
+    /** One line for a model about to be saved, or null when nothing changes. */
+    private function describe(Model $model, string $label): ?string
+    {
+        if (! $model->exists) {
+            return "{$label}: nueva";
+        }
+        $dirty = array_keys($model->getDirty());
+
+        return $dirty ? "{$label}: cambia ".implode(', ', $dirty) : null;
+    }
+}
