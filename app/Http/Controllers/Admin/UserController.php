@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Throwable;
 
-/** Super-admin only: restaurant users, their roles and their personal sign-in links. */
+/** Super-admin only: restaurant users, their roles, invitations and sessions. */
 class UserController extends Controller
 {
     public function index()
@@ -34,6 +34,10 @@ class UserController extends Controller
         $user = User::create(['name' => trim($data['name']), 'email' => strtolower(trim($data['email'])), 'active' => true]);
         $user->restaurants()->attach($data['restaurant_id'], ['role' => $data['role']]);
 
+        if ($request->boolean('send')) {
+            return $this->sendInvite($user, "Usuario {$user->name} creado.");
+        }
+
         return back()->with('status', "Usuario {$user->name} creado.")->with('login_link', [$user->id, $user->issueLoginLink()]);
     }
 
@@ -49,10 +53,11 @@ class UserController extends Controller
         $active = $request->boolean('active');
         $user->update(['name' => trim($data['name']), 'email' => strtolower(trim($data['email'])), 'active' => $active]);
         if (! $active) {
-            $user->forceFill(['login_token_hash' => null])->save();   // the link dies with the account
+            $user->forceFill(['login_token_hash' => null, 'login_token_expires_at' => null])->save();
+            $user->revokeSessions();   // signed out everywhere, on the next request
         }
 
-        return back()->with('status', "{$user->name}: guardado.".($active ? '' : ' Ya no puede entrar (su enlace dejó de funcionar).'));
+        return back()->with('status', "{$user->name}: guardado.".($active ? '' : ' Ya no puede entrar y sus sesiones se cerraron.'));
     }
 
     /** Add, change or remove (role "none") the user's access to one restaurant. */
@@ -73,24 +78,42 @@ class UserController extends Controller
         return back()->with('status', "{$user->name}: acceso actualizado.");
     }
 
-    /** New personal link (the old one stops working); shown once, optionally emailed. */
+    /**
+     * New one-time "create your password" link (the old one stops working; their sessions and
+     * trusted devices end, in case the account was compromised). Shown once, or emailed.
+     */
     public function link(Request $request, User $user)
     {
         abort_if($user->is_admin || ! $user->active, 404);
-        $link = $user->issueLoginLink();
+        $user->revokeSessions();
 
         if ($request->boolean('send')) {
-            try {
-                Mail::to($user->email)->send(new LoginLinkMail($user, $link));
-            } catch (Throwable $e) {
-                report($e);
-
-                return back()->with('login_link', [$user->id, $link])->withErrors(['email' => 'No se pudo enviar el correo; copie el enlace de abajo.']);
-            }
-
-            return back()->with('status', "Enlace nuevo enviado a {$user->email}. El anterior ya no funciona.");
+            return $this->sendInvite($user, '');
         }
 
-        return back()->with('status', 'Enlace nuevo creado. El anterior ya no funciona.')->with('login_link', [$user->id, $link]);
+        return back()->with('status', 'Enlace nuevo creado. El anterior ya no funciona y sus sesiones se cerraron.')->with('login_link', [$user->id, $user->issueLoginLink()]);
+    }
+
+    /** Signs the user out everywhere (password stays). */
+    public function sessions(User $user)
+    {
+        abort_if($user->is_admin, 404);
+        $user->revokeSessions();
+
+        return back()->with('status', "{$user->name}: sesiones cerradas en todos sus dispositivos.");
+    }
+
+    private function sendInvite(User $user, string $prefix)
+    {
+        $link = $user->issueLoginLink();
+        try {
+            Mail::to($user->email)->send(new LoginLinkMail($user, $link));
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->with('login_link', [$user->id, $link])->withErrors(['email' => trim($prefix.' No se pudo enviar el correo; copie el enlace de abajo.')]);
+        }
+
+        return back()->with('status', trim($prefix." Invitación enviada a {$user->email}. Cualquier enlace anterior ya no funciona."));
     }
 }

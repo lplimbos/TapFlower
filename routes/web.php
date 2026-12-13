@@ -5,7 +5,7 @@ use App\Http\Controllers\Admin\CardCheckController;
 use App\Http\Controllers\Admin\CardPrintController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignController;
-use App\Http\Controllers\Admin\LoginLinkController;
+use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RestaurantController;
@@ -16,7 +16,9 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\CardController;
 use App\Http\Controllers\SurveyController;
 use App\Http\Controllers\TapController;
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Middleware\AdminKey;
+use App\Http\Middleware\SecurityHeaders;
 use App\Support\BrandAsset;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
@@ -34,15 +36,31 @@ Route::get('/robots.txt', fn () => response(
     200, ['Content-Type' => 'text/plain; charset=UTF-8'],
 ));
 
-// Personal sign-in links for restaurant users (the super-admin uses /admin?key=…).
-Route::get('/entrar/{token}', [LoginLinkController::class, 'enter'])->name('login.link')
-    ->where('token', '[A-Za-z0-9]{32,64}')->middleware('throttle:20,1');
+// Sign-in (see App\Services\SignIn): email + password, then a code by email on new devices.
+// /entrar/{token} is a one-time link to create or reset the password (form only on GET).
+Route::prefix('entrar')->middleware(SecurityHeaders::class)->group(function () {
+    Route::get('/', [LoginController::class, 'show'])->name('login');
+    Route::post('/', [LoginController::class, 'login'])->middleware('throttle:30,1');
+    Route::get('codigo', [LoginController::class, 'codeForm'])->name('login.code');
+    Route::post('codigo', [LoginController::class, 'verifyCode'])->middleware('throttle:30,1');
+    Route::post('codigo/reenviar', [LoginController::class, 'resendCode'])->name('login.resend')->middleware('throttle:6,1');
+    Route::get('olvide', [LoginController::class, 'forgotForm'])->name('login.forgot');
+    Route::post('olvide', [LoginController::class, 'forgot'])->middleware('throttle:10,1');
+    Route::get('{token}', [LoginController::class, 'passwordForm'])->name('login.link')
+        ->where('token', '[A-Za-z0-9]{32,64}')->middleware(['throttle:20,1', SecurityHeaders::class.':no-referrer']);
+    Route::post('{token}', [LoginController::class, 'setPassword'])
+        ->where('token', '[A-Za-z0-9]{32,64}')->middleware(['throttle:10,1', SecurityHeaders::class.':no-referrer']);
+});
+Route::post('/salir', [LoginController::class, 'logout'])->name('logout');
 
 // Admin. Registered before /{slug} so "admin" never resolves as a slug. AdminKey signs in;
 // restaurant.access checks the user's role for the {restaurant} in the URL (404 otherwise).
-Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
+Route::prefix('admin')->middleware([SecurityHeaders::class, AdminKey::class])->group(function () {
     Route::get('/', [DashboardController::class, 'home'])->name('admin.home');
-    Route::post('salir', [LoginLinkController::class, 'logout'])->name('admin.logout');
+    Route::post('salir', [LoginController::class, 'logout'])->name('admin.logout');
+    Route::get('cuenta', [AccountController::class, 'show'])->name('admin.account');
+    Route::post('cuenta/contrasena', [AccountController::class, 'password'])->name('admin.account.password');
+    Route::post('cuenta/sesiones', [AccountController::class, 'sessions'])->name('admin.account.sessions');
 
     // Marketing Sunflower only: restaurants, card batches, card check, users.
     Route::middleware('restaurant.access:admin')->group(function () {
@@ -60,6 +78,7 @@ Route::prefix('admin')->middleware(AdminKey::class)->group(function () {
         Route::post('usuarios/{user}', [UserController::class, 'update'])->name('admin.users.update')->whereNumber('user');
         Route::post('usuarios/{user}/acceso', [UserController::class, 'access'])->name('admin.users.access')->whereNumber('user');
         Route::post('usuarios/{user}/enlace', [UserController::class, 'link'])->name('admin.users.link')->whereNumber('user');
+        Route::post('usuarios/{user}/sesiones', [UserController::class, 'sessions'])->name('admin.users.sessions')->whereNumber('user');
     });
 
     // Per restaurant. manage = owner + manager; content = owner.

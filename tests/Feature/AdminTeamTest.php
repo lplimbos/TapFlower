@@ -94,10 +94,10 @@ class AdminTeamTest extends TestCase
 
     public function test_admin_pages_need_the_key(): void
     {
-        $this->get('/admin/r/tunaazul/equipo')->assertNotFound();
-        $this->get('/admin/r/tunaazul/tarjetas')->assertNotFound();
-        $this->get('/admin/r/tunaazul/mensajes')->assertNotFound();
-        $this->post('/admin/r/tunaazul/equipo', ['name' => 'Ana'])->assertNotFound();
+        $this->get('/admin/r/tunaazul/equipo')->assertRedirect('/entrar');
+        $this->get('/admin/r/tunaazul/tarjetas')->assertRedirect('/entrar');
+        $this->get('/admin/r/tunaazul/mensajes')->assertRedirect('/entrar');
+        $this->post('/admin/r/tunaazul/equipo', ['name' => 'Ana'])->assertRedirect('/entrar');
         $this->assertSame(0, Waiter::count());
     }
 

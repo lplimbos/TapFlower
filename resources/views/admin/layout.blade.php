@@ -1,95 +1,162 @@
+@php
+    $navUser = auth()->user();
+    $navList = $navUser?->accessibleRestaurants() ?? collect();
+    $navR = request()->route('restaurant');
+    // Pages that belong to no restaurant (Marketing Sunflower's) keep the one you were on.
+    $agencyPage = ! $navR instanceof \App\Models\Restaurant;
+    $navR = ! $agencyPage ? $navR
+        : ($navList->firstWhere('slug', request()->query('r'))
+            ?? $navList->firstWhere('slug', session('admin.restaurant'))
+            ?? $navList->first());
+    if ($navR) {
+        session(['admin.restaurant' => $navR->slug, 'login.theme' => $navR->slug]);
+    }
+    // The restaurant's own look; Marketing Sunflower's pages (Restaurantes, Usuarios, Lotes…) keep the sunflower.
+    $theme = \App\Support\AdminTheme::for($agencyPage && $navUser?->is_admin && ! request()->routeIs('admin.reports*', 'admin.account*') ? null : $navR);
+@endphp
 <!doctype html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="robots" content="noindex,nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#2e2014">
-    <title>@yield('title') · TapFlower</title>
+    <meta name="theme-color" content="{{ $theme->vars['seed-2'] }}">
+    <title>@yield('title') · {{ $theme->branded() ? $theme->restaurant->name : 'TapFlower' }}</title>
+    @if ($theme->icon)
+    <link rel="icon" href="{{ $theme->icon }}">
+    @else
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='%23f5b700'%3E%3Cellipse cx='16' cy='6' rx='3.2' ry='6'/%3E%3Cellipse cx='16' cy='26' rx='3.2' ry='6'/%3E%3Cellipse cx='6' cy='16' rx='6' ry='3.2'/%3E%3Cellipse cx='26' cy='16' rx='6' ry='3.2'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='6.5' fill='%233a2716'/%3E%3C/svg%3E">
+    @endif
+    @if ($theme->fontsUrl)
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="{{ $theme->fontsUrl }}">
+    @endif
     <style>
         :root{
-            --sun:#f5b700;--sun-deep:#e08e0b;--sun-soft:#fff1c4;--petal:#ffcf3f;
-            --seed:#3a2716;--seed-2:#2e2014;--ink:#2b2118;--muted:#7a6a58;
-            --cream:#fff8e7;--card:rgba(255,253,246,.9);--card-solid:#fffdf6;--line:#efe3c8;
+            --sun:#f5b700;--sun-deep:#e08e0b;--sun-soft:#fff1c4;--sun-ink:#3a2716;--sun-hover:#ffc61a;
+            --seed:#3a2716;--seed-2:#2e2014;--ink:#2b2118;--muted:#7a6a58;--link:#8a5a00;--heading:#3a2716;
+            --side-ink:#f1e3c6;--side-head:#fff4d6;--side-muted:#a8916d;--glow-a:#ffe8a3;--glow-b:#f7e3b5;
+            --cream:#fff8e7;--card-solid:#fffdf6;--line:#efe3c8;--field-line:#e4d5b4;
             --leaf:#4e7d3a;--leaf-soft:#e7f1df;--bad:#b3402a;--bad-soft:#fbe7e1;
-            /* names the page views already use */
-            --ok:var(--leaf);--brand:var(--seed);
-            --radius:16px;--shadow:0 1px 2px rgba(58,39,22,.06),0 8px 24px -12px rgba(58,39,22,.18);
+            --radius:16px;--shadow:0 1px 2px rgba(20,14,8,.06),0 8px 24px -12px rgba(20,14,8,.2);
             --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+            --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+        }
+        {!! $theme->css() !!}
+        :root{
+            --card:color-mix(in srgb,var(--card-solid) 92%,transparent);
+            /* names the page views already use */
+            --ok:var(--leaf);--brand:var(--seed);--petal:var(--sun);
         }
         *{box-sizing:border-box}
         html{background:var(--cream)}
-        body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;color:var(--ink);line-height:1.45;min-height:100vh;
-            background:radial-gradient(1200px 700px at 105% -10%,#ffe8a3 0%,rgba(255,232,163,0) 60%),radial-gradient(900px 600px at -10% 110%,#f7e3b5 0%,rgba(247,227,181,0) 55%),var(--cream)}
+        body{font-family:var(--body);margin:0;color:var(--ink);line-height:1.45;min-height:100vh;-webkit-text-size-adjust:100%;
+            background:radial-gradient(1200px 700px at 105% -10%,var(--glow-a) 0%,transparent 60%),radial-gradient(900px 600px at -10% 110%,var(--glow-b) 0%,transparent 55%),var(--cream);background-attachment:fixed}
         #petals{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none}
         [hidden]{display:none!important}
 
         /* Shell: sidebar + content */
         .shell{position:relative;z-index:1;display:grid;grid-template-columns:15.5rem 1fr;min-height:100vh}
-        .side{position:sticky;top:0;height:100vh;overflow:auto;background:linear-gradient(180deg,var(--seed-2),#3d2a17);color:#f6ead2;padding:1.25rem .9rem;display:flex;flex-direction:column;gap:.25rem}
-        .brand{display:flex;align-items:center;gap:.6rem;color:#fff4d6;text-decoration:none;padding:.25rem .5rem 1rem}
+        .side{position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;background:linear-gradient(180deg,var(--seed-2),var(--seed));color:var(--side-ink);padding:1.25rem .9rem;display:flex;flex-direction:column;gap:.25rem}
+        .brand{display:flex;align-items:center;gap:.6rem;color:var(--side-head);text-decoration:none;padding:.25rem .5rem 1rem}
         .brand svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 2px 6px rgba(245,183,0,.35))}
-        .brand b{font-family:var(--serif);font-size:1.3rem;letter-spacing:.01em}
-        .brand small{display:block;font-size:.72rem;color:#cdb68f;letter-spacing:.08em;text-transform:uppercase}
-        .side select{background:rgba(255,255,255,.08);color:#fff4d6;border:1px solid rgba(255,255,255,.14);margin:0 0 .75rem}
-        .side select option{color:var(--ink)}
-        .side .grp{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:#a8916d;padding:.9rem .6rem .3rem}
-        .side a.nav{display:flex;align-items:center;gap:.65rem;padding:.55rem .65rem;border-radius:10px;color:#f1e3c6;text-decoration:none;font-size:.95rem}
+        .brand b{font-family:var(--serif);font-size:1.3rem;letter-spacing:.01em;line-height:1.15}
+        .brand small{display:block;font-size:.72rem;color:var(--side-muted);letter-spacing:.08em;text-transform:uppercase}
+        .brand.logo{flex-direction:column;align-items:flex-start;gap:.5rem}
+        .brand.logo img{display:block;max-width:100%;height:auto;max-height:88px;width:auto}
+        .brand.logo img.wide{max-height:none;width:180px}
+        .brand .badge-logo{display:grid;place-content:center;width:64px;height:64px;border-radius:50%;border:2px solid var(--sun);font:700 .7rem/1.1 var(--serif);text-align:center;text-transform:uppercase;letter-spacing:.04em;padding:.4rem}
+        .side select{background:rgba(255,255,255,.08);color:var(--side-head);border:1px solid rgba(255,255,255,.16);margin:0 0 .75rem}
+        .side select option{color:#1a1a1a;background:#fff}
+        .side .grp{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--side-muted);padding:.9rem .6rem .3rem}
+        .side a.nav{display:flex;align-items:center;gap:.65rem;padding:.6rem .65rem;border-radius:10px;color:var(--side-ink);text-decoration:none;font-size:.95rem}
         .side a.nav svg{width:18px;height:18px;flex:none;opacity:.8}
         .side a.nav:hover{background:rgba(255,255,255,.07)}
-        .side a.nav.on{background:var(--sun);color:var(--seed);font-weight:650}
+        .side a.nav.on{background:var(--sun);color:var(--sun-ink);font-weight:650}
         .side a.nav.on svg{opacity:1}
         .side .badge{margin-left:auto}
         .side .agency{margin-top:.9rem;border-top:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;gap:.25rem}
-        .side .foot{margin-top:auto;padding-top:1rem;border-top:1px solid rgba(255,255,255,.1);font-size:.8rem;color:#cdb68f}
-        .side .foot button{width:100%;margin-top:.5rem;background:rgba(255,255,255,.08);color:#fff4d6}
-        .side .foot button:hover{background:rgba(255,255,255,.14)}
+        .side .foot{margin-top:auto;padding-top:1rem;border-top:1px solid rgba(255,255,255,.1);font-size:.8rem;color:var(--side-muted);overflow-wrap:anywhere}
+        .side .foot b{color:var(--side-head);font-weight:600}
+        .side .foot .acts{display:flex;gap:.4rem;margin-top:.6rem}
+        .side .foot .acts>*{flex:1}
+        .side .foot button,.side .foot a.btn{width:100%;background:rgba(255,255,255,.08);color:var(--side-head);box-shadow:none;text-align:center}
+        .side .foot button:hover,.side .foot a.btn:hover{background:rgba(255,255,255,.16);color:var(--side-head)}
+        .side .powered{margin-top:.8rem;font-size:.7rem;letter-spacing:.06em;opacity:.75}
         .top{display:none}
         main{padding:2rem clamp(1rem,3vw,2.5rem) 3rem;max-width:72rem;width:100%;min-width:0}
         #navt{display:none}
         @media (max-width:900px){
             .shell{grid-template-columns:minmax(0,1fr)}
-            .top{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;background:var(--seed-2);color:#fff4d6;padding:.6rem 1rem}
-            .top .brand{padding:0}
-            .top label{cursor:pointer;padding:.4rem .6rem;border-radius:8px;background:rgba(255,255,255,.1);color:#fff4d6;margin:0}
-            .side{display:none;position:fixed;inset:3.4rem 0 0 0;height:auto;z-index:4}
+            .top{display:flex;align-items:center;justify-content:space-between;gap:.75rem;position:sticky;top:0;z-index:5;background:var(--seed-2);color:var(--side-head);padding:.55rem 1rem;padding-top:max(.55rem,env(safe-area-inset-top));min-height:3.4rem;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+            .top .brand{padding:0;min-width:0}
+            .top .brand b{font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+            .top .brand img{display:block;height:34px;width:auto;max-width:150px;object-fit:contain}
+            .top label{cursor:pointer;display:flex;align-items:center;gap:.4rem;padding:.5rem .75rem;border-radius:10px;background:rgba(255,255,255,.12);color:var(--side-head);margin:0;font-size:.9rem;font-weight:600;flex:none}
+            .top label svg{width:20px;height:20px}
+            .side{display:none;position:fixed;inset:3.4rem 0 0 0;height:auto;z-index:4;padding-bottom:max(1.25rem,env(safe-area-inset-bottom))}
+            .side>.brand{display:none}
             #navt:checked ~ .shell .side{display:flex}
-            main{padding-top:1.25rem}
+            main{padding:1.1rem 1rem 3rem}
+            section,.card{padding:1rem;border-radius:14px}
+        }
+        input[type=file]{max-width:100%;min-width:0}
+        img,svg,video,iframe{max-width:100%}
+        /* Phones: table rows become small cards, each cell labelled with its column (see the script
+           at the bottom, which copies the headers into data-label). */
+        @media (max-width:40rem){
+            table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+            table.stack thead{display:none}
+            table.stack tr{padding:.55rem 0;border-bottom:1px solid var(--line)}
+            table.stack tbody tr:last-child{border-bottom:0}
+            table.stack td{border:0;padding:.28rem 0;display:grid;grid-template-columns:6.8rem minmax(0,1fr);gap:.2rem .7rem;align-items:center;overflow-wrap:anywhere}
+            table.stack td::before{content:attr(data-label);color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+            table.stack td:not([data-label]),table.stack td[data-label=""]{grid-template-columns:minmax(0,1fr)}
+            table.stack td:not([data-label])::before,table.stack td[data-label=""]::before{display:none}
+            table.stack td:first-child{font-size:1rem}
+            table.stack tbody tr:hover td{background:none}
+            table.stack td>*{min-width:0}
+            table.stack .cell select,table.stack .cell input:not([type=checkbox]):not([type=radio]){max-width:100%}
+            table.stack .cell .inline{flex-wrap:wrap}
+            th,td{padding:.5rem .35rem}
+            .row>*{flex-basis:100%}
+            h1{margin-bottom:.8rem}
         }
 
         /* Type */
-        h1{font-family:var(--serif);font-size:clamp(1.6rem,2.6vw,2.1rem);font-weight:600;margin:.25rem 0 1.1rem;letter-spacing:-.01em;color:var(--seed)}
-        h2{font-size:1.02rem;margin:0 0 .8rem;font-weight:650;color:var(--seed)}
-        a{color:#8a5a00}
-        a:hover{color:var(--seed)}
+        h1{font-family:var(--serif);font-size:clamp(1.5rem,2.6vw,2.1rem);font-weight:600;margin:.25rem 0 1.1rem;letter-spacing:-.01em;color:var(--heading);line-height:1.15}
+        h2{font-size:1.02rem;margin:0 0 .8rem;font-weight:650;color:var(--heading)}
+        a{color:var(--link)}
+        a:hover{color:var(--heading)}
         .muted{color:var(--muted);font-size:.9rem}
-        code,.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace}
+        code,.mono{font-family:ui-monospace,"SF Mono",Consolas,monospace;overflow-wrap:anywhere}
 
         /* Surfaces */
         section,.card{background:var(--card);backdrop-filter:blur(8px) saturate(1.1);-webkit-backdrop-filter:blur(8px) saturate(1.1);border:1px solid var(--line);border-radius:var(--radius);padding:1.15rem 1.25rem;margin-bottom:1.1rem;box-shadow:var(--shadow)}
         fieldset{border:1px solid var(--line);border-radius:12px;padding:.85rem;margin:0 0 .85rem;background:rgba(255,255,255,.55)}
-        legend{font-weight:650;padding:0 .35rem;color:var(--seed)}
+        legend{font-weight:650;padding:0 .35rem;color:var(--heading)}
 
         /* Tables */
         table{width:100%;border-collapse:collapse;font-size:.94rem}
         th,td{text-align:left;padding:.6rem .45rem;border-bottom:1px solid var(--line);vertical-align:middle}
         th{color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em}
-        tbody tr:hover td{background:rgba(255,241,196,.35)}
+        tbody tr:hover td{background:color-mix(in srgb,var(--sun-soft) 45%,transparent)}
         tbody tr:last-child td{border-bottom:0}
         td form{margin:0}
 
         /* Forms */
         label{display:block;font-size:.86rem;color:var(--muted);margin-bottom:.3rem}
-        input,select,textarea{font:inherit;color:var(--ink);padding:.58rem .7rem;border:1px solid #e4d5b4;border-radius:10px;width:100%;background:#fffefa;transition:border-color .15s,box-shadow .15s}
-        input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sun-deep);box-shadow:0 0 0 3px rgba(245,183,0,.25)}
+        input,select,textarea{font:inherit;color:var(--ink);padding:.58rem .7rem;border:1px solid var(--field-line);border-radius:10px;width:100%;background:color-mix(in srgb,var(--card-solid) 70%,#fff);transition:border-color .15s,box-shadow .15s}
+        @media (max-width:40rem){input,select,textarea{font-size:16px}}  /* no zoom-on-focus on iPhone */
+        input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sun-deep);box-shadow:0 0 0 3px color-mix(in srgb,var(--sun-deep) 30%,transparent)}
+        :focus-visible{outline:2px solid var(--sun-deep);outline-offset:2px}
         input[type=checkbox],input[type=radio]{accent-color:var(--sun-deep);width:auto}
-        button,.btn{font:inherit;font-weight:650;padding:.68rem 1.05rem;border-radius:10px;border:0;background:var(--sun);color:var(--seed);cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 1px 0 rgba(58,39,22,.12),inset 0 -2px 0 rgba(0,0,0,.08);transition:background .15s,transform .05s}
-        button:hover,.btn:hover{background:#ffc61a;color:var(--seed)}
+        button,.btn{font:inherit;font-weight:650;padding:.68rem 1.05rem;border-radius:10px;border:0;background:var(--sun);color:var(--sun-ink);cursor:pointer;text-decoration:none;display:inline-block;box-shadow:0 1px 0 rgba(20,14,8,.12),inset 0 -2px 0 rgba(0,0,0,.08);transition:background .15s,transform .05s}
+        button:hover,.btn:hover{background:var(--sun-hover);color:var(--sun-ink)}
         button:active,.btn:active{transform:translateY(1px)}
-        button.secondary,.btn.secondary{background:var(--sun-soft);color:var(--seed);box-shadow:none}
-        button.secondary:hover,.btn.secondary:hover{background:#ffe7a0}
+        button.secondary,.btn.secondary{background:var(--sun-soft);color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--sun-deep) 25%,transparent)}
+        button.secondary:hover,.btn.secondary:hover{background:color-mix(in srgb,var(--sun-soft) 70%,var(--sun-deep));color:var(--ink)}
         button.danger{background:var(--bad);color:#fff}
         button:disabled{opacity:.45;cursor:not-allowed}
         button.small,.btn.small{padding:.42rem .75rem;font-size:.88rem}
@@ -107,30 +174,19 @@
         .flash::before{content:"✿";color:var(--leaf)}
         .error::before{content:"!";font-weight:800}
         .badge{display:inline-block;min-width:1.45em;padding:0 .42em;border-radius:1em;background:var(--bad);color:#fff;font-size:.72rem;font-weight:700;text-align:center;line-height:1.45em}
-        .pill{display:inline-block;padding:.12rem .55rem;border-radius:1em;font-size:.78rem;font-weight:600;background:var(--sun-soft);color:#7a4f00;vertical-align:middle}
+        .pill{display:inline-block;padding:.12rem .55rem;border-radius:1em;font-size:.78rem;font-weight:600;background:var(--sun-soft);color:var(--ink);vertical-align:middle}
         .pill.off{background:#f1ebe0;color:var(--muted)}
         .pill.bad{background:var(--bad-soft);color:var(--bad)}
         .pill.ok{background:var(--leaf-soft);color:var(--leaf)}
         .tabs{display:flex;gap:.45rem;flex-wrap:wrap;margin-bottom:.9rem}
-        .tabs a{padding:.38rem .85rem;border-radius:2em;text-decoration:none;color:var(--seed);background:var(--card-solid);border:1px solid var(--line);font-size:.92rem}
-        .tabs a.on{background:var(--seed);color:#fff4d6;border-color:var(--seed)}
+        .tabs a{padding:.38rem .85rem;border-radius:2em;text-decoration:none;color:var(--ink);background:var(--card-solid);border:1px solid var(--line);font-size:.92rem}
+        .tabs a.on{background:var(--seed);color:var(--side-head);border-color:var(--seed)}
         @media (prefers-reduced-motion:reduce){*{transition:none!important}}
         @yield('head')
     </style>
 </head>
 <body>
 @php
-    $navUser = auth()->user();
-    $navList = $navUser?->accessibleRestaurants() ?? collect();
-    $navR = request()->route('restaurant');
-    // Pages that belong to no restaurant (Marketing Sunflower's) keep the one you were on.
-    $navR = $navR instanceof \App\Models\Restaurant ? $navR
-        : ($navList->firstWhere('slug', request()->query('r'))
-            ?? $navList->firstWhere('slug', session('admin.restaurant'))
-            ?? $navList->first());
-    if ($navR) {
-        session(['admin.restaurant' => $navR->slug]);
-    }
     $navPending = $navR ? \App\Models\ManagerMessage::where('restaurant_id', $navR->id)->whereNull('handled_at')->count() : 0;
     $navCan = fn (string $a) => $navUser && $navUser->allows($a, $navR);
     $ico = fn (string $d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
@@ -159,16 +215,34 @@
         .'<circle r="8" fill="#3a2716"/>'
         .collect(range(1, 34))->map(function ($i) { $r = 1.25 * sqrt($i); $a = $i * 2.39996; return '<circle cx="'.round($r * cos($a), 2).'" cy="'.round($r * sin($a), 2).'" r=".55" fill="#c98a1b"/>'; })->implode('')
         .'</g></svg>';
+    $home = $navR && $navCan('manage') ? route('admin.dashboard', $navR) : route('admin.home');
 @endphp
-<canvas id="petals" aria-hidden="true"></canvas>
+@unless ($theme->branded())<canvas id="petals" aria-hidden="true"></canvas>@endunless
 <input type="checkbox" id="navt">
 <div class="top">
-    <a class="brand" href="{{ route('admin.home') }}">{!! $logo !!}<span><b>TapFlower</b></span></a>
-    <label for="navt" aria-label="Menú">☰</label>
+    @if ($theme->branded())
+        <a class="brand" href="{{ $home }}">@if ($theme->logo)<img src="{{ $theme->logo }}" alt="{{ $theme->restaurant->name }}">@else<span><b>{{ $theme->restaurant->name }}</b></span>@endif</a>
+    @else
+        <a class="brand" href="{{ $home }}">{!! $logo !!}<span><b>TapFlower</b></span></a>
+    @endif
+    <label for="navt" aria-label="Abrir o cerrar el menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menú</label>
 </div>
 <div class="shell">
     <aside class="side">
-        <a class="brand" href="{{ route('admin.home') }}">{!! $logo !!}<span><b>TapFlower</b><small>Marketing Sunflower</small></span></a>
+        @if ($theme->branded())
+            <a class="brand logo" href="{{ $home }}">
+                @if ($theme->logo)
+                    <img src="{{ $theme->logo }}" alt="{{ $theme->restaurant->name }}" @class(['wide' => $theme->wideLogo()])>
+                @elseif ($theme->badge)
+                    <span class="badge-logo">@foreach ($theme->badge as $line)<span>{{ $line }}</span>@endforeach</span>
+                @else
+                    <b>{{ $theme->restaurant->name }}</b>
+                @endif
+                <small>Panel de administración</small>
+            </a>
+        @else
+            <a class="brand" href="{{ $home }}">{!! $logo !!}<span><b>TapFlower</b><small>Marketing Sunflower</small></span></a>
+        @endif
         @if ($navList->count() > 1 && $navR)
         <div class="grp" style="padding-top:0">Restaurante</div>
         <select aria-label="Restaurante" onchange="location.href=this.value">
@@ -177,7 +251,7 @@
                 <option value="{{ $sameRoute }}" @selected($r->id === $navR->id)>{{ $r->name }}</option>
             @endforeach
         </select>
-        @elseif ($navR)
+        @elseif ($navR && ! $theme->branded())
             <div class="grp" style="padding-top:0">{{ $navR->name }}</div>
         @endif
 
@@ -212,8 +286,12 @@
         @endif
         @if ($navUser)
         <div class="foot">
-            {{ $navUser->name }}<br><span style="opacity:.8">{{ $navUser->email }}</span>
-            <form method="post" action="{{ route('admin.logout') }}" style="margin:0"><input type="hidden" name="_token" value="{{ csrf_token() }}"><button type="submit" class="small">Salir</button></form>
+            <b>{{ $navUser->name }}</b><br>{{ $navUser->email }}
+            <div class="acts">
+                <a class="btn small" href="{{ route('admin.account') }}">Mi cuenta</a>
+                <form method="post" action="{{ route('admin.logout') }}" style="margin:0"><input type="hidden" name="_token" value="{{ csrf_token() }}"><button type="submit" class="small">Salir</button></form>
+            </div>
+            @if ($theme->branded())<div class="powered">TapFlower · Marketing Sunflower</div>@endif
         </div>
         @endif
     </aside>
@@ -223,6 +301,7 @@
         @yield('content')
     </main>
 </div>
+@unless ($theme->branded())
 <script>
 /*
  * Sunflower field, drawn generatively:
@@ -375,6 +454,31 @@
     resize();
     if (still) frame(performance.now()); else raf = requestAnimationFrame(frame);
 })();
+</script>
+@endunless
+<script>
+document.querySelectorAll('.side a').forEach(a => a.addEventListener('click', () => { document.getElementById('navt').checked = false; }));
+// Label each cell with its column header, for the stacked phone layout (table.stack).
+document.querySelectorAll('main table').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')];
+    if (!heads.length || t.classList.contains('nostack')) return;
+    const labels = [];
+    heads.forEach(th => { for (let i = 0; i < (th.colSpan || 1); i++) labels.push(th.textContent.trim()); });
+    t.querySelectorAll('tbody tr').forEach(tr => {
+        let i = 0;
+        [...tr.children].forEach(td => {
+            if (labels[i] && td.colSpan === 1) {
+                td.dataset.label = labels[i];
+                const cell = document.createElement('div');   // one grid item, whatever the cell holds
+                cell.className = 'cell';
+                while (td.firstChild) cell.appendChild(td.firstChild);
+                td.appendChild(cell);
+            }
+            i += td.colSpan || 1;
+        });
+    });
+    t.classList.add('stack');
+});
 </script>
 </body>
 </html>

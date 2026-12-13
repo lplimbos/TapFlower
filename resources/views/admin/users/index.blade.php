@@ -4,13 +4,14 @@
 @use('App\Models\User', 'U')
 @php([$linkFor, $link] = session('login_link', [null, null]))
 <h1>Usuarios</h1>
-<p class="muted">Cada usuario ve solo sus restaurantes. <strong>Dueño</strong>: reportes, mensajes, equipo y tarjetas, página, sucursales y encuesta. <strong>Gerente</strong>: reportes, mensajes, equipo y tarjetas. Entran con un enlace personal que dura 90 días; crear uno nuevo desactiva el anterior y cierra las sesiones abiertas con él.</p>
+<p class="muted">Cada usuario ve solo sus restaurantes. <strong>Dueño</strong>: reportes, mensajes, equipo y tarjetas, página, sucursales y encuesta. <strong>Gerente</strong>: reportes, mensajes, equipo y tarjetas.</p>
+<p class="muted">Cómo entran: reciben una <strong>invitación</strong> (enlace de un solo uso, vence en {{ intdiv(U::INVITE_HOURS, 24) }} días) para elegir su contraseña. Después entran en <a href="{{ route('login') }}">{{ route('login') }}</a> con correo y contraseña; en cada teléfono o computadora nuevo les llega además un código por correo. Si olvidan la contraseña, la cambian ellos mismos con «¿Olvidó su contraseña?».</p>
 
 @if ($link)
 <div class="flash" style="word-break:break-all">
-    <strong>Enlace de acceso (se muestra solo esta vez):</strong><br>
+    <strong>Invitación (se muestra solo esta vez):</strong><br>
     <input value="{{ $link }}" readonly onclick="this.select()" class="mono" style="margin:.4rem 0">
-    Envíelo por un medio privado. Quien lo tenga entra con esa cuenta.
+    Sirve una vez, durante {{ intdiv(U::INVITE_HOURS, 24) }} días, para elegir la contraseña. Envíela solo a esa persona, por un medio privado.
 </div>
 @endif
 
@@ -28,7 +29,7 @@
                 <select id="role" name="role">@foreach (U::ROLES as $k => $label)<option value="{{ $k }}" @selected(old('role') === $k)>{{ $label }}</option>@endforeach</select>
             </div>
         </div>
-        <p><button type="submit">Crear y generar enlace</button></p>
+        <p class="inline"><button type="submit" name="send" value="1">Crear y enviar invitación por correo</button> <button type="submit" class="secondary">Crear y mostrar enlace</button></p>
     </form>
 </section>
 
@@ -40,10 +41,11 @@
     </h2>
     <p class="muted">
         Último acceso: {{ $u->last_login_at ? $u->last_login_at->timezone('America/Mexico_City')->locale('es')->isoFormat('D MMM YYYY, HH:mm') : 'nunca' }}
-        @unless ($u->is_admin) · Enlace: {{ $u->login_token_hash ? 'creado '.$u->login_token_at?->timezone('America/Mexico_City')->locale('es')->isoFormat('D MMM YYYY') : 'ninguno' }}@endunless
+        · Contraseña: {{ $u->password_set_at ? 'elegida el '.$u->password_set_at->timezone('America/Mexico_City')->locale('es')->isoFormat('D MMM YYYY') : ($u->hasPassword() ? 'sí' : 'todavía no') }}
+        @if ($u->login_token_hash && $u->login_token_expires_at?->isFuture()) · Invitación pendiente hasta {{ $u->login_token_expires_at->timezone('America/Mexico_City')->locale('es')->isoFormat('D MMM, HH:mm') }}@endif
     </p>
     @if ($u->is_admin)
-        <p class="muted">Entra con el enlace de administrador (TAPFLOWER_ADMIN_KEY) y ve todos los restaurantes.</p>
+        <p class="muted">Ve todos los restaurantes. Entra con correo y contraseña (o con el enlace de administrador, TAPFLOWER_ADMIN_KEY), siempre con código por correo en dispositivos nuevos. Su contraseña se cambia en <a href="{{ route('admin.account') }}">Mi cuenta</a>.</p>
     @else
         <table>
             <thead><tr><th>Restaurante</th><th>Rol</th><th></th></tr></thead>
@@ -91,8 +93,9 @@
 
         @if ($u->active)
         <div class="inline" style="margin-top:.75rem">
-            <form method="post" action="{{ route('admin.users.link', $u) }}" onsubmit="return confirm('¿Crear un enlace nuevo? El anterior dejará de funcionar.')">@csrf<button type="submit" class="small">Nuevo enlace</button></form>
-            <form method="post" action="{{ route('admin.users.link', $u) }}" onsubmit="return confirm('¿Enviar un enlace nuevo por correo? El anterior dejará de funcionar.')">@csrf<input type="hidden" name="send" value="1"><button type="submit" class="small secondary">Enviar enlace nuevo por correo</button></form>
+            <form method="post" action="{{ route('admin.users.link', $u) }}" onsubmit="return confirm('¿Enviar una invitación nueva por correo? Cualquier enlace anterior deja de funcionar y sus sesiones se cierran.')">@csrf<input type="hidden" name="send" value="1"><button type="submit" class="small">{{ $u->hasPassword() ? 'Enviar enlace para cambiar contraseña' : 'Enviar invitación por correo' }}</button></form>
+            <form method="post" action="{{ route('admin.users.link', $u) }}" onsubmit="return confirm('¿Crear un enlace nuevo? Cualquier enlace anterior deja de funcionar y sus sesiones se cierran.')">@csrf<button type="submit" class="small secondary">Mostrar enlace</button></form>
+            <form method="post" action="{{ route('admin.users.sessions', $u) }}" onsubmit="return confirm('¿Cerrar sus sesiones en todos sus dispositivos?')">@csrf<button type="submit" class="small secondary">Cerrar sus sesiones</button></form>
         </div>
         @endif
     @endif

@@ -31,7 +31,8 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 | P2-H | Admin (2026-12-09): **Imprimir tarjetas** (print-ready card PDF per waiter, per-restaurant card art), new waiter + spare card in one form, regrouped menu, Marketing Sunflower pages keep the current restaurant | Done, on staging and **in production** (released 2026-12-09 with the owner's OK; DB backup `~/backups/tapprod-20261209-231603.sql.gz`) |
 | P2-I | Meseros page: per-waiter stats at the top (7/30/90 days: visits, review clicks, rating, introduced-by-name, messages), same counting as the weekly report (`WeeklyReport::waiterRows`) | Done, on staging and **in production** (released 2026-12-09; DB backup `~/backups/tapprod-20261209-232602.sql.gz`) |
 | P2-J | Page content as data (`restaurants.content`): **menu on the tap page** (tabs per section, photos, prices) and an **event series block** (`events`: next edition + library of past ones with detail sheets; editions move to the library by date). First used by the Santa Hamburguesa sample ("Santo Palomazo") | Done, on staging (2026-12-10). No admin editor yet: content comes from the seed file |
-| P2-E | Next feature ideas (owner to pick): login page, owner self-service users, report PDF, card replacement flow, data retention job | Open |
+| P2-K | Secure sign-in + per-restaurant admin look (2026-12-12): `/entrar` email + password, 6-digit email code on untrusted devices (30-day trusted-device cookie), one-time invitation/reset links, rate limits, session epoch revocation, 12 h max session, security headers; admin and sign-in pages take the restaurant's palette, fonts and logo; phone layout (tables stack into labelled cards) | Done, tests green on the server. On staging (2026-12-12). **Not in production yet** |
+| P2-E | Next feature ideas (owner to pick): owner self-service users, report PDF, card replacement flow, data retention job | Open |
 | P2-D | Google Business Profile reviews | Blocked on API access |
 | WP6 | QA on real phones + owner sign-off | Skipped before go-live by the owner; still worth doing on production with the printed cards |
 | WP7 | Production go-live (Tuna Azul + Brasero) | **Done 2026-12-05** |
@@ -95,6 +96,25 @@ Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2) and r
 - A "spare" card (`Card::spare()`) never had a waiter: only those are offered to a new waiter, since a used one may carry a printed name.
 - `scripts/personalize-cards.py` is the old manual way; the admin replaces it.
 - Staging has demo batch `demo-1` (5 cards, 3 assigned) to try the screens.
+
+## Sign-in (P2-K, replaces the personal links of P2-C)
+
+- `/entrar`: email + password → if the browser isn't a trusted device, a 6-digit code is emailed (`LoginCodeMail`; 10 min, 5 tries, one use, max 3 resends). "Confiar en este dispositivo" sets `tf_device` (encrypted, HMAC bound to user + `auth_epoch` + password hash, 30 days). Code: `App\Services\SignIn`, `Auth\LoginController`, `Admin\AccountController` (`/admin/cuenta`: change password, close other sessions).
+- `users.auth_epoch` is stored in the session at sign-in; `AdminKey` signs out sessions with an old epoch or older than 12 h. Bumped by: password set/change, "Cerrar sesiones", a new invitation link, deactivation. Old personal-link sessions (no epoch) are signed out.
+- `/entrar/{token}` is a **one-time "create your password" link** (GET shows the form only, so mail scanners can't use it up). Invitation 7 days, reset ("¿Olvidó su contraseña?") 60 min. Links already handed out keep their old 90-day end (migration backfill) and now lead to the password form.
+- The super-admin key link `/admin?key=…` is now a first factor: it is followed by the code emailed to `TAPFLOWER_ADMIN_EMAIL`. The super-admin can also set a password via "¿Olvidó su contraseña?" and use `/entrar`.
+- Limits: 6 wrong passwords per email / 30 per IP per 15 min (cache RateLimiter, hashed keys), plus route throttles. Same answer for unknown email and wrong password; dummy bcrypt check for unknown emails. New passwords: 10+ chars, letters + numbers, not containing the email name, checked against Have I Been Pwned (`TAPFLOWER_PASSWORD_LEAK_CHECK`, off in tests).
+- `SecurityHeaders` on `/admin` and `/entrar`: frame-ancestors self, form-action self, nosniff, no-store, HSTS on https; `no-referrer` on token links. Session cookie is Secure when `APP_URL` is https. A CSRF 419 on these pages redirects to `/entrar`.
+- `AdminKey` runs before route-model binding (`bootstrap/app.php`): signed out, every `/admin` URL redirects to `/entrar` alike; a wrong key is a 404.
+- Tests: `tests/TestCase.php` overrides `actingAs()` to add the session epoch.
+
+## Admin look per restaurant (P2-K)
+
+- `App\Support\AdminTheme::for($restaurant)` maps `branding.colors` (light palette) to the admin's CSS variables: sidebar = header band (logos are made for it), buttons = main colour (`sun`/`sun-ink`), links/headings fall back to ink below 4.5:1. Fonts from `fonts_url` (Google Fonts only). Logo in the sidebar, phone top bar, dashboard tile and sign-in page. No petal canvas in branded mode.
+- Super-admin on Marketing Sunflower pages (Restaurantes, Usuarios, Lotes, Revisar) keeps the sunflower look; on a restaurant's pages sees that restaurant's look.
+- Sign-in page theme: `/entrar?r=<slug>`; remembered in the session (`login.theme`) and after sign-out.
+- Phones: a script in the layout copies `<th>` labels into each cell; under 40rem `table.stack` rows become labelled cards (add class `nostack` to opt out).
+- Render check without a browser login: a throwaway phpunit test in `~/tapflower-ci` that saves pages to HTML, then screenshots here (shared hosting isolates loopback per SSH session, so `php -S` + tunnel doesn't work).
 
 ## Admin access (P2-C)
 

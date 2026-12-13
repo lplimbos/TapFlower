@@ -14,9 +14,14 @@ return [
 
     // The super-admin's sign-in link is /admin?key=TAPFLOWER_ADMIN_KEY (at least 16 characters;
     // if unset or shorter, that link is off). It signs in the is_admin user with admin_email
-    // (created on first use). Restaurant users sign in with personal links (/admin/usuarios).
+    // (created on first use), followed by a code by email. Everyone signs in at /entrar with email +
+    // password (+ code on new devices); see App\Services\SignIn.
     'admin_key' => env('TAPFLOWER_ADMIN_KEY'),
     'admin_email' => env('TAPFLOWER_ADMIN_EMAIL') ?: (env('TAPFLOWER_ALERT_EMAIL') ?: 'lplimbos@gmail.com'),
+
+    // New passwords are checked against known leaks (Have I Been Pwned, k-anonymity: only the
+    // first 5 characters of the SHA-1 leave the server). Off in the test suite (no network).
+    'password_leak_check' => (bool) env('TAPFLOWER_PASSWORD_LEAK_CHECK', true),
 
     // Where low-score / "tell the manager" alerts go when a restaurant has no alert_email of its own.
     'alert_email' => env('TAPFLOWER_ALERT_EMAIL') ?: 'lplimbos@gmail.com',

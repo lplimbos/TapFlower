@@ -159,17 +159,16 @@ class CardsTest extends TestCase
 
     public function test_admin_is_hidden_without_the_key(): void
     {
-        $this->get('/admin/tarjetas')->assertNotFound(); // no key configured
+        $this->get('/admin/tarjetas')->assertRedirect('/entrar'); // no key configured: sign-in page
 
         config(['tapflower.admin_key' => 'too-short']);
         $this->get('/admin/tarjetas?key=too-short')->assertNotFound();
 
         config(['tapflower.admin_key' => self::KEY]);
-        $this->get('/admin/tarjetas')->assertNotFound();
+        $this->get('/admin/tarjetas')->assertRedirect('/entrar');
         $this->get('/admin/tarjetas?key=wrong-key-wrong-key-wrong')->assertNotFound();
-        $this->get('/admin/tarjetas?key='.self::KEY)
-            ->assertRedirect('/admin/tarjetas')
-            ->assertSessionHas(AdminKey::SESSION, hash('sha256', self::KEY));
+        // Right key: then the code by email (see AdminAccessTest).
+        $this->get('/admin/tarjetas?key='.self::KEY)->assertRedirect('/entrar/codigo')->assertSessionMissing(AdminKey::SESSION);
         $this->admin()->get('/admin/tarjetas')->assertOk()->assertSee('Lotes de tarjetas');
 
         // Changing the key invalidates existing sessions.
@@ -251,7 +250,7 @@ class CardsTest extends TestCase
         app(CardBatches::class)->create($this->restaurant(), 1);
         $code = Card::first()->code;
         config(['tapflower.admin_key' => self::KEY]);
-        $this->getJson("/admin/revisar/{$code}")->assertNotFound();
-        $this->postJson("/admin/revisar/{$code}", [])->assertNotFound();
+        $this->getJson("/admin/revisar/{$code}")->assertUnauthorized();
+        $this->postJson("/admin/revisar/{$code}", [])->assertUnauthorized();
     }
 }

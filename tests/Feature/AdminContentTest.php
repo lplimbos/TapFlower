@@ -64,9 +64,9 @@ class AdminContentTest extends TestCase
     public function test_pages_need_the_key(): void
     {
         foreach (['pagina', 'sucursales', 'encuesta'] as $p) {
-            $this->get("/admin/r/tunaazul/{$p}")->assertNotFound();
+            $this->get("/admin/r/tunaazul/{$p}")->assertRedirect('/entrar');
         }
-        $this->post('/admin/r/tunaazul/pagina', $this->pageForm(['name' => 'Hackeado']))->assertNotFound();
+        $this->post('/admin/r/tunaazul/pagina', $this->pageForm(['name' => 'Hackeado']))->assertRedirect('/entrar');
         $this->assertSame('Tuna Azul', $this->restaurant()->name);
     }
 

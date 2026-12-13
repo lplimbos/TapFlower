@@ -9,8 +9,11 @@
     .phone-col p{text-align:center;margin:.6rem 0 0}
     .imgrow{display:grid;grid-template-columns:9rem 1fr;gap:1rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
     .imgrow:last-child{border-bottom:0}
+    @media (max-width:40rem){.imgrow{grid-template-columns:minmax(0,1fr)}.design>div{min-width:0}.imgrow .thumb{width:100%;height:9rem}}
+    .mobile-preview{display:none}
+    @media (max-width:72rem){.mobile-preview{display:block}}
     .thumb{width:9rem;height:6rem;border-radius:12px;background:#f1ebe0 center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font-size:.8rem;text-align:center;overflow:hidden}
-    .thumb.logo{background-size:contain;background-color:#3a2716}
+    .thumb.logo{background-size:contain;background-color:var(--seed)}
     .swatches{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
     .sw{position:relative;display:inline-flex;align-items:center;gap:.4rem;margin:0;cursor:pointer}
     .sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
@@ -22,7 +25,7 @@
     .opt{position:relative;margin:0}
     .opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
     .opt span{display:inline-block;padding:.45rem .9rem;border-radius:2em;border:1px solid var(--line);background:var(--card-solid);color:var(--ink);font-size:.92rem}
-    .opt input:checked + span{background:var(--seed);color:#fff4d6;border-color:var(--seed)}
+    .opt input:checked + span{background:var(--seed);color:var(--side-head);border-color:var(--seed)}
     .opt input:focus-visible + span{outline:3px solid var(--sun-deep);outline-offset:2px}
 @endsection
 @section('content')
@@ -33,6 +36,8 @@
 @endphp
 <h1>Diseño · {{ $restaurant->name }}</h1>
 <p class="muted">Lo que puede ajustar usted mismo. La vista previa de la derecha es la página real, pero no cuenta visitas ni guarda respuestas. Para un cambio de diseño más grande (otra paleta, otras letras), escríbanos.</p>
+
+<p class="mobile-preview"><a class="btn small secondary" href="{{ route('admin.design.preview', $restaurant) }}" target="_blank" rel="noopener">Ver la vista previa ↗</a></p>
 
 <div class="design">
 <div>

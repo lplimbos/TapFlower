@@ -51,7 +51,7 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 
 ## Cards (print runs and check)
 
-- Admin pages: open `https://<host>/admin?key=<TAPFLOWER_ADMIN_KEY>` once per browser; the key is remembered in the session and removed from the URL. Without the key every `/admin` URL is a 404.
+- Admin pages: sign in at `https://<host>/entrar` (email + password, then a 6-digit code by email on a device that isn't trusted yet). `https://<host>/admin?key=<TAPFLOWER_ADMIN_KEY>` still works for the super-admin, also followed by the emailed code. Signed out, every `/admin` URL redirects to `/entrar`; a wrong key is a 404. Sessions end 12 h after sign-in. Mail (SMTP) must work, or nobody can sign in on a new device.
 - `/admin/tarjetas`: create a batch (restaurant + quantity) and download its zip for the print shop. Same thing from SSH: `php artisan tapflower:cards tunaazul 50` (files land in `storage/app/private/cards/<batch>/`; `tapflower:cards:export <batch>` rewrites them).
 - The zip holds `qr/<CODE>.svg`, `imprenta.csv` (code, QR file, QR URL), `chips.csv` (code, chip URL), `hoja-de-prueba.html` and `LEEME.txt` with print-shop instructions.
 - Chip URL: `<card domain>/c/<CODE>?n`; QR: `<card domain>/c/<CODE>?q`. Cards are created at the restaurant with no waiter (they open its default page).
@@ -95,7 +95,7 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 ## Admin accounts (P2-C)
 
 - The super-admin link stays `/admin?key=<TAPFLOWER_ADMIN_KEY>` (staging: owner's `.deploy/staging-admin.txt`; production: its `.env`). First use creates the `is_admin` user with `TAPFLOWER_ADMIN_EMAIL` (or the alert email).
-- Restaurant users: `/admin/usuarios` → add user (restaurant + role owner/manager) → copy the link shown once, or "Enviar enlace nuevo por correo". Links don't expire; "Nuevo enlace" or deactivating the user revokes them.
+- Restaurant users: `/admin/usuarios` → add user (restaurant + role owner/manager) → "Crear y enviar invitación por correo" (or copy the link shown once). The invitation is a one-time link, valid 7 days, to choose a password; then they sign in at `/entrar`. "¿Olvidó su contraseña?" emails a one-time link valid 60 minutes. A new link, "Cerrar sus sesiones" or deactivation ends their sessions and trusted devices. `/entrar?r=<slug>` shows the sign-in page in that restaurant's colours (send owners that link).
 - Sessions are Laravel's (database driver per `.env`); signing out is the "Salir" button.
 
 ## Uploaded brand images (P2-F)

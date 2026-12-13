@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Middleware\AdminKey;
+use App\Mail\LoginCodeMail;
 use App\Mail\LoginLinkMail;
 use App\Models\Branch;
 use App\Models\Card;
@@ -11,8 +13,10 @@ use App\Models\Restaurant;
 use App\Models\SurveyQuestion;
 use App\Models\User;
 use App\Models\Waiter;
+use App\Services\SignIn;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -53,19 +57,29 @@ class AdminAccessTest extends TestCase
         ];
     }
 
-    public function test_nobody_signed_in_gets_404_everywhere(): void
+    public function test_nobody_signed_in_is_sent_to_the_sign_in_page(): void
     {
-        foreach ([...array_keys($this->pages('tunaazul')), '/admin', '/admin/reportes', '/admin/usuarios', '/admin/tarjetas', '/admin/revisar'] as $url) {
-            $this->get($url)->assertNotFound();
+        foreach ([...array_keys($this->pages('tunaazul')), ...array_keys($this->pages('no-existe')), '/admin', '/admin/reportes', '/admin/usuarios', '/admin/tarjetas', '/admin/revisar'] as $url) {
+            $this->get($url)->assertRedirect('/entrar');   // unknown restaurants look the same
         }
+        $this->post('/admin/r/tunaazul/equipo', ['name' => 'X'])->assertRedirect('/entrar');
         $this->get('/admin?key=wrong-key-0123456789')->assertNotFound();
+        $this->get('/entrar')->assertOk()->assertSee('Entrar')
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')->assertHeader('Referrer-Policy', 'same-origin');
     }
 
-    public function test_key_link_signs_in_the_super_admin(): void
+    public function test_key_link_needs_the_emailed_code(): void
     {
-        $this->get('/admin?key='.self::KEY)->assertRedirect('/admin');
+        Mail::fake();
+        $this->get('/admin?key='.self::KEY)->assertRedirect('/entrar/codigo');
+        $this->assertGuest();
         $admin = User::where('email', 'admin@example.test')->firstOrFail();
         $this->assertTrue($admin->is_admin);
+
+        $code = null;
+        Mail::assertSent(LoginCodeMail::class, function ($m) use (&$code) { $code = $m->code; return $m->hasTo('admin@example.test'); });
+        $this->get('/entrar/codigo')->assertOk()->assertSee('a•••@example.test');
+        $this->post('/entrar/codigo', ['code' => $code])->assertRedirect('/admin');
         $this->assertAuthenticatedAs($admin);
         foreach (array_keys($this->pages('otro')) as $url) {
             $this->get($url)->assertOk();
@@ -138,59 +152,203 @@ class AdminAccessTest extends TestCase
         $this->actingAs($manager)->get('/admin/r/tunaazul/equipo')->assertDontSee('>Encuesta<', false);
     }
 
-    public function test_personal_link_signs_in_and_new_link_replaces_it(): void
+    public function test_invitation_link_sets_the_password_once(): void
     {
         $owner = $this->user('owner');
-        $link = $owner->issueLoginLink();
-        $path = parse_url($link, PHP_URL_PATH);
+        $path = parse_url($owner->issueLoginLink(), PHP_URL_PATH);
+        $this->assertNotSame(substr($path, 8), $owner->refresh()->login_token_hash);   // only the hash is stored
 
-        $this->get($path)->assertRedirect('/admin');
+        // Opening it (or a mail scanner opening it) signs nobody in and uses nothing up.
+        $this->get($path)->assertOk()->assertSee('Elija la contraseña')->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->get($path)->assertOk();
+        $this->assertGuest();
+
+        $this->post($path, ['password' => 'corta1', 'password_confirmation' => 'corta1'])->assertSessionHasErrors('password');
+        $this->post($path, ['password' => 'soloLetrasLargas', 'password_confirmation' => 'soloLetrasLargas'])->assertSessionHasErrors('password');
+        $this->post($path, ['password' => 'persona12345', 'password_confirmation' => 'persona12345'])->assertSessionHasErrors('password');   // contains the email
+        $this->post($path, ['password' => 'Girasol en 2027', 'password_confirmation' => 'otra cosa 2027'])->assertSessionHasErrors('password');
+        $this->assertGuest();
+
+        $this->post($path, ['password' => 'Girasol en 2027', 'password_confirmation' => 'Girasol en 2027'])->assertRedirect('/admin');
         $this->assertAuthenticatedAs($owner);
-        $this->assertNotNull($owner->refresh()->last_login_at);
-        $this->assertNotSame(substr($path, 8), $owner->login_token_hash);   // only the hash is stored
+        $owner->refresh();
+        $this->assertTrue(Hash::check('Girasol en 2027', $owner->password));
+        $this->assertNull($owner->login_token_hash);
+        $this->assertNotNull($owner->password_set_at);
         $this->get('/admin/r/tunaazul/equipo')->assertOk();
 
-        $this->post('/admin/salir')->assertRedirect('/');
+        $this->post('/admin/salir')->assertRedirect('/entrar?r=tunaazul');
         $this->assertGuest();
-        $this->get('/admin/r/tunaazul/equipo')->assertNotFound();
+        $this->get($path)->assertStatus(410);   // used
+        $this->get('/entrar/'.str_repeat('a', 48))->assertStatus(410);
+    }
 
-        $owner->issueLoginLink();
-        $this->get($path)->assertNotFound();
-        $this->get('/entrar/'.str_repeat('a', 48))->assertNotFound();
+    public function test_password_then_code_then_trusted_device(): void
+    {
+        Mail::fake();
+        $owner = $this->user('owner');
+        $owner->forceFill(['password' => 'Girasol en 2027'])->save();
+
+        $this->post('/entrar', ['email' => 'persona@example.test', 'password' => 'mala-clave-123'])->assertSessionHasErrors(['email' => 'Correo o contraseña incorrectos.']);
+        $this->post('/entrar', ['email' => 'nadie@example.test', 'password' => 'Girasol en 2027'])->assertSessionHasErrors(['email' => 'Correo o contraseña incorrectos.']);
+        Mail::assertNothingSent();
+
+        $this->post('/entrar', ['email' => ' Persona@Example.test ', 'password' => 'Girasol en 2027'])->assertRedirect('/entrar/codigo');
+        $this->assertGuest();
+        $codes = [];
+        Mail::assertSent(LoginCodeMail::class, function ($m) use (&$codes) { $codes[] = $m->code; return true; });
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $codes[0]);
+
+        $wrong = $codes[0] === '000000' ? '111111' : '000000';
+        $this->post('/entrar/codigo', ['code' => $wrong])->assertSessionHasErrors('code');
+        $this->assertGuest();
+        $res = $this->post('/entrar/codigo', ['code' => substr($codes[0], 0, 3).' '.substr($codes[0], 3), 'trust' => '1']);
+        $res->assertRedirect('/admin')->assertCookie(SignIn::DEVICE_COOKIE);
+        $this->assertAuthenticatedAs($owner);
+        $cookie = $res->getCookie(SignIn::DEVICE_COOKIE)->getValue();
+        $this->post('/entrar/codigo', ['code' => $codes[0]])->assertRedirect('/entrar');   // used once
+
+        // Trusted device: the next sign-in on it skips the code.
+        $this->post('/admin/salir');
+        $this->withCookie(SignIn::DEVICE_COOKIE, $cookie);
+        $this->post('/entrar', ['email' => 'persona@example.test', 'password' => 'Girasol en 2027'])->assertRedirect('/admin');
+        $this->assertAuthenticatedAs($owner);
+        Mail::assertSentCount(1);
+
+        // "Cerrar sesiones" elsewhere: this session and that trusted device both end.
+        $owner->refresh()->revokeSessions();
+        $this->get('/admin/r/tunaazul/equipo')->assertRedirect('/entrar');
+        $this->assertGuest();
+        $this->post('/entrar', ['email' => 'persona@example.test', 'password' => 'Girasol en 2027'])->assertRedirect('/entrar/codigo');
+    }
+
+    public function test_code_allows_few_attempts_and_expires(): void
+    {
+        Mail::fake();
+        $owner = $this->user('owner');
+        $owner->forceFill(['password' => 'Girasol en 2027'])->save();
+
+        $this->post('/entrar', ['email' => 'persona@example.test', 'password' => 'Girasol en 2027']);
+        $code = null;
+        Mail::assertSent(LoginCodeMail::class, function ($m) use (&$code) { $code = $m->code; return true; });
+        $wrong = $code === '000000' ? '111111' : '000000';
+        for ($i = 1; $i < SignIn::CODE_ATTEMPTS; $i++) {
+            $this->post('/entrar/codigo', ['code' => $wrong])->assertSessionHasErrors('code');
+        }
+        $this->post('/entrar/codigo', ['code' => $wrong])->assertRedirect('/entrar');
+        $this->post('/entrar/codigo', ['code' => $code])->assertRedirect('/entrar');   // too late, even the right one
+        $this->assertGuest();
+
+        $this->post('/entrar', ['email' => 'persona@example.test', 'password' => 'Girasol en 2027']);
+        Mail::assertSent(LoginCodeMail::class, function ($m) use (&$code) { $code = $m->code; return true; });
+        $this->travel(SignIn::CODE_MINUTES + 1)->minutes();
+        $this->post('/entrar/codigo', ['code' => $code])->assertRedirect('/entrar');
+        $this->assertGuest();
+    }
+
+    public function test_password_attempts_are_limited(): void
+    {
+        $owner = $this->user('owner');
+        $owner->forceFill(['password' => 'Girasol en 2027'])->save();
+        for ($i = 0; $i < LoginController::EMAIL_ATTEMPTS; $i++) {
+            $this->post('/entrar', ['email' => 'persona@example.test', 'password' => 'intento-'.$i.'-malo']);
+        }
+        // Locked: even the right password is refused for now.
+        $this->post('/entrar', ['email' => 'persona@example.test', 'password' => 'Girasol en 2027'])->assertSessionHasErrors('email');
+        $this->assertStringContainsString('Demasiados intentos', session('errors')->first('email'));
+        $this->assertGuest();
+    }
+
+    public function test_forgot_password_answers_the_same_and_sends_a_short_link(): void
+    {
+        Mail::fake();
+        $owner = $this->user('owner');
+        $a = $this->post('/entrar/olvide', ['email' => 'persona@example.test']);
+        $b = $this->post('/entrar/olvide', ['email' => 'nadie@example.test']);
+        $a->assertRedirect('/entrar');
+        $b->assertRedirect('/entrar')->assertSessionHas('status', fn ($m) => str_starts_with($m, 'Si ese correo tiene una cuenta'));
+        Mail::assertSent(LoginLinkMail::class, 1);
+        Mail::assertSent(LoginLinkMail::class, fn ($m) => $m->reset && $m->hasTo('persona@example.test'));
+        $this->assertTrue($owner->refresh()->login_token_expires_at->lte(now()->addMinutes(User::RESET_MINUTES)));
     }
 
     public function test_new_link_ends_open_sessions_and_links_expire(): void
     {
         $owner = $this->user('owner');
-        $path = parse_url($owner->issueLoginLink(), PHP_URL_PATH);
-        $this->get($path);
-        $this->get('/admin/r/tunaazul/equipo')->assertOk();
+        $this->actingAs($owner)->get('/admin/r/tunaazul/equipo')->assertOk();
 
-        // "Nuevo enlace" (e.g. the old one was forwarded): the session opened with the old link ends.
-        $fresh = parse_url($owner->issueLoginLink(), PHP_URL_PATH);
-        $this->get('/admin/r/tunaazul/equipo')->assertNotFound();
+        // "Nuevo enlace" from Usuarios (e.g. a phone was lost): their open sessions end.
+        $this->withSession([AdminKey::SESSION => hash('sha256', self::KEY)])->post("/admin/usuarios/{$owner->id}/enlace");
+        $this->assertNotSame(0, $owner->refresh()->auth_epoch);
+        $this->post('/admin/salir');
+        $this->actingAs($owner)->withSession([SignIn::EPOCH => 0])->get('/admin/r/tunaazul/equipo')->assertRedirect('/entrar');
         $this->assertGuest();
 
-        $this->get($fresh)->assertRedirect('/admin');
-        $this->get('/admin/r/tunaazul/equipo')->assertOk();
+        // Invitations stop working after INVITE_HOURS.
+        $path = parse_url($owner->issueLoginLink(), PHP_URL_PATH);
+        $this->get($path)->assertOk();
+        $this->travel(User::INVITE_HOURS + 1)->hours();
+        $this->get($path)->assertStatus(410);
+    }
 
-        // Links stop working after LOGIN_LINK_DAYS; an open session isn't affected by that.
-        $this->travel(User::LOGIN_LINK_DAYS + 1)->days();
-        $this->post('/admin/salir');
-        $this->get($fresh)->assertNotFound();
+    public function test_sessions_end_after_max_hours(): void
+    {
+        $owner = $this->user('owner');
+        $this->actingAs($owner)->get('/admin/r/tunaazul/equipo')->assertOk();
+        $this->travel(SignIn::MAX_HOURS + 1)->hours();
+        $this->get('/admin/r/tunaazul/equipo')->assertRedirect('/entrar');
+        $this->assertGuest();
+    }
+
+    public function test_old_link_sessions_are_signed_out(): void
+    {
+        // A session from the previous personal-link sign-in (no epoch): out, to sign in again.
+        $owner = $this->user('owner');
+        $this->be($owner);
+        $this->withSession(['tapflower_link' => 'x'])->get('/admin/r/tunaazul/equipo')->assertRedirect('/entrar');
+        $this->assertGuest();
     }
 
     public function test_deactivated_user_is_signed_out(): void
     {
         $owner = $this->user('owner');
-        $path = parse_url($owner->issueLoginLink(), PHP_URL_PATH);
-        $this->get($path);
-        $this->get('/admin/r/tunaazul/equipo')->assertOk();
+        $owner->forceFill(['password' => 'Girasol en 2027'])->save();
+        $this->actingAs($owner)->get('/admin/r/tunaazul/equipo')->assertOk();
 
         $owner->update(['active' => false]);
-        $this->get('/admin/r/tunaazul/equipo')->assertNotFound();
+        $this->get('/admin/r/tunaazul/equipo')->assertRedirect('/entrar');
         $this->assertGuest();
-        $this->get($path)->assertNotFound();
+        $this->post('/entrar', ['email' => 'persona@example.test', 'password' => 'Girasol en 2027'])->assertSessionHasErrors('email');
+    }
+
+    public function test_account_page_changes_password_and_keeps_this_session(): void
+    {
+        $owner = $this->user('owner');
+        $owner->forceFill(['password' => 'Girasol en 2027'])->save();
+        $this->actingAs($owner)->get('/admin/cuenta')->assertOk()->assertSee('Cambiar contraseña');
+
+        $this->post('/admin/cuenta/contrasena', ['current_password' => 'mal', 'password' => 'Nueva clave 2028', 'password_confirmation' => 'Nueva clave 2028'])->assertSessionHasErrors('current_password');
+        $this->post('/admin/cuenta/contrasena', ['current_password' => 'Girasol en 2027', 'password' => 'Nueva clave 2028', 'password_confirmation' => 'Nueva clave 2028'])->assertSessionHas('status');
+        $this->assertTrue(Hash::check('Nueva clave 2028', $owner->refresh()->password));
+        $this->assertSame(1, $owner->auth_epoch);
+        $this->get('/admin/r/tunaazul/equipo')->assertOk();   // this session carries on
+
+        $this->post('/admin/cuenta/sesiones')->assertSessionHas('status');
+        $this->assertSame(2, $owner->refresh()->auth_epoch);
+        $this->get('/admin/r/tunaazul/equipo')->assertOk();
+    }
+
+    public function test_admin_takes_the_restaurant_theme(): void
+    {
+        $this->get('/entrar?r=tunaazul')->assertOk()->assertSee('/brand/tunaazul/logo-color.png', false);
+        $this->get('/entrar?r=<script>')->assertOk()->assertDontSee('<script>alert', false);
+        $owner = $this->user('owner');
+        $this->actingAs($owner)->get('/admin/r/tunaazul/equipo')->assertOk()
+            ->assertSee('/brand/tunaazul/logo-color.png', false)->assertSee('--seed:#163a63', false)
+            ->assertDontSee('id="petals"', false);
+
+        // Marketing Sunflower's own pages keep the sunflower.
+        $this->withSession([AdminKey::SESSION => hash('sha256', self::KEY)])->get('/admin/usuarios')->assertOk()->assertSee('id="petals"', false);
     }
 
     public function test_super_admin_manages_users(): void
@@ -240,7 +398,7 @@ class AdminAccessTest extends TestCase
         $this->actingAs($owner)->get('/admin')->assertRedirect('/admin/r/tunaazul');
         $this->actingAs($owner)->get('/admin/r/tunaazul')->assertOk()
             ->assertSee('Mensajes pendientes')->assertSee('Mensaje pendiente de prueba')
-            ->assertSee('Ana Dashboard')->assertSee('id="petals"', false)->assertSee('Visitas por semana');
+            ->assertSee('Ana Dashboard')->assertSee('Visitas por semana');
         $this->actingAs($owner)->get('/admin/r/otro')->assertNotFound();
         $this->get('/admin/r/tunaazul')->assertOk();   // same session, still signed in
     }

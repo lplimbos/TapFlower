@@ -7,7 +7,7 @@
 .tops b{font-family:var(--serif);font-size:1.3rem;color:var(--seed);overflow-wrap:anywhere}
 .tops span{font-size:.86rem;color:var(--muted)}
 .stats td.visits{min-width:9rem}
-.stats .bar{display:block;height:6px;border-radius:3px;background:#f1e7cd;margin:.2rem 0}
+.stats .bar{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,var(--line) 70%,var(--sun-soft));margin:.2rem 0}
 .stats .bar i{display:block;height:100%;border-radius:3px;background:var(--sun-deep)}
 .stats td .muted{font-size:.8rem}
 .stats tr.none td{opacity:.7}

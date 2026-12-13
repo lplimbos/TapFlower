@@ -90,7 +90,7 @@ class CardPrintTest extends TestCase
     {
         $owner = User::create(['name' => 'Dueño', 'email' => 'owner@example.test', 'password' => 'x-not-used-0123456789', 'active' => true]);
         $owner->restaurants()->attach($this->restaurant()->id, ['role' => 'owner']);
-        $this->get(parse_url($owner->issueLoginLink(), PHP_URL_PATH));
+        $this->actingAs($owner);
 
         $this->get('/admin/r/tunaazul/equipo')->assertOk()->assertDontSee('Imprimir tarjetas');
         $this->get('/admin/r/tunaazul/imprimir')->assertNotFound();

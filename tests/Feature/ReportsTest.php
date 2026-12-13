@@ -399,7 +399,7 @@ class ReportsTest extends TestCase
     public function test_admin_report_pages_and_downloads(): void
     {
         config(['tapflower.report.anthropic_key' => null]);
-        $this->get('/admin/reportes')->assertNotFound();
+        $this->get('/admin/reportes')->assertRedirect('/entrar');
 
         $ana = $this->waiter('Ana');
         $this->seen('2026-11-17 14:00', 'tap', $ana);
