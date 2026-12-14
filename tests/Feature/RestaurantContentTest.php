@@ -57,6 +57,33 @@ class RestaurantContentTest extends TestCase
         }
     }
 
+    public function test_street_style_only_where_the_design_asks_for_it(): void
+    {
+        $this->seed(SantaHamburguesaSeeder::class);
+
+        // Santa Hamburguesa (street redesign 2026-12-14): style class, its stylesheet, label font, stamp-card tones.
+        $this->get('/santahamburguesa')->assertOk()
+            ->assertSee('<body class="edge-check style-street">', false)
+            ->assertSee('body.style-street', false)
+            ->assertSee('--label: "Barlow Condensed"', false)
+            ->assertSee('class="mn-sec mn-tone-0 on"', false)->assertSee('class="mn-sec mn-tone-1"', false)
+            ->assertSee('Shrikhand', false)
+            ->assertSee('href="'.url('/privacidad'), false);   // the privacy link stays
+
+        // Everyone else keeps the classic look and doesn't download the street stylesheet.
+        $this->get('/tunaazul')->assertOk()->assertDontSee('style-street', false)->assertDontSee('mn-tone', false);
+
+        // An unknown style falls back to the classic look; the label font falls back to the body font.
+        $r = Restaurant::where('slug', 'santahamburguesa')->firstOrFail();
+        $branding = $r->branding;
+        $branding['style'] = 'neon</style><script>';
+        unset($branding['fonts']['label']);
+        $r->update(['branding' => $branding]);
+        $this->get('/santahamburguesa')->assertOk()
+            ->assertSee('<body class="edge-check">', false)->assertDontSee('body.style-street', false)->assertDontSee('neon</style>', false)
+            ->assertSee('--label: "Barlow", system-ui', false);
+    }
+
     public function test_restaurants_without_content_keep_the_menu_button(): void
     {
         $r = Restaurant::where('slug', 'tunaazul')->firstOrFail();

@@ -14,6 +14,7 @@
 //  - Santo Palomazo (content.events): guest chef every Sunday. **Every edition below is a SAMPLE** (invented
 //    chefs and burgers, `sample` => true shows a note on the page): their real past editions aren't public
 //    (Instagram posts need a login). Replace with their posts: one entry per Sunday, photo optional.
+//  - 2026-12-14: street redesign (branding.style = street, new fonts and paper palette), see the branding notes.
 // PLACEHOLDERS (not confirmed by the client): Palomazo editions, start time, WhatsApp (none listed).
 
 $p = fn (string $es, ?string $en = null) => ['es' => $es, 'en' => $en ?? $es];
@@ -31,29 +32,36 @@ return [
         'icon' => '/brand/santahamburguesa/icon.png',
         'apple_icon' => '/brand/santahamburguesa/apple-icon.png',
         'mode' => 'auto',
-        'edge' => 'check',               // diner checks in the neon red
+        // Street redesign (owner request 2026-12-14, "a street design like Los Morros Bichis"): the "street"
+        // style (rótulo lettering, aged paper, perforated stamp cards, sticker photos, flame and star doodles).
+        // Same approach as the Morros Bichis rótulo menu, but Santa's own inks (black, neon red, gold from the
+        // logo) and its own type, so the two clients never look alike.
+        'style' => 'street',
+        'edge' => 'check',               // the street style draws its own perforated edges
         'script' => ['Hamburguesas al carbón', 'y más'],   // their Instagram bio
-        'fonts_url' => 'https://fonts.googleapis.com/css2?family=Oswald:wght@400;600&family=Barlow:ital,wght@0,400;0,600;0,700;1,400&family=Allura&display=swap',
+        'fonts_url' => 'https://fonts.googleapis.com/css2?family=Shrikhand&family=Damion&family=Barlow+Condensed:wght@600;700&family=Barlow:ital,wght@0,400;0,600;0,700;1,400&display=swap',
         'fonts' => [
-            'display' => '"Oswald", "Arial Narrow", Impact, sans-serif',     // like the logo's tall HAMBURGUESA
+            'display' => '"Shrikhand", "Arial Black", Impact, sans-serif',     // brushy sign-painter (rótulo) lettering
+            'label' => '"Barlow Condensed", "Arial Narrow", sans-serif',       // dish names, prices, tabs
             'body' => '"Barlow", system-ui, -apple-system, "Segoe UI", sans-serif',
-            'script' => '"Allura", "Segoe Script", "Brush Script MT", cursive',   // like the logo's "Santa"
+            'script' => '"Damion", "Segoe Script", "Brush Script MT", cursive', // painted script, like the logo's "Santa"
         ],
-        // Header always black (the logo's ground). Neon red + gold from the logo.
+        // Header always black (the logo's ground). Neon red + gold from the logo, on aged cream paper.
+        // sun = red ink (cards, tabs, lettering), fin = gold, band = black, surface = light paper card.
         'colors' => [
-            'bg' => '#f6f4f1', 'surface' => '#ffffff', 'ink' => '#151313', 'muted' => '#5d5650',
-            'line' => '#e4ded6', 'wave' => '#e8383f', 'band' => '#000000', 'band-ink' => '#fdf6ec',
-            'band-muted' => '#bab2a8', 'accent' => '#c8102e', 'fin' => '#dcb75a', 'sun' => '#ff4d57',
-            'sun-ink' => '#170304', 'foam' => '#3aa76d', 'chip' => '#ede7df', 'glow' => 'rgba(255,77,87,.30)',
+            'bg' => '#efe4cb', 'surface' => '#fbf5e7', 'ink' => '#1b1512', 'muted' => '#5f5144',
+            'line' => '#dccdaa', 'wave' => '#d91f2b', 'band' => '#0f0d0c', 'band-ink' => '#fdf6ec',
+            'band-muted' => '#c2b8aa', 'accent' => '#b8121f', 'fin' => '#e0b74f', 'sun' => '#d91f2b',
+            'sun-ink' => '#ffffff', 'foam' => '#3aa76d', 'chip' => '#e6d8b9', 'glow' => 'rgba(255,77,87,.30)',
         ],
         'colors_dark' => [
-            'bg' => '#121214', 'surface' => '#1d1d21', 'ink' => '#f4efe8', 'muted' => '#aaa39b',
-            'line' => '#2c2c31', 'wave' => '#ff4d57', 'band' => '#000000', 'band-ink' => '#fdf6ec',
-            'band-muted' => '#b3aca2', 'accent' => '#ff6b73', 'fin' => '#e2c068', 'sun' => '#ff4d57',
-            'sun-ink' => '#170304', 'foam' => '#5ec28c', 'chip' => '#29292e', 'glow' => 'rgba(255,77,87,.34)',
+            'bg' => '#17130f', 'surface' => '#241d17', 'ink' => '#f4ead8', 'muted' => '#b8a992',
+            'line' => '#3a3028', 'wave' => '#ff4d57', 'band' => '#000000', 'band-ink' => '#fdf6ec',
+            'band-muted' => '#b3aca2', 'accent' => '#ff6b73', 'fin' => '#e2c068', 'sun' => '#e02b36',
+            'sun-ink' => '#ffffff', 'foam' => '#5ec28c', 'chip' => '#2f271f', 'glow' => 'rgba(255,77,87,.34)',
         ],
         // Neon red, gold, cream: all reach 3:1 against the black header.
-        'accent_choices' => ['#ff4d57', '#dcb75a', '#fdf6ec'],
+        'accent_choices' => ['#d91f2b', '#e0b74f', '#fdf6ec'],
     ],
     'enabled_blocks' => ['menu', 'events', 'survey', 'reviews', 'branches'],
     'links' => [

@@ -32,7 +32,7 @@ html:not(.no-js) .mn-sec > h3 { display: none; }
     </div>
     @endif
     @foreach ($menuSections as $i => $sec)
-    <div class="mn-sec{{ $i === 0 ? ' on' : '' }}" id="mn-{{ $sec['id'] }}" @if (count($menuSections) > 1) role="tabpanel" aria-labelledby="mt-{{ $sec['id'] }}" @endif>
+    <div class="mn-sec mn-tone-{{ $i % 4 }}{{ $i === 0 ? ' on' : '' }}" id="mn-{{ $sec['id'] }}" @if (count($menuSections) > 1) role="tabpanel" aria-labelledby="mt-{{ $sec['id'] }}" @endif>
         <h3><x-tr :text="$sec['title']" /></h3>
         @if ($sec['note'])<p class="mn-note"><x-tr :text="$sec['note']" /></p>@endif
         <ul class="mn-list">

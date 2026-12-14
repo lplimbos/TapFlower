@@ -16,14 +16,22 @@ namespace App\Support;
  *  hero_image / hero_size / hero_position   optional photo behind the header
  *  hero_layout            banner (default: photo at the top of the header) | background (photo fixed
  *                         behind the whole page, compact header: more of the page shows at once)
+ *  style                  default | street (Mexican rótulo street look: sign-painter lettering with offset
+ *                         shadows, aged-paper grain, perforated "stamp" cards for the menu, sticker photos and
+ *                         hand-drawn doodles; resources/views/tap/styles/street.blade.php). Designer-set only.
  *  accent_choices         main-colour shades the designer picked for the owner to choose from
  *  fonts / fonts_url, tagline, script, footer_art, icon, apple_icon, title
+ *                         fonts: display, body, script, label (optional: short labels, names, prices;
+ *                         defaults to body)
  */
 final class Theme
 {
     public const MODES = ['auto' => 'Automático (según el teléfono)', 'light' => 'Claro', 'dark' => 'Oscuro'];
 
     public const EDGES = ['wave' => 'Ondas', 'check' => 'Cuadros', 'none' => 'Líneas simples'];
+
+    /** Page styles (a whole look on top of the palette). Designer-set in the seed file, not in Admin → Diseño. */
+    public const STYLES = ['default' => 'Clásico', 'street' => 'Callejero (rótulo)'];
 
     /** Where the photo is anchored when it's cropped: "x% y%". */
     public const POSITIONS = [
@@ -52,6 +60,13 @@ final class Theme
         $edge = $branding['edge'] ?? 'wave';
 
         return isset(self::EDGES[$edge]) ? $edge : 'wave';
+    }
+
+    public static function style(array $branding): string
+    {
+        $style = $branding['style'] ?? 'default';
+
+        return is_string($style) && isset(self::STYLES[$style]) ? $style : 'default';
     }
 
     public static function isHex(?string $value): bool

@@ -31,7 +31,7 @@
 
 .ev-lib-head { display: flex; align-items: baseline; gap: 10px; margin-top: 22px; }
 .ev-lib-head h3 { margin: 0; font: 600 1.75rem/1.05 var(--display); text-transform: uppercase; }
-.ev-lib-head span { margin-left: auto; color: var(--muted); font-size: .86rem; }
+.ev-lib-head > span { margin-left: auto; color: var(--muted); font-size: .86rem; }
 .ev-lib { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
 html:not(.no-js) .ev-lib:not(.all) .ev-card.more { display: none; }
 .ev-card { display: block; width: 100%; padding: 0; border: 0; text-align: left; font: inherit; color: var(--ink); background: var(--surface); border-radius: 16px; overflow: hidden;
