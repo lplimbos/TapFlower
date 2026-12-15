@@ -56,6 +56,8 @@ return [
         'accent_choices' => ['#ff4d57', '#dcb75a', '#fdf6ec'],
     ],
     'enabled_blocks' => ['menu', 'events', 'survey', 'reviews', 'branches'],
+    // What this restaurant has (Agencia → Módulos). 'reports' is paid.
+    'modules' => ['menu', 'events', 'survey', 'reviews', 'branches'],
     'links' => [
         'menu' => null,
         'social' => [

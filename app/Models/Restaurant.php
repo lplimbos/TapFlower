@@ -16,6 +16,8 @@ class Restaurant extends Model
             'branding_original' => 'array',
             'card_template' => 'array',
             'enabled_blocks' => 'array',
+            'modules' => 'array',
+            'content_edited_at' => 'datetime',
             'links' => 'array',
             'content' => 'array',
             'texts' => 'array',
@@ -43,6 +45,12 @@ class Restaurant extends Model
         }
 
         return ['es' => __("tap.{$key}", [], 'es'), 'en' => __("tap.{$key}", [], 'en')];
+    }
+
+    /** Has Marketing Sunflower granted this module (App\Support\Modules) to the restaurant? */
+    public function hasModule(string $key): bool
+    {
+        return \App\Support\Modules::has($this, $key);
     }
 
     /** The branch /{slug} opens, and the one cards without a branch belong to. */

@@ -7,6 +7,7 @@ use App\Models\Card;
 use App\Models\Restaurant;
 use App\Support\BotDetector;
 use App\Support\BrandAsset;
+use App\Support\Modules;
 use App\Support\RestaurantContent;
 use App\Support\Theme;
 use App\Support\TapLocale;
@@ -38,7 +39,8 @@ class TapPage
             ?? $branches->firstWhere('is_default', true)
             ?? $branches->first();
 
-        $blocks = array_values(array_intersect($restaurant->enabled_blocks ?: self::BLOCKS, self::BLOCKS));
+        // Blocks the owner turned on, in their order, among the modules the restaurant has.
+        $blocks = array_values(array_intersect($restaurant->enabled_blocks ?: self::BLOCKS, self::BLOCKS, Modules::granted($restaurant)));
         $branding = (array) $restaurant->branding;
 
         // Survey questions for this visit, and the token that ties answers / manager messages to
@@ -88,7 +90,7 @@ class TapPage
             'reviews' => $restaurant->reviewLinksFor($branch),
             'social' => $this->social($restaurant),
             'menuUrl' => BrandAsset::url($restaurant->links['menu'] ?? null),
-            'menuSections' => BrandAsset::urls(RestaurantContent::menu($restaurant)),
+            'menuSections' => RestaurantContent::menuMode($restaurant) === 'page' ? BrandAsset::urls(RestaurantContent::menu($restaurant)) : [],
             'series' => BrandAsset::urls(RestaurantContent::series($restaurant)),
             'wifi' => $this->wifi($restaurant),
             'cssVars' => $this->cssVars($base),

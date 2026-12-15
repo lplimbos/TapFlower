@@ -8,6 +8,7 @@ use App\Models\Restaurant;
 use App\Models\SurveyQuestion;
 use App\Models\SurveyTemplate;
 use App\Models\Waiter;
+use App\Support\Modules;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
@@ -25,7 +26,7 @@ class RestaurantImporter
 {
     /** Restaurant columns the file may set. branding_original follows branding unless the file sets it (tap:export does when they differ). */
     public const FIELDS = [
-        'name', 'branding', 'enabled_blocks', 'links', 'content', 'texts', 'default_locale', 'locales',
+        'name', 'branding', 'enabled_blocks', 'modules', 'links', 'content', 'texts', 'default_locale', 'locales',
         'timezone', 'survey_display_mode', 'survey_settings', 'alert_email', 'report_email',
     ];
 
@@ -100,6 +101,9 @@ class RestaurantImporter
                 throw new InvalidArgumentException('Meseros: cada uno es [nombre, slug de una sucursal del archivo].');
             }
         }
+        if (isset($cfg['modules']) && (! is_array($cfg['modules']) || array_diff($cfg['modules'], Modules::keys()))) {
+            throw new InvalidArgumentException("'modules' es una lista con: ".implode(', ', Modules::keys()).'.');
+        }
         if (isset($cfg['survey'])) {
             $keys = array_column($cfg['survey'], 'key');
             if (count($keys) !== count($cfg['survey']) || count(array_unique($keys)) !== count($keys)) {
@@ -115,7 +119,7 @@ class RestaurantImporter
      *
      * @throws RuntimeException when the restaurant exists and $update is false
      */
-    public function import(array $cfg, bool $update = false, bool $dryRun = false): array
+    public function import(array $cfg, bool $update = false, bool $dryRun = false, bool $overwriteContent = false): array
     {
         if (! self::allowedHere($cfg)) {
             throw new RuntimeException("{$cfg['slug']} es solo para ".implode(', ', $cfg['environments']).': no se importa en '.app()->environment().'.');
@@ -127,7 +131,7 @@ class RestaurantImporter
 
         DB::beginTransaction();
         try {
-            $changes = $this->apply($cfg);
+            $changes = $this->apply($cfg, $overwriteContent);
         } catch (\Throwable $e) {
             DB::rollBack();
             throw $e;
@@ -137,12 +141,27 @@ class RestaurantImporter
         return $changes;
     }
 
-    private function apply(array $cfg): array
+    private function apply(array $cfg, bool $overwriteContent = false): array
     {
         $changes = [];
         $restaurant = Restaurant::firstOrNew(['slug' => $cfg['slug']]);
         $creating = ! $restaurant->exists;
-        $restaurant->fill(collect($cfg)->only(self::FIELDS)->all() + ['branding_original' => $cfg['branding_original'] ?? $cfg['branding'] ?? null]);
+        $fields = collect($cfg)->only(self::FIELDS)->all();
+
+        // Menu and events edited in the admin (content_edited_at) win over the file unless asked otherwise.
+        if (array_key_exists('content', $fields)) {
+            if (! $creating && $restaurant->content_edited_at && ! $overwriteContent) {
+                unset($fields['content']);
+                $changes[] = 'Contenido (menú y eventos): se conserva lo editado en el admin el '.$restaurant->content_edited_at->toDateString().' (use --overwrite-content para reemplazarlo)';
+            } else {
+                $restaurant->content_edited_at = null;   // ids for the admin are added when Menú or Eventos first opens
+            }
+        }
+        // A new restaurant without 'modules' gets the page sections it shows, and no paid modules.
+        if ($creating && ! array_key_exists('modules', $fields)) {
+            $fields['modules'] = array_values(array_intersect(Modules::pageKeys(), $fields['enabled_blocks'] ?? Modules::pageKeys()));
+        }
+        $restaurant->fill($fields + ['branding_original' => $cfg['branding_original'] ?? $cfg['branding'] ?? null]);
         $dirty = array_keys($restaurant->getDirty());
         $restaurant->save();
         $changes[] = $creating

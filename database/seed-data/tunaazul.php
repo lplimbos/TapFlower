@@ -74,6 +74,8 @@ return [
         'edge' => 'wave',
     ],
     'enabled_blocks' => ['menu', 'survey', 'reviews', 'branches', 'wifi'],
+    // What this restaurant has (Agencia → Módulos). 'reports' is paid.
+    'modules' => ['menu', 'survey', 'reviews', 'branches', 'wifi', 'reports'],
     'links' => [
         'menu' => 'https://menu.tunaazul.mx/',
         'social' => [

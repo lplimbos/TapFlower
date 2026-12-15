@@ -66,6 +66,8 @@ return [
         'accent_choices' => ['#de8e58', '#f08d4d', '#8fb26f', '#f6ecdc'],
     ],
     'enabled_blocks' => ['menu', 'survey', 'reviews', 'branches'],
+    // What this restaurant has (Agencia → Módulos). 'reports' is paid.
+    'modules' => ['menu', 'survey', 'reviews', 'branches'],
     'links' => [
         'menu' => '/brand/cafetop/menu.html',
         'social' => [

@@ -14,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Set by the diner page's ES/EN toggle in JavaScript, so it is not encrypted.
         $middleware->encryptCookies(except: ['tf_lang']);
-        $middleware->alias(['restaurant.access' => \App\Http\Middleware\RestaurantAccess::class]);
+        $middleware->alias(['restaurant.access' => \App\Http\Middleware\RestaurantAccess::class, 'module' => \App\Http\Middleware\RequireModule::class]);
         // Sign-in check before {restaurant} is resolved: signed out, every /admin URL looks the same.
         $middleware->prependToPriorityList(
             before: \Illuminate\Routing\Middleware\SubstituteBindings::class,

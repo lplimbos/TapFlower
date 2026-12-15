@@ -63,6 +63,7 @@ class RestaurantsController extends Controller
                 'branding' => $branding,
                 'branding_original' => $branding,
                 'enabled_blocks' => ['menu', 'survey', 'reviews', 'branches'],
+                'modules' => ['menu', 'survey', 'reviews', 'branches'],   // more in Agencia → Módulos
                 'links' => ['menu' => null, 'social' => [], 'wifi' => ['enabled' => false, 'ssid' => null, 'password' => null]],
                 'texts' => [],
                 'default_locale' => 'es',

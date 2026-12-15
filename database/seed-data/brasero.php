@@ -93,6 +93,8 @@ return [
         'apple_icon' => '/brand/brasero/apple-icon.png',
     ],
     'enabled_blocks' => ['menu', 'survey', 'reviews', 'branches'],
+    // What this restaurant has (Agencia → Módulos). 'reports' is paid.
+    'modules' => ['menu', 'survey', 'reviews', 'branches'],
     'links' => [
         'menu' => '/brand/brasero/menu.html',
         'social' => [

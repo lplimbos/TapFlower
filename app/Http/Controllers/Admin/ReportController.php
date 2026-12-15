@@ -17,8 +17,9 @@ class ReportController extends Controller
 {
     public function index(Request $request)
     {
-        // Only the restaurants this user may see; an unknown or foreign ?r= falls back to the first.
-        $restaurants = $request->user()->accessibleRestaurants();
+        // Only the restaurants this user may see that have the reports module; an unknown or foreign
+        // ?r= falls back to the first.
+        $restaurants = $request->user()->accessibleRestaurants()->filter(fn (Restaurant $r) => $r->hasModule('reports') && $request->user()->allows('manage', $r))->values();
         $restaurant = $restaurants->firstWhere('slug', $request->query('r')) ?? $restaurants->first();
         abort_unless($restaurant, 404);
 

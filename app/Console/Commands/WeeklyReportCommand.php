@@ -48,6 +48,11 @@ class WeeklyReportCommand extends Command
 
             return self::FAILURE;
         }
+        if (! $restaurant->hasModule('reports')) {
+            $this->error("{$slug} no tiene el módulo de reportes semanales (actívelo en /admin/modulos).");
+
+            return self::FAILURE;
+        }
 
         $week = $this->option('week')
             ? WeeklyReport::weekStart($restaurant, (string) $this->option('week'))
@@ -76,6 +81,9 @@ class WeeklyReportCommand extends Command
         [$h, $m] = array_map('intval', explode(':', (string) config('tapflower.report.send_time', '08:00')) + [1 => 0]);
 
         foreach (Restaurant::where('active', true)->orderBy('id')->get() as $restaurant) {
+            if (! $restaurant->hasModule('reports')) {
+                continue; // weekly reports are a paid module
+            }
             $tz = $restaurant->timezone ?: 'America/Mexico_City';
             $thisMonday = WeeklyReport::weekStart($restaurant);
             if (CarbonImmutable::now($tz)->lessThan($thisMonday->setTime($h, $m))) {
