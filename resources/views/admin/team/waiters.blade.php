@@ -41,6 +41,7 @@
                 </select>
             </div>
             @endif
+            @if (auth()->user()->is_admin)
             <div>
                 <label for="card">Tarjeta</label>
                 <select id="card" name="card">
@@ -48,6 +49,7 @@
                     <option value="" @selected($spares->isEmpty())>{{ $spares->isEmpty() ? 'No hay tarjetas libres' : 'Sin tarjeta por ahora' }}</option>
                 </select>
             </div>
+            @endif
             <div style="flex:0 0 auto"><button type="submit">Agregar</button></div>
         </div>
     </form>
@@ -59,7 +61,7 @@
         <p class="muted">Todavía no hay meseros. Las tarjetas funcionan igual sin mesero: abren la página del restaurante y sus visitas cuentan como «Sin mesero asignado».</p>
     @else
     <table>
-        <thead><tr><th>Nombre</th>@if ($branches->count() > 1)<th>Sucursal</th>@endif<th>Activo</th><th>Tarjetas</th><th></th></tr></thead>
+        <thead><tr><th>Nombre</th>@if ($branches->count() > 1)<th>Sucursal</th>@endif<th>Activo</th><th>{{ auth()->user()->is_admin ? 'Tarjetas' : 'Código de su tarjeta' }}</th><th></th></tr></thead>
         <tbody>
         @php($printable = \App\Support\CardTemplate::for($restaurant) !== null)
         @foreach ($waiters as $w)
@@ -85,7 +87,7 @@
         @endforeach
         </tbody>
     </table>
-    <p class="muted">Cambiar de sucursal mueve también sus tarjetas. Desactivar a un mesero deja sus tarjetas sin mesero (siguen funcionando). Las visitas y respuestas pasadas se quedan con quien tenía la tarjeta en ese momento.</p>
+    <p class="muted">@unless (auth()->user()->is_admin)El código de la tarjeta viene impreso en ella: así sabe de quién es cada una. @endunless Cambiar de sucursal mueve también sus tarjetas. Desactivar a un mesero deja sus tarjetas sin mesero (siguen funcionando). Las visitas y respuestas pasadas se quedan con quien tenía la tarjeta en ese momento.</p>
     @endif
 </section>
 @endsection

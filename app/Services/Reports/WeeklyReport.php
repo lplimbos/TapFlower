@@ -233,7 +233,8 @@ class WeeklyReport
             'visits' => $visits,
             'clicks' => $clickData,
             'survey' => $survey,
-            'waiters' => $rows('waiter_id', $waiters->map->name, 'Sin mesero asignado'),
+            // Per waiter only with the waiters module; otherwise every visit is the branch's.
+            'waiters' => $restaurant->hasModule('waiters') ? $rows('waiter_id', $waiters->map->name, 'Sin mesero asignado') : [],
             'branches' => $branches->count() > 1 ? $rows('branch_id', $branches->map->name, 'Sin sucursal') : [],
             'messages' => $messageRows,
             'alerts_sent' => Alert::where('restaurant_id', $restaurant->id)->where('status', 'sent')

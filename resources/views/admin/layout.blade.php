@@ -351,10 +351,14 @@
         @endif
         @if ($navR && $navCan('manage'))
             {!! $navLink('admin.messages', $navR, 'Mensajes', 'msg', 'admin.messages*', $pendingBadge) !!}
-            <div class="grp">Equipo y tarjetas</div>
-            {!! $navLink('admin.team', $navR, 'Meseros', 'team', 'admin.team*') !!}
-            {!! $navLink('admin.rcards', $navR, 'Tarjetas', 'card', 'admin.rcards*') !!}
+            @if ($navHas('waiters') || $navUser->is_admin)
+                <div class="grp">{{ $navUser->is_admin ? 'Equipo y tarjetas' : 'Equipo' }}</div>
+            @endif
+            @if ($navHas('waiters'))
+                {!! $navLink('admin.team', $navR, 'Meseros', 'team', 'admin.team*') !!}
+            @endif
             @if ($navUser->is_admin)
+                {!! $navLink('admin.rcards', $navR, 'Tarjetas', 'card', 'admin.rcards*') !!}
                 {!! $navLink('admin.print', $navR, 'Imprimir tarjetas', 'print', 'admin.print*') !!}
             @endif
         @endif
@@ -404,7 +408,9 @@
     @if ($navR && $navCan('manage'))
         {!! $tabLink('admin.dashboard', $navR, 'Inicio', 'home', 'admin.dashboard') !!}
         {!! $tabLink('admin.messages', $navR, 'Mensajes', 'msg', 'admin.messages*', $pendingBadge) !!}
-        {!! $tabLink('admin.team', $navR, 'Meseros', 'team', 'admin.team*') !!}
+        @if ($navHas('waiters'))
+            {!! $tabLink('admin.team', $navR, 'Meseros', 'team', 'admin.team*') !!}
+        @endif
     @endif
     @if ($navReports)
         {!! $tabLink('admin.reports', ['r' => $navR->slug], 'Reportes', 'report', 'admin.reports*') !!}

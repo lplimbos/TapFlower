@@ -96,6 +96,26 @@ class Team
         return $card->refresh();
     }
 
+    /**
+     * The restaurant no longer has the waiters module: every card a waiter holds goes back to the
+     * waiter's branch with no waiter. Assignments are closed and reopened, so past visits stay
+     * credited to the waiter; the waiters themselves are kept, ready if the module comes back.
+     *
+     * @return int cards moved
+     */
+    public function releaseWaiterCards(Restaurant $restaurant): int
+    {
+        $cards = Card::where('restaurant_id', $restaurant->id)->where('status', 'active')->whereNotNull('waiter_id')->get();
+
+        DB::transaction(function () use ($cards, $restaurant) {
+            foreach ($cards as $card) {
+                $card->assignTo($restaurant, null, branch: $card->branch_id ? Branch::find($card->branch_id) : null);
+            }
+        });
+
+        return $cards->count();
+    }
+
     /** @return \Illuminate\Support\Collection<int, Card> */
     public function cardsHeldBy(Waiter $waiter)
     {

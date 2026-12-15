@@ -10,7 +10,8 @@ use App\Models\Restaurant;
  *
  *  - Page modules are blocks of the diner tap page. The owner turns granted ones on/off and orders
  *    them in Admin → Contenido (restaurants.enabled_blocks); a block that isn't granted never shows.
- *  - Other modules are admin features (weekly reports).
+ *  - Other modules are admin features: weekly reports, and waiters (cards held by each waiter, with
+ *    per-waiter stats). Without waiters, a restaurant's cards belong to a branch only.
  *
  * Each module names the admin screen where its entries are edited, if it has one. Adding a module:
  * a key here, its block in TapPage/tap.page (page modules), its screen and routes behind
@@ -26,6 +27,7 @@ final class Modules
         'reviews' => ['Reseñas', 'Enlaces de reseñas y «Avisar al gerente».', true, 'admin.branches'],
         'branches' => ['Sucursales', 'Direcciones, teléfonos y cómo llegar.', true, 'admin.branches'],
         'wifi' => ['Wi-Fi', 'Red y contraseña del Wi-Fi.', true, 'admin.wifi'],
+        'waiters' => ['Meseros', 'Cada tarjeta de un mesero: visitas, encuestas y reseñas por mesero. Sin este módulo, las tarjetas son de la sucursal.', false, 'admin.team'],
         'reports' => ['Reportes semanales', 'Reporte de cada semana por mesero y sucursal, por correo y en el admin.', false, 'admin.reports'],
     ];
 

@@ -69,6 +69,7 @@
     $maxDay = max(1, max(array_column($d['visits']['by_day'], 'visits') ?: [0]));
     $waiters = collect($d['waiters'])->filter(fn ($w) => $w['id'] !== null)->take(5);
     $maxW = max(1, $waiters->max('visits') ?? 0);
+    $perWaiter = $restaurant->hasModule('waiters');
     $tz = $restaurant->timezone ?: 'America/Mexico_City';
     $today = \Carbon\CarbonImmutable::now($tz)->toDateString();
 @endphp
@@ -152,10 +153,11 @@
                 <div class="calm"><span>Nada que destaque por ahora.@if ($d['survey']['ratings'] < WR::MIN_SAMPLE) <span class="muted">Todavía hay pocas respuestas para sacar conclusiones.</span>@endif</span></div>
             @endforelse
         </section>
+        @if ($perWaiter)
         <section>
             <div class="sec-head"><h2>Meseros esta semana</h2>@if (auth()->user()->allows('manage', $restaurant))<a href="{{ route('admin.team', $restaurant) }}">Ver todos</a>@endif</div>
             @if ($waiters->isEmpty())
-                <p class="muted">Aún no hay visitas con tarjetas asignadas a meseros. @if (auth()->user()->allows('manage', $restaurant))<a href="{{ route('admin.rcards', $restaurant) }}">Asignar tarjetas</a>@endif</p>
+                <p class="muted">Aún no hay visitas con tarjetas asignadas a meseros. @if (auth()->user()->is_admin)<a href="{{ route('admin.rcards', $restaurant) }}">Asignar tarjetas</a>@endif</p>
             @else
                 <table class="wtable keep">
                     <thead><tr><th>Mesero</th><th>Visitas</th><th>Calif.</th><th>Reseñas</th></tr></thead>
@@ -172,12 +174,13 @@
                 </table>
             @endif
         </section>
+        @endif
     </div>
     <section>
         <div class="sec-head"><h2>Mensajes para el gerente</h2><a href="{{ route('admin.messages', $restaurant) }}">Ir a mensajes</a></div>
         @forelse ($pending as $m)
             <div class="msg">
-                <div class="meta">{{ $m->created_at->timezone($tz)->locale('es')->isoFormat('ddd D MMM, HH:mm') }}, {{ $m->waiter?->name ?? 'sin mesero' }}@if ($m->contact_phone || $m->contact_email) <span class="pill">Dejó contacto</span>@endif</div>
+                <div class="meta">{{ $m->created_at->timezone($tz)->locale('es')->isoFormat('ddd D MMM, HH:mm') }}{{ $perWaiter ? ', '.($m->waiter?->name ?? 'sin mesero') : '' }}@if ($m->contact_phone || $m->contact_email) <span class="pill">Dejó contacto</span>@endif</div>
                 <p>{{ $m->message }}</p>
             </div>
         @empty

@@ -43,7 +43,7 @@
 
     <tr><td style="padding:18px 22px 6px;">
         <table role="presentation" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:1.7;color:#10263f;">
-            <tr><td style="color:#586d82;padding-right:14px;">Mesero</td><td>{{ $a['waiter'] ?: 'Sin asignar' }}</td></tr>
+            @if ($a['per_waiter'] ?? true)<tr><td style="color:#586d82;padding-right:14px;">Mesero</td><td>{{ $a['waiter'] ?: 'Sin asignar' }}</td></tr>@endif
             @if ($a['card'])<tr><td style="color:#586d82;padding-right:14px;">Tarjeta</td><td>{{ $a['card'] }}@if ($a['via']) ({{ $a['via'] }})@endif</td></tr>@endif
             @if ($a['language'])<tr><td style="color:#586d82;padding-right:14px;">Idioma</td><td>{{ $a['language'] === 'en' ? 'Inglés' : 'Español' }}</td></tr>@endif
             @foreach ($a['others'] as $o)

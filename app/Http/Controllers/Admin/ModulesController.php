@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Restaurant;
+use App\Services\Team;
 use App\Support\Modules;
 use Illuminate\Http\Request;
 
@@ -17,7 +18,7 @@ class ModulesController extends Controller
         ]);
     }
 
-    public function update(Request $request, Restaurant $restaurant)
+    public function update(Request $request, Restaurant $restaurant, Team $team)
     {
         $data = $request->validate([
             'modules' => ['nullable', 'array'],
@@ -41,11 +42,16 @@ class ModulesController extends Controller
             'enabled_blocks' => $blocks ?: $restaurant->enabled_blocks,
         ]);
 
+        // Without the waiters module, cards belong to their branch only.
+        $released = in_array('waiters', $before, true) && ! in_array('waiters', $modules, true)
+            ? $team->releaseWaiterCards($restaurant) : 0;
+
         $added = array_map([Modules::class, 'label'], array_diff($modules, $before));
         $removed = array_map([Modules::class, 'label'], array_diff($before, $modules));
         $what = array_filter([
             $added ? 'activado: '.implode(', ', $added) : null,
             $removed ? 'quitado: '.implode(', ', $removed) : null,
+            $released ? "{$released} tarjeta(s) de meseros quedaron solo con su sucursal" : null,
         ]);
 
         return back()->with('status', "{$restaurant->name}: ".($what ? implode('; ', $what) : 'sin cambios').'.');

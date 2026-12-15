@@ -11,6 +11,7 @@ use App\Models\Waiter;
 use App\Services\Reports\WeeklyReport;
 use App\Services\Team;
 use App\Support\CardCode;
+use App\Support\Modules;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -18,7 +19,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
-/** Waiters (Equipo) and the restaurant's cards (Tarjetas): who holds which card. */
+/**
+ * Waiters (Meseros, waiters module) and the restaurant's cards (Tarjetas, Marketing Sunflower only):
+ * who holds which card. Owners and managers see each waiter's card codes but no card options.
+ * Without the waiters module a card belongs to a branch only.
+ */
 class TeamController extends Controller
 {
     public function __construct(private Team $team) {}
@@ -64,7 +69,7 @@ class TeamController extends Controller
         }
 
         $card = null;
-        if (! empty($data['card'])) {
+        if (! empty($data['card']) && $request->user()->is_admin) {
             $card = Card::where('restaurant_id', $restaurant->id)->spare()->where('code', CardCode::normalize($data['card']))->first();
             if (! $card) {
                 return back()->withErrors(['card' => 'Esa tarjeta ya no está libre. Elija otra.'])->withInput();
@@ -86,7 +91,9 @@ class TeamController extends Controller
 
         return $card
             ? back()->with('status', "{$waiter->name} agregado con la tarjeta {$card->code}.")->with('new_card', ['code' => $card->code, 'name' => $waiter->name])
-            : back()->with('status', "{$waiter->name} agregado. Ahora puede darle una tarjeta en «Tarjetas».");
+            : back()->with('status', $request->user()->is_admin
+                ? "{$waiter->name} agregado. Puede darle una tarjeta en «Tarjetas»."
+                : "{$waiter->name} agregado. Marketing Sunflower le asigna su tarjeta.");
     }
 
     public function updateWaiter(Request $request, Restaurant $restaurant, Waiter $waiter)
@@ -137,7 +144,10 @@ class TeamController extends Controller
             'cards' => $cards,
             'use' => $use,
             'filter' => $filter,
-            'waiters' => Waiter::where('restaurant_id', $restaurant->id)->where('active', true)->with('branch')->orderBy('name')->get(),
+            'waiters' => Modules::has($restaurant, 'waiters')
+                ? Waiter::where('restaurant_id', $restaurant->id)->where('active', true)->with('branch')->orderBy('name')->get()
+                : collect(),
+            'perWaiter' => Modules::has($restaurant, 'waiters'),
             'branches' => $restaurant->branches()->where('active', true)->get(),
             'counts' => [
                 'todas' => Card::where('restaurant_id', $restaurant->id)->count(),
@@ -175,7 +185,7 @@ class TeamController extends Controller
 
         return back()->with('status', $waiter
             ? "Tarjeta {$card->code}: ahora la tiene {$waiter->name}."
-            : "Tarjeta {$card->code}: sin mesero (".($branch?->name ?? 'sucursal principal').').');
+            : "Tarjeta {$card->code}: ".(Modules::has($restaurant, 'waiters') ? 'sin mesero, ' : '').($branch?->name ?? 'sucursal principal').'.');
     }
 
     public function status(Request $request, Restaurant $restaurant, string $code)
@@ -187,7 +197,7 @@ class TeamController extends Controller
         $enable ? $this->team->enableCard($card, $restaurant) : $this->team->disableCard($card, $restaurant);
 
         return back()->with('status', $enable
-            ? "Tarjeta {$card->code} activada, sin mesero."
+            ? "Tarjeta {$card->code} activada".(Modules::has($restaurant, 'waiters') ? ', sin mesero.' : '.')
             : "Tarjeta {$card->code} desactivada: ya no abre la página. Su historial se conserva.");
     }
 
@@ -226,11 +236,15 @@ class TeamController extends Controller
         return $id ? Branch::where('restaurant_id', $restaurant->id)->find($id) : null;
     }
 
-    /** @return list<string> */
+    /** Waiters only with the waiters module; otherwise a card goes to a branch. @return list<string> */
     private function holderOptions(Restaurant $restaurant): array
     {
+        $waiters = Modules::has($restaurant, 'waiters')
+            ? Waiter::where('restaurant_id', $restaurant->id)->where('active', true)->pluck('id')->map(fn ($id) => "w:{$id}")
+            : [];
+
         return [
-            ...Waiter::where('restaurant_id', $restaurant->id)->where('active', true)->pluck('id')->map(fn ($id) => "w:{$id}"),
+            ...$waiters,
             ...$restaurant->branches()->where('active', true)->pluck('id')->map(fn ($id) => "b:{$id}"),
         ];
     }
