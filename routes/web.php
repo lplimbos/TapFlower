@@ -98,14 +98,19 @@ Route::prefix('admin')->middleware([SecurityHeaders::class, AdminKey::class])->g
             Route::post('posiciones', [CardPrintController::class, 'layout'])->name('admin.print.layout');
             Route::post('restaurar', [CardPrintController::class, 'reset'])->name('admin.print.reset');
         });
-        Route::middleware('restaurant.access:manage')->group(function () {
-            Route::get('/', [DashboardController::class, 'show'])->name('admin.dashboard');
-            Route::get('equipo', [TeamController::class, 'waiters'])->name('admin.team');
-            Route::post('equipo', [TeamController::class, 'storeWaiter'])->name('admin.team.store');
-            Route::post('equipo/{waiter}', [TeamController::class, 'updateWaiter'])->name('admin.team.update')->whereNumber('waiter');
+        // Handing out and disabling cards is a Marketing Sunflower service; owners see their waiters' codes.
+        Route::middleware('restaurant.access:admin')->group(function () {
             Route::get('tarjetas', [TeamController::class, 'cards'])->name('admin.rcards');
             Route::post('tarjetas/asignar', [TeamController::class, 'assign'])->name('admin.rcards.assign');
             Route::post('tarjetas/{code}/estado', [TeamController::class, 'status'])->name('admin.rcards.status')->where('code', '[A-Za-z0-9]{1,12}');
+        });
+        Route::middleware('restaurant.access:manage')->group(function () {
+            Route::get('/', [DashboardController::class, 'show'])->name('admin.dashboard');
+            Route::middleware('module:waiters')->group(function () {
+                Route::get('equipo', [TeamController::class, 'waiters'])->name('admin.team');
+                Route::post('equipo', [TeamController::class, 'storeWaiter'])->name('admin.team.store');
+                Route::post('equipo/{waiter}', [TeamController::class, 'updateWaiter'])->name('admin.team.update')->whereNumber('waiter');
+            });
             Route::get('mensajes', [MessageController::class, 'index'])->name('admin.messages');
             Route::post('mensajes/{message}', [MessageController::class, 'update'])->name('admin.messages.update')->whereNumber('message');
         });

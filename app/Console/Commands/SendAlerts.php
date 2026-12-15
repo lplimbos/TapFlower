@@ -121,6 +121,7 @@ class SendAlerts extends Command
             'restaurant' => $restaurant->name,
             'branch' => $branchId ? $restaurant->branches()->whereKey($branchId)->value('name') : null,
             'waiter' => $waiterId ? Waiter::whereKey($waiterId)->value('name') : null,
+            'per_waiter' => $restaurant->hasModule('waiters'),
             'card' => $cardId ? Card::whereKey($cardId)->value('code') : null,
             'via' => match ($view?->type) { 'tap' => 'chip NFC', 'scan' => 'código QR', 'visit' => 'enlace', default => null },
             'when' => $when ? \Illuminate\Support\Carbon::parse($when)->timezone($tz)->locale('es')->translatedFormat('l j \d\e F, H:i') : null,

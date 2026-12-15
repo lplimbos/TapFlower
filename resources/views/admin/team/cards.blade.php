@@ -2,7 +2,7 @@
 @section('title', 'Tarjetas')
 @section('content')
 @php
-    $holderSelect = function ($name, $selected, $form = null) use ($waiters, $branches) {
+    $holderSelect = function ($name, $selected, $form = null) use ($waiters, $branches, $perWaiter) {
         $html = '<select name="'.e($name).'"'.($form ? ' form="'.e($form).'"' : '').' aria-label="Quién la tiene">';
         if ($waiters->isNotEmpty()) {
             $html .= '<optgroup label="Mesero">';
@@ -13,10 +13,11 @@
             }
             $html .= '</optgroup>';
         }
-        $html .= '<optgroup label="Sin mesero">';
+        $html .= '<optgroup label="'.($perWaiter ? 'Sin mesero' : 'Sucursal').'">';
         foreach ($branches as $b) {
             $v = 'b:'.$b->id;
-            $html .= '<option value="'.$v.'"'.($selected === $v ? ' selected' : '').'>Sin mesero'.($branches->count() > 1 ? ' · '.e($b->name) : '').'</option>';
+            $text = $perWaiter ? 'Sin mesero'.($branches->count() > 1 ? ' · '.e($b->name) : '') : e($b->name);
+            $html .= '<option value="'.$v.'"'.($selected === $v ? ' selected' : '').'>'.$text.'</option>';
         }
         return $html.'</optgroup></select>';
     };
@@ -34,13 +35,13 @@
             <div><label>Para</label>{!! $holderSelect('holder', old('holder', $waiters->isNotEmpty() ? 'w:'.$waiters->first()->id : 'b:'.$default?->id)) !!}</div>
             <div style="flex:0 0 auto"><button type="submit">Asignar</button></div>
         </div>
-        <p class="muted">Escriba el código de 6 letras impreso en la tarjeta. Reasignar es un cambio de datos: no hay que reimprimir ni reescribir el chip. @if ($waiters->isEmpty())Agregue meseros en <a href="{{ route('admin.team', $restaurant) }}">Equipo</a>.@endif</p>
+        <p class="muted">Escriba el código de 6 letras impreso en la tarjeta. Reasignar es un cambio de datos: no hay que reimprimir ni reescribir el chip. @if (! $perWaiter){{ $restaurant->name }} no tiene el módulo Meseros: cada tarjeta es de una sucursal.@elseif ($waiters->isEmpty())Agregue meseros en <a href="{{ route('admin.team', $restaurant) }}">Meseros</a>.@endif</p>
     </form>
 </section>
 
 <section>
     <div class="tabs">
-        @foreach (['todas' => 'Todas', 'sin-mesero' => 'Sin mesero', 'desactivadas' => 'Desactivadas'] as $k => $label)
+        @foreach (array_filter(['todas' => 'Todas', 'sin-mesero' => $perWaiter ? 'Sin mesero' : null, 'desactivadas' => 'Desactivadas']) as $k => $label)
             <a href="{{ route('admin.rcards', [$restaurant, 'ver' => $k]) }}" @class(['on' => $filter === $k])>{{ $label }} ({{ $counts[$k] }})</a>
         @endforeach
     </div>
@@ -48,7 +49,7 @@
         <p class="muted">No hay tarjetas aquí. Los lotes se crean en <a href="{{ route('admin.cards') }}">Lotes</a>.</p>
     @else
     <table>
-        <thead><tr><th>Código</th><th>Quién la tiene</th><th>Uso</th><th>Estado</th><th></th></tr></thead>
+        <thead><tr><th>Código</th><th>{{ $perWaiter ? 'Quién la tiene' : 'Sucursal' }}</th><th>Uso</th><th>Estado</th><th></th></tr></thead>
         <tbody>
         @foreach ($cards as $c)
             @php($u = $use->get($c->id))

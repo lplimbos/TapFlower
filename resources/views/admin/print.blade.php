@@ -30,7 +30,11 @@
 <section>
     <h2>Tarjetas con mesero</h2>
     @if ($cards->isEmpty())
+        @if ($restaurant->hasModule('waiters'))
         <p class="muted">Ninguna tarjeta tiene mesero todavía. Agregue meseros y deles una tarjeta en <a href="{{ route('admin.team', $restaurant) }}">Meseros</a>.</p>
+        @else
+        <p class="muted">{{ $restaurant->name }} no tiene el módulo Meseros: sus tarjetas son de la sucursal y no llevan nombre. Este diseño con nombre es para restaurantes con meseros.</p>
+        @endif
     @else
         <form method="get" action="{{ route('admin.print.pdf', $restaurant) }}">
             <table>

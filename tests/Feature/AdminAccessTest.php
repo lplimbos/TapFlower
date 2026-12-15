@@ -35,7 +35,7 @@ class AdminAccessTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         config(['tapflower.admin_key' => self::KEY, 'tapflower.admin_email' => 'admin@example.test']);
         $this->tuna = Restaurant::where('slug', 'tunaazul')->firstOrFail();
-        $this->other = Restaurant::create(['slug' => 'otro', 'name' => 'Otro Lugar', 'enabled_blocks' => ['menu'], 'modules' => ['menu', 'survey', 'reports']]);
+        $this->other = Restaurant::create(['slug' => 'otro', 'name' => 'Otro Lugar', 'enabled_blocks' => ['menu'], 'modules' => ['menu', 'survey', 'waiters', 'reports']]);
         Branch::create(['restaurant_id' => $this->other->id, 'slug' => 'centro', 'name' => 'Centro', 'is_default' => true]);
     }
 
@@ -51,7 +51,7 @@ class AdminAccessTest extends TestCase
     private function pages(string $slug): array
     {
         return [
-            "/admin/r/{$slug}/equipo" => 'manage', "/admin/r/{$slug}/tarjetas" => 'manage', "/admin/r/{$slug}/mensajes" => 'manage',
+            "/admin/r/{$slug}/equipo" => 'manage', "/admin/r/{$slug}/mensajes" => 'manage',
             "/admin/reportes/{$slug}/2026-11-16" => 'manage', "/admin/reportes/{$slug}/2026-11-16/csv" => 'manage',
             "/admin/r/{$slug}/pagina" => 'content', "/admin/r/{$slug}/sucursales" => 'content', "/admin/r/{$slug}/diseno" => 'content', "/admin/r/{$slug}/encuesta" => 'content',
         ];
@@ -131,7 +131,10 @@ class AdminAccessTest extends TestCase
         $this->actingAs($owner)->post('/admin/reportes/otro/destinatarios', ['report_email' => 'x@example.test'])->assertNotFound();
         // Through their own restaurant's URL, with another restaurant's ids.
         $this->actingAs($owner)->post("/admin/r/tunaazul/mensajes/{$theirMsg->id}", ['handled' => 1])->assertNotFound();
-        $this->actingAs($owner)->post('/admin/r/tunaazul/tarjetas/asignar', ['code' => 'H4N7PQ', 'holder' => 'b:'.$this->tuna->defaultBranch()->id])->assertSessionHasErrors('code');
+        // Card options are Marketing Sunflower's, even for the owner's own restaurant.
+        $this->actingAs($owner)->get('/admin/r/tunaazul/tarjetas')->assertNotFound();
+        $this->actingAs($owner)->post('/admin/r/tunaazul/tarjetas/asignar', ['code' => 'H4N7PQ', 'holder' => 'b:'.$this->tuna->defaultBranch()->id])->assertNotFound();
+        $this->actingAs($owner)->post('/admin/r/tunaazul/tarjetas/H4N7PQ/estado', ['action' => 'desactivar'])->assertNotFound();
 
         $this->assertSame('Otro Lugar', $this->other->refresh()->name);
         $this->assertSame('active', $card->refresh()->status);

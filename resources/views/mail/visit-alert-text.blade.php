@@ -23,7 +23,9 @@ Sin datos de contacto (mensaje anónimo).
 @endif
 
 @endforeach
+@if ($a['per_waiter'] ?? true)
 Mesero: {{ $a['waiter'] ?: 'Sin asignar' }}
+@endif
 @if ($a['card'])
 Tarjeta: {{ $a['card'] }}@if ($a['via']) ({{ $a['via'] }})@endif
 

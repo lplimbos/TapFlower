@@ -12,7 +12,7 @@
 @forelse ($messages as $m)
 <section @style(['opacity:.7' => $m->handled_at])>
     <div class="muted" style="margin-bottom:.4rem">
-        {{ implode(', ', array_filter([$m->created_at->timezone($tz)->locale('es')->isoFormat('ddd D MMM YYYY, HH:mm'), $m->branch?->name, $m->waiter?->name ?? 'Sin mesero asignado', $m->locale === 'en' ? 'en inglés' : null])) }}
+        {{ implode(', ', array_filter([$m->created_at->timezone($tz)->locale('es')->isoFormat('ddd D MMM YYYY, HH:mm'), $m->branch?->name, $restaurant->hasModule('waiters') ? ($m->waiter?->name ?? 'Sin mesero asignado') : null, $m->locale === 'en' ? 'en inglés' : null])) }}
         @if ($m->handled_at) <span class="pill ok">Atendido {{ $m->handled_at->timezone($tz)->locale('es')->isoFormat('D MMM') }}</span>@endif
     </div>
     <div style="white-space:pre-wrap;font-size:1.05rem;line-height:1.5;margin-bottom:.6rem">{{ $m->message }}</div>
