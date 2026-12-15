@@ -98,6 +98,7 @@ class TapPage
             'mode' => $mode,
             'themeColor' => Theme::isHex($base['band'] ?? null) ? $base['band'] : '#163a63',
             'edge' => Theme::edge($branding),
+            'style' => Theme::style($branding),
             'preview' => $preview,
             'fonts' => $this->fonts((array) ($branding['fonts'] ?? [])),
             'card' => $card,
@@ -161,6 +162,9 @@ class TapPage
             $value = (string) ($fonts[$key] ?? '');
             $defaults[$key] = preg_match('/^[A-Za-z0-9 ",\-]{1,200}$/', $value) ? $value : $fallback;
         }
+        // Optional label font (names, prices, tabs); the body font when the design doesn't set one.
+        $label = (string) ($fonts['label'] ?? '');
+        $defaults['label'] = preg_match('/^[A-Za-z0-9 ",\-]{1,200}$/', $label) ? $label : $defaults['body'];
 
         return $defaults;
     }

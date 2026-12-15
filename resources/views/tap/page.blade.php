@@ -47,6 +47,7 @@
   --display: {!! $fonts['display'] !!};
   --body: {!! $fonts['body'] !!};
   --script: {!! $fonts['script'] !!};
+  --label: {!! $fonts['label'] !!};
   --art-h: min(78vw, 420px);
   color-scheme: {{ $mode === 'dark' ? 'dark' : 'light' }};
 }
@@ -241,8 +242,11 @@ main .wrap > .section:first-child::before, main .wrap > style:first-child + .sec
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .hero-art img, .page-art img { animation: none; } }
 </style>
+@if ($style === 'street')
+@include('tap.styles.street')
+@endif
 </head>
-<body @class(['edge-'.$edge, 'hero-bg' => $heroBg])>
+<body @class(['edge-'.$edge, 'style-'.$style => $style !== 'default', 'hero-bg' => $heroBg])>
 @if ($heroBg)
 <div class="page-art" aria-hidden="true"><img src="{{ $branding['hero_image'] }}" alt="" width="{{ $heroSize[0] }}" height="{{ $heroSize[1] }}" fetchpriority="high"></div>
 @endif
