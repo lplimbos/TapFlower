@@ -15,7 +15,7 @@
 .controls input[type=color]{height:2.5rem;padding:.2rem}
 @endsection
 @section('content')
-<h1>Imprimir tarjetas · {{ $restaurant->name }}</h1>
+<h1>Imprimir tarjetas</h1>
 
 @unless ($worksHere)
 <div class="error" role="alert"><span>Este es un servidor de pruebas: las tarjetas apuntan a <code>{{ $baseUrl }}</code>, donde los códigos de aquí pueden no existir. Úselo para revisar el diseño; para mandar a imprenta, descargue el PDF en producción.</span></div>

@@ -2,7 +2,7 @@
 @section('title', 'Sucursales')
 @section('content')
 @use('App\Http\Controllers\Admin\RestaurantController', 'RC')
-<h1>Sucursales · {{ $restaurant->name }}</h1>
+<h1>Sucursales</h1>
 <p class="muted">La sucursal principal es la que abre /{{ $restaurant->slug }} y la de las tarjetas sin mesero. Una sucursal sin enlaces de reseña propios muestra los de la principal.</p>
 
 @foreach ($branches as $b)

@@ -2,18 +2,18 @@
 @section('title', 'Equipo')
 @section('head')
 .tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.7rem;margin-bottom:1rem}
-.tops div{background:var(--sun-soft);border-radius:12px;padding:.7rem .9rem;display:flex;flex-direction:column}
-.tops small{font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
-.tops b{font-family:var(--serif);font-size:1.3rem;color:var(--seed);overflow-wrap:anywhere}
+.tops div{background:var(--wash);border-radius:var(--r-md);padding:.75rem .95rem;display:flex;flex-direction:column;gap:.1rem}
+.tops small{font-size:.84rem;font-weight:600;color:var(--muted)}
+.tops b{font-family:var(--serif);font-size:1.35rem;color:var(--heading);overflow-wrap:anywhere;line-height:1.2}
 .tops span{font-size:.86rem;color:var(--muted)}
 .stats td.visits{min-width:9rem}
-.stats .bar{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,var(--line) 70%,var(--sun-soft));margin:.2rem 0}
+.stats .bar{display:block;height:5px;border-radius:3px;background:var(--wash);margin:.25rem 0;max-width:14rem}
 .stats .bar i{display:block;height:100%;border-radius:3px;background:var(--sun-deep)}
 .stats td .muted{font-size:.8rem}
 .stats tr.none td{opacity:.7}
 @endsection
 @section('content')
-<h1>Equipo · {{ $restaurant->name }}</h1>
+<h1>Meseros</h1>
 
 @if (session('new_card') && auth()->user()->is_admin && \App\Support\CardTemplate::for($restaurant))
 <section>

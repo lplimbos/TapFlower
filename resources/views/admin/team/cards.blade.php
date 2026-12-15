@@ -23,7 +23,7 @@
     $default = $restaurant->defaultBranch();
     $tz = $restaurant->timezone ?: 'America/Mexico_City';
 @endphp
-<h1>Tarjetas · {{ $restaurant->name }}</h1>
+<h1>Tarjetas</h1>
 
 <section>
     <h2>Dar una tarjeta</h2>

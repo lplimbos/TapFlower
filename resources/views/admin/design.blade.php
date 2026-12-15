@@ -34,7 +34,7 @@
     $badge = array_values(array_filter((array) ($b['logo_badge'] ?? []), 'is_string'));
     $customOn = old('color', in_array(strtolower((string) $current), $choices, true) ? strtolower((string) $current) : 'custom') === 'custom';
 @endphp
-<h1>Diseño · {{ $restaurant->name }}</h1>
+<h1>Diseño</h1>
 <p class="muted">Lo que puede ajustar usted mismo. La vista previa de la derecha es la página real, pero no cuenta visitas ni guarda respuestas. Para un cambio de diseño más grande (otra paleta, otras letras), escríbanos.</p>
 
 <p class="mobile-preview"><a class="btn small secondary" href="{{ route('admin.design.preview', $restaurant) }}" target="_blank" rel="noopener">Ver la vista previa ↗</a></p>

@@ -2,7 +2,7 @@
 @section('title', 'Encuesta')
 @section('content')
 @use('App\Http\Controllers\Admin\SurveyAdminController', 'SC')
-<h1>Encuesta · {{ $restaurant->name }}</h1>
+<h1>Encuesta</h1>
 
 <section>
     <h2>Cómo se muestra</h2>
