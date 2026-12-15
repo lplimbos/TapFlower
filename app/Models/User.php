@@ -25,12 +25,13 @@ class User extends Authenticatable
 
     protected $guarded = [];
 
-    public const ROLES = ['owner' => 'Dueño', 'manager' => 'Gerente'];
+    public const ROLES = ['owner' => 'Dueño', 'manager' => 'Gerente', 'editor' => 'Editor (menú y eventos)'];
 
     /** What each role may do in its restaurants. */
     public const ABILITIES = [
-        'owner' => ['manage', 'content'],
+        'owner' => ['manage', 'content', 'edit'],
         'manager' => ['manage'],
+        'editor' => ['edit'],                // menu and events only
     ];
 
     protected function casts(): array
@@ -53,7 +54,7 @@ class User extends Authenticatable
         return $this->belongsToMany(Restaurant::class)->withPivot('role')->withTimestamps();
     }
 
-    /** 'admin', 'owner', 'manager' or null (no access). */
+    /** 'admin', 'owner', 'manager', 'editor' or null (no access). */
     public function roleFor(Restaurant $restaurant): ?string
     {
         if ($this->is_admin) {
@@ -63,7 +64,7 @@ class User extends Authenticatable
         return $this->restaurants()->whereKey($restaurant->id)->first()?->pivot->role;
     }
 
-    /** May this user do $ability ('manage', 'content' or 'admin') in $restaurant (or globally)? */
+    /** May this user do $ability ('manage', 'content', 'edit' or 'admin') in $restaurant (or globally)? */
     public function allows(string $ability, ?Restaurant $restaurant = null): bool
     {
         if (! $this->active) {

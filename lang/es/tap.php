@@ -6,6 +6,7 @@ return [
     'menu_title' => 'Ver menú',
     'menu_sub' => 'Platillos, bebidas y precios',
     'menu_heading' => 'Menú',
+    'menu_sold_out' => 'Agotado',
     'menu_full' => 'Ver el menú completo',
     'events_next' => 'Próxima edición',
     'events_library' => 'La colección',

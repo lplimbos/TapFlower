@@ -250,6 +250,15 @@
 @php
     $navPending = $navR ? \App\Models\ManagerMessage::where('restaurant_id', $navR->id)->whereNull('handled_at')->count() : 0;
     $navCan = fn (string $a) => $navUser && $navUser->allows($a, $navR);
+    $navHas = fn (string $m) => $navR && $navR->hasModule($m);
+    $navReports = $navR && $navCan('manage') && $navHas('reports');
+    // One nav entry per module the restaurant has (granted in Agencia → Módulos), each with its own screen.
+    $navMods = $navR ? array_filter([
+        ($navCan('edit') && $navHas('menu')) ? ['admin.menu', 'Menú', 'menu'] : null,
+        ($navCan('edit') && $navHas('events')) ? ['admin.events', 'Eventos', 'event'] : null,
+        ($navCan('content') && $navHas('survey')) ? ['admin.survey', 'Encuesta', 'survey'] : null,
+        ($navCan('content') && $navHas('wifi')) ? ['admin.wifi', 'Wi-Fi', 'wifi'] : null,
+    ]) : [];
     $ico = fn (string $d) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$d.'</svg>';
     $icons = [
         'home' => '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
@@ -266,6 +275,10 @@
         'print' => '<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
         'brush' => '<path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12.5 6.5l5 5"/>',
         'store' => '<path d="M4 9l1.5-5h13L20 9"/><path d="M4 9h16v2a3 3 0 01-5.3 2 3 3 0 01-5.4 0A3 3 0 014 11z"/><path d="M5.5 13.5V20h13v-6.5"/>',
+        'menu' => '<path d="M7 3v8a2 2 0 002 2v8M5 3v5M9 3v5"/><path d="M17 21V3c-2 1-3 3.5-3 7h3"/>',
+        'event' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"/>',
+        'modules' => '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><path d="M17.25 14v6.5M14 17.25h6.5"/>',
+        'wifi' => '<path d="M2.5 9a14 14 0 0119 0"/><path d="M5.5 12.5a9.5 9.5 0 0113 0"/><path d="M8.7 16a5 5 0 016.6 0"/><circle cx="12" cy="19.3" r="1"/>',
         'more' => '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
     ];
     $navLink = function (string $route, $params, string $label, string $icon, string $match, string $extra = '') use ($ico, $icons) {
@@ -331,7 +344,9 @@
         @if ($navR && $navCan('manage'))
             {!! $navLink('admin.dashboard', $navR, 'Inicio', 'home', 'admin.dashboard') !!}
         @endif
-        {!! $navLink('admin.reports', $navR ? ['r' => $navR->slug] : [], 'Reportes', 'report', 'admin.reports*') !!}
+        @if ($navReports)
+            {!! $navLink('admin.reports', ['r' => $navR->slug], 'Reportes', 'report', 'admin.reports*') !!}
+        @endif
         @if ($navR && $navCan('manage'))
             {!! $navLink('admin.messages', $navR, 'Mensajes', 'msg', 'admin.messages*', $pendingBadge) !!}
             <div class="grp">Equipo y tarjetas</div>
@@ -345,14 +360,20 @@
             <div class="grp">Página del comensal</div>
             {!! $navLink('admin.page', $navR, 'Contenido', 'page', 'admin.page*') !!}
             {!! $navLink('admin.design', $navR, 'Diseño', 'brush', 'admin.design*') !!}
-            {!! $navLink('admin.survey', $navR, 'Encuesta', 'survey', 'admin.survey*') !!}
             {!! $navLink('admin.branches', $navR, 'Sucursales', 'pin', 'admin.branches*') !!}
+        @endif
+        @if ($navMods)
+            <div class="grp">Módulos</div>
+            @foreach ($navMods as [$route, $label, $icon])
+                {!! $navLink($route, $navR, $label, $icon, $route.'*') !!}
+            @endforeach
         @endif
         </nav>
         @if ($navUser?->is_admin)
             <nav class="agency" aria-label="Marketing Sunflower">
                 <div class="grp">Marketing Sunflower</div>
                 {!! $navLink('admin.restaurants', [], 'Restaurantes', 'store', 'admin.restaurants*') !!}
+                {!! $navLink('admin.modules', [], 'Módulos', 'modules', 'admin.modules*') !!}
                 {!! $navLink('admin.users', [], 'Usuarios', 'users', 'admin.users*') !!}
                 {!! $navLink('admin.cards', [], 'Lotes de códigos', 'batch', 'admin.cards*') !!}
                 {!! $navLink('admin.check', [], 'Revisar tarjeta', 'check', 'admin.check*') !!}
@@ -383,7 +404,11 @@
         {!! $tabLink('admin.messages', $navR, 'Mensajes', 'msg', 'admin.messages*', $pendingBadge) !!}
         {!! $tabLink('admin.team', $navR, 'Meseros', 'team', 'admin.team*') !!}
     @endif
-    {!! $tabLink('admin.reports', $navR ? ['r' => $navR->slug] : [], 'Reportes', 'report', 'admin.reports*') !!}
+    @if ($navReports)
+        {!! $tabLink('admin.reports', ['r' => $navR->slug], 'Reportes', 'report', 'admin.reports*') !!}
+    @elseif ($navR && ! $navCan('manage') && $navCan('edit') && $navHas('menu'))
+        {!! $tabLink('admin.menu', $navR, 'Menú', 'menu', 'admin.menu*') !!}
+    @endif
     <label for="navt">{!! $ico($icons['more']) !!}<span>Más</span></label>
 </nav>
 @unless ($theme->branded())

@@ -6,6 +6,7 @@ return [
     'menu_title' => 'See the menu',
     'menu_sub' => 'Dishes, drinks and prices',
     'menu_heading' => 'Menu',
+    'menu_sold_out' => 'Sold out',
     'menu_full' => 'See the full menu',
     'events_next' => 'Next edition',
     'events_library' => 'The collection',

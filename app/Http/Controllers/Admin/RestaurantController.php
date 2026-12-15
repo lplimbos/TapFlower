@@ -6,11 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Restaurant;
 use App\Services\TapPage;
+use App\Support\Modules;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/** The restaurant's page content (Página) and its branches (Sucursales). */
+/** The restaurant's page-wide content (Contenido: blocks, social, texts) and its branches (Sucursales). Each module's own entries have their own screen (Menú, Eventos, Encuesta, Wi-Fi). */
 class RestaurantController extends Controller
 {
     public const SOCIAL = ['instagram' => 'Instagram', 'facebook' => 'Facebook', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'x' => 'X', 'whatsapp' => 'WhatsApp'];
@@ -32,38 +33,28 @@ class RestaurantController extends Controller
 
     public function page(Restaurant $restaurant)
     {
-        $enabled = array_values(array_intersect($restaurant->enabled_blocks ?: TapPage::BLOCKS, TapPage::BLOCKS));
+        // Only the restaurant's modules (App\Support\Modules) can be turned on and ordered here.
+        $granted = array_values(array_intersect(TapPage::BLOCKS, Modules::granted($restaurant)));
+        $enabled = array_values(array_intersect($restaurant->enabled_blocks ?: TapPage::BLOCKS, $granted));
 
         return view('admin.restaurant.page', [
             'restaurant' => $restaurant,
-            'blocks' => [...$enabled, ...array_diff(TapPage::BLOCKS, $enabled)],
+            'blocks' => [...$enabled, ...array_diff($granted, $enabled)],
             'enabled' => $enabled,
             'social' => collect((array) ($restaurant->links['social'] ?? []))->keyBy('id'),
-            'wifi' => (array) ($restaurant->links['wifi'] ?? []),
         ]);
     }
 
     public function updatePage(Request $request, Restaurant $restaurant)
     {
+        $granted = array_values(array_intersect(TapPage::BLOCKS, Modules::granted($restaurant)));
         $rules = [
             'name' => ['required', 'string', 'max:120'],
-            // A web link, or a file kept with the page in this restaurant's brand folder (e.g. a PDF
-            // menu at /brand/{slug}/menu.pdf), which then works on any domain the app is served from.
-            'menu' => ['nullable', 'string', 'max:500', function (string $attribute, mixed $value, \Closure $fail) use ($restaurant) {
-                $local = preg_match('#^/brand/'.preg_quote($restaurant->slug, '#').'/[A-Za-z0-9][A-Za-z0-9._-]*$#', (string) $value) === 1;
-                $web = filter_var($value, FILTER_VALIDATE_URL) !== false && preg_match('#^https?://#i', (string) $value) === 1;
-                if (! $local && ! $web) {
-                    $fail('El menú debe ser un enlace https://… o un archivo en /brand/'.$restaurant->slug.'/.');
-                }
-            }],
             'alert_email' => ['nullable', 'string', 'max:500'],
             'blocks' => ['required', 'array', 'min:1'],
-            'blocks.*' => ['string', 'in:'.implode(',', TapPage::BLOCKS)],
+            'blocks.*' => ['string', 'in:'.implode(',', $granted ?: ['-'])],
             'order' => ['nullable', 'array'],
             'order.*' => ['nullable', 'integer', 'min:0', 'max:99'],
-            'wifi_enabled' => ['nullable', 'boolean'],
-            'wifi_ssid' => ['nullable', 'string', 'max:64', 'required_if:wifi_enabled,1'],
-            'wifi_password' => ['nullable', 'string', 'max:64'],
         ];
         foreach (array_keys(self::SOCIAL) as $id) {
             $rules["social.{$id}.url"] = ['nullable', 'url:http,https', 'max:500'];
@@ -75,9 +66,8 @@ class RestaurantController extends Controller
         }
         $data = $request->validate($rules, [
             'url' => 'El campo :attribute debe ser un enlace que empiece con https://',
-            'wifi_ssid.required_if' => 'Escriba el nombre de la red Wi-Fi o desactive el bloque.',
             'blocks.required' => 'Marque al menos un bloque para mostrar.',
-        ], ['menu' => 'menú', 'name' => 'nombre']);
+        ], ['name' => 'nombre']);
 
         $emails = $this->emails($data['alert_email'] ?? '');
         if ($emails === false) {
@@ -108,16 +98,7 @@ class RestaurantController extends Controller
         }
 
         $links = (array) $restaurant->links;
-        $links['menu'] = $data['menu'] ?? null;
         $links['social'] = $social;
-        $links['wifi'] = [
-            'enabled' => $request->boolean('wifi_enabled'),
-            'ssid' => trim((string) ($data['wifi_ssid'] ?? '')) ?: null,
-            'password' => (string) ($data['wifi_password'] ?? '') ?: null,
-        ];
-        if ($links['wifi']['enabled'] && ! in_array('wifi', $blocks, true)) {
-            $blocks[] = 'wifi';
-        }
 
         $restaurant->update([
             'name' => trim($data['name']),

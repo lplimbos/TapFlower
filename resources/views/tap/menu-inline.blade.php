@@ -19,6 +19,8 @@ html:not(.no-js) .mn-sec > h3 { display: none; }
 .mn-price { margin-left: auto; flex: none; font: 700 1.05rem/1.2 var(--display); color: var(--accent); }
 .mn-txt p { margin: 3px 0 0; color: var(--muted); font-size: .88rem; line-height: 1.4; }
 .mn-tag { display: inline-block; margin-top: 6px; font: 700 .7rem/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: var(--sun); color: var(--sun-ink); }
+.mn-item.out { opacity: .62; }
+.mn-out { display: inline-block; margin-top: 6px; margin-right: 6px; font: 700 .7rem/1 var(--body); letter-spacing: .06em; text-transform: uppercase; padding: 5px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
 .mn-full { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-weight: 700; color: var(--accent); }
 .mn-full svg { width: 16px; height: 16px; }
 </style>
@@ -37,11 +39,12 @@ html:not(.no-js) .mn-sec > h3 { display: none; }
         @if ($sec['note'])<p class="mn-note"><x-tr :text="$sec['note']" /></p>@endif
         <ul class="mn-list">
             @foreach ($sec['items'] as $item)
-            <li class="mn-item">
+            <li class="mn-item{{ $item['sold_out'] ? ' out' : '' }}">
                 @if ($item['photo'])<img src="{{ $item['photo'] }}" alt="" width="78" height="78" loading="lazy" decoding="async">@endif
                 <div class="mn-txt">
                     <div class="mn-top"><b><x-tr :text="$item['name']" /></b>@if ($item['price'])<span class="mn-price">{{ $item['price'] }}</span>@endif</div>
                     @if ($item['desc'])<p><x-tr :text="$item['desc']" /></p>@endif
+                    @if ($item['sold_out'])<span class="mn-out"><x-tr k="tap.menu_sold_out" /></span>@endif
                     @if ($item['tag'])<span class="mn-tag"><x-tr :text="$item['tag']" /></span>@endif
                 </div>
             </li>

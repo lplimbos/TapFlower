@@ -8,11 +8,15 @@ use Carbon\CarbonImmutable;
 /**
  * Content shown on the tap page itself, from restaurants.content (data, not code):
  *
- *  menu    list of sections: id, title, note?, items[]: name, desc?, price?, photo?, tag?
- *          When present, the "menu" block renders the menu on the page instead of a link button.
+ *  menu    list of sections: id, title, note?, hidden?, items[]: uid?, name, desc?, price?, photo?, tag?, hidden?, sold_out?
+ *          Edited in Admin → Menú (App\Http\Controllers\Admin\MenuController). Hidden sections and dishes
+ *          are left out of the page; sold-out dishes show with a note.
+ *  menu_mode  'page' (the menu above on the tap page) or 'link' (a button to links.menu, e.g. an external
+ *          menu the client prefers). Without it: 'page' when there is a menu, otherwise 'link'.
  *  events  a recurring series (e.g. Santa Hamburguesa's "Santo Palomazo", a guest chef every Sunday):
  *          title, kicker?, intro?, time?, sample?, labels?{next, library}, editions[]: no, date (Y-m-d),
- *          chef, chef_url?, chef_note?, burger, desc?, photo?, tags[]?, color?
+ *          chef, chef_url?, chef_note?, burger, desc?, photo?, tags[]?, color?, uid?
+ *          Edited in Admin → Eventos (EventsController), where burger is the event's title and chef its guest.
  *          The first edition dated today or later is "next"; earlier ones form the library, newest first,
  *          so a dated post moves into the library by itself once its day has passed.
  *
@@ -26,12 +30,12 @@ class RestaurantContent
     {
         $out = [];
         foreach ((array) (($restaurant->content ?? [])['menu'] ?? []) as $i => $section) {
-            if (! is_array($section) || ! ($title = self::pair($section['title'] ?? null))) {
+            if (! is_array($section) || ! empty($section['hidden']) || ! ($title = self::pair($section['title'] ?? null))) {
                 continue;
             }
             $items = [];
             foreach ((array) ($section['items'] ?? []) as $item) {
-                if (! is_array($item) || ! ($name = self::pair($item['name'] ?? null))) {
+                if (! is_array($item) || ! empty($item['hidden']) || ! ($name = self::pair($item['name'] ?? null))) {
                     continue;
                 }
                 $items[] = [
@@ -40,6 +44,7 @@ class RestaurantContent
                     'price' => self::price($item['price'] ?? null),
                     'photo' => self::url($item['photo'] ?? null),
                     'tag' => self::pair($item['tag'] ?? null),
+                    'sold_out' => ! empty($item['sold_out']),
                 ];
             }
             if ($items) {
@@ -48,6 +53,14 @@ class RestaurantContent
         }
 
         return $out;
+    }
+
+    /** 'page' (menu on the tap page) or 'link' (button to links.menu). */
+    public static function menuMode(Restaurant $restaurant): string
+    {
+        $mode = ($restaurant->content ?? [])['menu_mode'] ?? null;
+
+        return in_array($mode, ['page', 'link'], true) ? $mode : (self::menu($restaurant) ? 'page' : 'link');
     }
 
     /** @return ?array{id: string, title: array, kicker: ?array, intro: ?array, time: ?string, sample: bool, labels: array, next: ?array, past: list<array>} */

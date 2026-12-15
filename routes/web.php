@@ -6,9 +6,13 @@ use App\Http\Controllers\Admin\CardPrintController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DesignController;
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\EventsController;
+use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\MessageController;
+use App\Http\Controllers\Admin\ModulesController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RestaurantController;
+use App\Http\Controllers\Admin\WifiController;
 use App\Http\Controllers\Admin\RestaurantsController;
 use App\Http\Controllers\Admin\SurveyAdminController;
 use App\Http\Controllers\Admin\TeamController;
@@ -79,6 +83,8 @@ Route::prefix('admin')->middleware([SecurityHeaders::class, AdminKey::class])->g
         Route::post('usuarios/{user}/acceso', [UserController::class, 'access'])->name('admin.users.access')->whereNumber('user');
         Route::post('usuarios/{user}/enlace', [UserController::class, 'link'])->name('admin.users.link')->whereNumber('user');
         Route::post('usuarios/{user}/sesiones', [UserController::class, 'sessions'])->name('admin.users.sessions')->whereNumber('user');
+        Route::get('modulos', [ModulesController::class, 'index'])->name('admin.modules');
+        Route::post('modulos/{restaurant:slug}', [ModulesController::class, 'update'])->name('admin.modules.update');
     });
 
     // Per restaurant. manage = owner + manager; content = owner.
@@ -109,10 +115,16 @@ Route::prefix('admin')->middleware([SecurityHeaders::class, AdminKey::class])->g
             Route::get('sucursales', [RestaurantController::class, 'branches'])->name('admin.branches');
             Route::post('sucursales', [RestaurantController::class, 'storeBranch'])->name('admin.branches.store');
             Route::post('sucursales/{branch}', [RestaurantController::class, 'updateBranch'])->name('admin.branches.update')->whereNumber('branch');
-            Route::get('encuesta', [SurveyAdminController::class, 'index'])->name('admin.survey');
-            Route::post('encuesta/ajustes', [SurveyAdminController::class, 'settings'])->name('admin.survey.settings');
-            Route::post('encuesta/preguntas', [SurveyAdminController::class, 'store'])->name('admin.survey.store');
-            Route::post('encuesta/preguntas/{question}', [SurveyAdminController::class, 'update'])->name('admin.survey.update')->whereNumber('question');
+            Route::middleware('module:survey')->group(function () {
+                Route::get('encuesta', [SurveyAdminController::class, 'index'])->name('admin.survey');
+                Route::post('encuesta/ajustes', [SurveyAdminController::class, 'settings'])->name('admin.survey.settings');
+                Route::post('encuesta/preguntas', [SurveyAdminController::class, 'store'])->name('admin.survey.store');
+                Route::post('encuesta/preguntas/{question}', [SurveyAdminController::class, 'update'])->name('admin.survey.update')->whereNumber('question');
+            });
+            Route::middleware('module:wifi')->group(function () {
+                Route::get('wifi', [WifiController::class, 'index'])->name('admin.wifi');
+                Route::post('wifi', [WifiController::class, 'update'])->name('admin.wifi.update');
+            });
             Route::get('diseno', [DesignController::class, 'show'])->name('admin.design');
             Route::post('diseno', [DesignController::class, 'update'])->name('admin.design.update');
             Route::get('diseno/vista', [DesignController::class, 'preview'])->name('admin.design.preview');
@@ -120,10 +132,30 @@ Route::prefix('admin')->middleware([SecurityHeaders::class, AdminKey::class])->g
             Route::post('diseno/imagen/{kind}', [DesignController::class, 'upload'])->name('admin.design.upload')->whereIn('kind', ['hero', 'logo']);
             Route::post('diseno/imagen/{kind}/quitar', [DesignController::class, 'remove'])->name('admin.design.remove')->whereIn('kind', ['hero', 'logo']);
         });
+        // Menu and events: owners and editors, only for restaurants with the module.
+        Route::middleware(['restaurant.access:edit', 'module:menu'])->prefix('menu')->group(function () {
+            Route::get('/', [MenuController::class, 'index'])->name('admin.menu');
+            Route::post('modo', [MenuController::class, 'mode'])->name('admin.menu.mode');
+            Route::post('secciones', [MenuController::class, 'storeSection'])->name('admin.menu.sections.store');
+            Route::post('secciones/{section}', [MenuController::class, 'updateSection'])->name('admin.menu.sections.update')->where('section', '[a-z0-9_-]{1,40}');
+            Route::post('secciones/{section}/mover', [MenuController::class, 'moveSection'])->name('admin.menu.sections.move')->where('section', '[a-z0-9_-]{1,40}');
+            Route::post('secciones/{section}/borrar', [MenuController::class, 'destroySection'])->name('admin.menu.sections.destroy')->where('section', '[a-z0-9_-]{1,40}');
+            Route::post('secciones/{section}/platillos', [MenuController::class, 'storeItem'])->name('admin.menu.items.store')->where('section', '[a-z0-9_-]{1,40}');
+            Route::post('platillos/{item}', [MenuController::class, 'updateItem'])->name('admin.menu.items.update')->where('item', '[a-z0-9]{10}');
+            Route::post('platillos/{item}/mover', [MenuController::class, 'moveItem'])->name('admin.menu.items.move')->where('item', '[a-z0-9]{10}');
+            Route::post('platillos/{item}/borrar', [MenuController::class, 'destroyItem'])->name('admin.menu.items.destroy')->where('item', '[a-z0-9]{10}');
+        });
+        Route::middleware(['restaurant.access:edit', 'module:events'])->prefix('eventos')->group(function () {
+            Route::get('/', [EventsController::class, 'index'])->name('admin.events');
+            Route::post('ajustes', [EventsController::class, 'settings'])->name('admin.events.settings');
+            Route::post('fechas', [EventsController::class, 'store'])->name('admin.events.store');
+            Route::post('fechas/{edition}', [EventsController::class, 'update'])->name('admin.events.update')->where('edition', '[a-z0-9]{10}');
+            Route::post('fechas/{edition}/borrar', [EventsController::class, 'destroy'])->name('admin.events.destroy')->where('edition', '[a-z0-9]{10}');
+        });
     });
 
     // /admin/equipo etc.: the user's first restaurant.
-    foreach (['equipo' => 'admin.team', 'mensajes' => 'admin.messages', 'pagina' => 'admin.page', 'diseno' => 'admin.design', 'sucursales' => 'admin.branches', 'encuesta' => 'admin.survey'] as $path => $name) {
+    foreach (['equipo' => 'admin.team', 'mensajes' => 'admin.messages', 'pagina' => 'admin.page', 'diseno' => 'admin.design', 'sucursales' => 'admin.branches', 'encuesta' => 'admin.survey', 'menu' => 'admin.menu', 'eventos' => 'admin.events', 'wifi' => 'admin.wifi'] as $path => $name) {
         Route::get($path, function (Request $request) use ($name) {
             $restaurant = $request->user()->accessibleRestaurants()->first();
             abort_unless($restaurant, 404);
@@ -133,8 +165,9 @@ Route::prefix('admin')->middleware([SecurityHeaders::class, AdminKey::class])->g
     }
 
     Route::get('reportes', [ReportController::class, 'index'])->name('admin.reports');
-    Route::post('reportes/{restaurant:slug}/destinatarios', [ReportController::class, 'recipients'])->name('admin.reports.recipients')->middleware('restaurant.access:content');
-    Route::prefix('reportes/{restaurant:slug}/{week}')->where(['week' => '\d{4}-\d{2}-\d{2}'])->middleware('restaurant.access:manage')->group(function () {
+    // Weekly reports: a paid module (owner decision 2026-12-15: only Tuna Azul has it).
+    Route::post('reportes/{restaurant:slug}/destinatarios', [ReportController::class, 'recipients'])->name('admin.reports.recipients')->middleware(['restaurant.access:content', 'module:reports']);
+    Route::prefix('reportes/{restaurant:slug}/{week}')->where(['week' => '\d{4}-\d{2}-\d{2}'])->middleware(['restaurant.access:manage', 'module:reports'])->group(function () {
         Route::get('/', [ReportController::class, 'show'])->name('admin.reports.show');
         Route::post('generar', [ReportController::class, 'generate'])->name('admin.reports.generate');
         Route::post('enviar', [ReportController::class, 'send'])->name('admin.reports.send');

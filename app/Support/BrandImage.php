@@ -18,6 +18,8 @@ final class BrandImage
         // max width, max height, WebP quality
         'hero' => [1200, 1400, 78],
         'logo' => [480, 400, 88],
+        'dish' => [480, 480, 80],     // menu photos (shown at 78 px, sharp on 3x phones)
+        'event' => [1000, 1000, 80],  // event photos (the event sheet shows them full width)
     ];
 
     /**

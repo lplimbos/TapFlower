@@ -19,10 +19,20 @@ class DashboardController extends Controller
 
     public function home(Request $request)
     {
-        $restaurant = $request->user()->accessibleRestaurants()->first();
+        $user = $request->user();
+        $restaurant = $user->accessibleRestaurants()->first();
         abort_unless($restaurant, 404);
+        if ($user->allows('manage', $restaurant)) {
+            return redirect()->route('admin.dashboard', $restaurant);
+        }
 
-        return redirect()->route('admin.dashboard', $restaurant);
+        // Editors (menu and events only) start on whichever of the two the restaurant has.
+        foreach (['menu' => 'admin.menu', 'events' => 'admin.events'] as $module => $route) {
+            if ($user->allows('edit', $restaurant) && $restaurant->hasModule($module)) {
+                return redirect()->route($route, $restaurant);
+            }
+        }
+        abort(404);
     }
 
     public function show(Restaurant $restaurant, WeeklyReport $builder)
