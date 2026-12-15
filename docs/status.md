@@ -1,0 +1,64 @@
+# TapFlower status and history
+
+Moved out of CLAUDE.md on 2026-12-15. This is the work-package log, the go-live record and the owner's open items. Keep it current after each release.
+
+## Work packages
+
+Phase 1 is built, tested (PHP 8.4, on the server; 108 tests incl. Phase 2 at the time, 152 at the 2026-12-13 release) and running on staging. **Production went live 2026-12-05 (owner's request, WP6 phone QA skipped by the owner)** with Tuna Azul and Brasero at commit `709b289`; backups from just before: `~/backups/tapprod-20261206-045201.sql.gz` and `~/backups/tap-static-20261206-045201.tgz`. The first card batch is ready for the print shop.
+
+**Plan change (2026-11-28, owner):** cards are printed the week of 2026-11-30, so everything that needs real cards (QA on phones, go-live, chip writing) moves to the end. Until then we do Phase 2 dev work: reports, admin panels, more features.
+
+| WP | What | State |
+|----|------|-------|
+| WP1 | Laravel scaffold, schema, seed, staging, cron | Done |
+| WP2 | Card codes, print files, card check page | Done, on staging. Batch `tunaazul-1` (20 cards) created **in production** |
+| WP3 | Tap page (web-menu design, branches, ES/EN, aviso de privacidad) | Done, on staging. Aviso awaits owner/lawyer review |
+| WP4 | Survey modes, "Avisar al gerente", no-gating tests | Done, on staging |
+| WP5 | Tracking, bot filter, duplicate collapse, alert emails | Done, on staging. Real email (SMTP) working on staging and production |
+| P2-A | Weekly report: numbers, Claude-written summary, admin page, CSV/JSON, email, weekly schedule | Done, on staging (test email sent 2026-11-28). Claude summary waits for an Anthropic API key |
+| P2-B | Admin screens: waiters + card assignment, card disable/enable, manager-message inbox | Done, on staging |
+| P2-B2 | Admin screens: branches (incl. review links), page (menu, social, Wi-Fi, blocks, headings, alert emails), survey editor | Done, on staging |
+| P2-C | Accounts and per-restaurant access: super-admin (key link) + restaurant users (owner/manager) with personal sign-in links | Done, on staging. The personal links were replaced by the P2-K sign-in |
+| P2-D2 | Admin look: sunflower theme, sidebar, generative falling-petal background, "Inicio" dashboard (`/admin/r/{slug}`) | Done, on staging |
+| P2-F | Design system: theme record per restaurant (`branding` + `branding_original`), owner self-service **Diseño** page with guardrails and live preview, super-admin **Restaurantes** list + "Nuevo restaurante", Food Park as a staging sample | Done, on staging |
+| P2-G | Review fixes (2026-11-28): visit counting (reload/double tap vs. two diners), per-visit rate limits, no diner text to Anthropic, alert retries over ~16 h + dashboard warning, report email resend without a new Claude call, Lotes refuses batches on a server that isn't the card domain, `foodpark` and public folders reserved, sign-in links expire after 90 days and a new link ends old sessions, upload size guard | Done, on staging |
+| P2-H | Admin (2026-12-09): **Imprimir tarjetas** (print-ready card PDF per waiter, per-restaurant card art), new waiter + spare card in one form, regrouped menu, Marketing Sunflower pages keep the current restaurant | Done, on staging and **in production** (released 2026-12-09 with the owner's OK; DB backup `~/backups/tapprod-20261209-231603.sql.gz`) |
+| P2-I | Meseros page: per-waiter stats at the top (7/30/90 days: visits, review clicks, rating, introduced-by-name, messages), same counting as the weekly report (`WeeklyReport::waiterRows`) | Done, on staging and **in production** (released 2026-12-09; DB backup `~/backups/tapprod-20261209-232602.sql.gz`) |
+| P2-J | Page content as data (`restaurants.content`): **menu on the tap page** (tabs per section, photos, prices) and an **event series block** (`events`: next edition + library of past ones with detail sheets; editions move to the library by date). First used by the Santa Hamburguesa sample ("Santo Palomazo") | Done, on staging (2026-12-10). No admin editor yet: content comes from the seed file |
+| P2-K | Secure sign-in + per-restaurant admin look (2026-12-12): `/entrar` email + password, 6-digit email code on untrusted devices (30-day trusted-device cookie), one-time invitation/reset links, rate limits, session epoch revocation, 12 h max session, security headers; admin and sign-in pages take the restaurant's palette, fonts and logo; phone layout (tables stack into labelled cards) | Done, tests green on the server (152). On staging (2026-12-12) and **in production (released 2026-12-13** with the owner's OK; production DB and uploaded files backed up first, file names not recorded here). After the release production had only the owner's super-admin account: Tuna Azul and Brasero users still need invitations from Usuarios, and the emailed 6-digit code and iPhone sign-in had not been tried on production yet |
+| Import | Restaurant importer (`tap:import`), seed-file `environments`, `tap:export`, content-hashed brand URLs (2026-12-11; details in `docs/features.md`) | Done, on staging and **in production** (released 2026-12-11 at `28f87bb`; prod DB backup `~/backups/tapprod-20261212-013424.sql.gz` + `tapprod-storage-20261212-013424.tgz`) |
+| P2-E | Next feature ideas (owner to pick): owner self-service users, report PDF, card replacement flow, data retention job | Open |
+| P2-D | Google Business Profile reviews | Blocked on API access |
+| WP6 | QA on real phones + owner sign-off | Skipped before go-live by the owner; still worth doing on production with the printed cards |
+| WP7 | Production go-live (Tuna Azul + Brasero) | **Done 2026-12-05** |
+
+## Next steps (in order)
+
+Written before go-live (2026-11-28 to 2026-12-05) and kept as the record; some steps are done since. Check the work-package table above for what is live.
+
+1. **Print the cards (owner, week of 2026-11-30).** One personalized card per waiter: send `TapFlower\Imprenta\tunaazul-1-10tarjetas.zip` (contains `Tarjetas meseros (10).pdf`: the designer's 46 x 76 mm card, 3 mm bleed, front + back per card, with name, QR and code placed; all 10 QRs decoded OK). Made with `scripts/personalize-cards.py` from `Imprenta\Tuna Azul - Tarjeta tap 4x7.pdf`. The other 10 codes of `tunaazul-1` (HG2G4P … ZYKSR2) stay unprinted and unassigned as reserve.
+2. **Phase 2 dev while printing (P2-B/P2-C done; next pieces from P2-E with the owner).** Each piece: tests on the server, release to staging, commit + push. Production releases only with the owner's OK (production has everything up to P2-G as of 2026-11-30; back up its DB to `~/backups/` before each release). Staging's cron will email last week's report every Monday 08:00 to the staging alert address.
+3. **WP6, QA on real phones on staging (once cards are printed).** iPhone + Android, both languages, survey (rotate, and briefly full/percent/off), follow-up step, "Avisar al gerente", no-gating (review links present after a 1/5), alert email arrives once per visit, plus the new Phase 2 screens. Physical cards point at the production domain, so for staging QA make a test batch whose URLs point at staging: temporarily set `TAPFLOWER_CARD_URL=https://tap-staging.marketingsunflower.com` in staging's `.env`, run `php artisan tapflower:cards tunaazul 3 --batch=qa-1 --allow-test-url`, then restore the setting and `config:cache`. Write those 3 onto spare NTAG215 tags or use the QR SVGs. Owner signs off.
+4. **WP7, go-live: DONE 2026-12-05.** What was done (UTC 2026-12-06 04:52–05:01): backups above; tests 110 green on the server; staging + production released at `709b289`; `public_html/tap` (the `tap` subdomain's root) moved to `~/domains/marketingsunflower.com/tap-static-old/` (old static site, not served) and replaced by a symlink to `tapflower-prod/public`; `tapflower-prod/public/staging` symlinks to staging's `public/` so tap-staging (root `public_html/tap/staging`) keeps working; production cron added (heartbeat ticks); 3 test events from the check deleted (production had no real events yet). Smoke test over HTTP OK (`/tunaazul`, `/brasero`, `/c/38QM5A?n`, `/privacidad`, robots). **Not done yet:** survey answer + manager message → alert email on production, and `/admin?key=…` on production (owner). Notes kept from the plan:
+   - **Scope (owner, 2026-12-05):** Tuna Azul **and Brasero** go live. **Food Park and Tuk Tuk do not**: their static pages are not copied to production (they stop being served at the switch) and stay on staging only (Food Park sample at `/foodpark`; copy the static `tuktuk/` into `tapflower-staging/public/`). Staging must stay out of search engines (robots route below).
+   - Static site backed up 2026-12-05 (File Browser download, not on the server): `/config/workspace/tmp/tap-static-backup-2026-12-05/` on the owner's Unraid workspace (`tunaazul.zip`, `foodpark.zip`, `tuktuk.zip`, `index.html`, `default.php`). Still also `tar` `public_html/tap/` into `~/backups/` over SSH. Never touch the `public_html` git repo itself.
+   - How it's served (checked 2026-12-05 with the connector): subdomain `tap` → root `public_html/tap`; subdomain `tap-staging` → root `public_html/tap/staging` (the symlink to staging's `public/`). Switch: in hPanel edit the `tap` subdomain's root to `tapflower-prod/public` (the connector can only delete + re-add a subdomain). Keep `public_html/tap/` and its `staging` symlink in place, or tap-staging breaks. `tap.marketingsunflower.com/staging` stops working after the switch (use tap-staging.).
+   - Release `main` to production (backup the prod DB first), then `php artisan db:seed --class=BraseroSeeder --force` on production. The old `/tunaazul/` becomes the app's `/tunaazul` (trailing slash redirects); `/` shows the app's placeholder instead of the old `index.html`.
+   - Add the production cron (the Hostinger connector's `hosting_cron-jobs_create` can do it too) in hPanel → Cron Jobs, every minute: `/bin/bash /home/u304710597/domains/marketingsunflower.com/tapflower-prod/scripts/cron.sh`. Check `storage/logs/scheduler-heartbeat.log` ticks once a minute.
+   - Smoke test: `/tunaazul`, `/brasero`, `/robots.txt` (production allows, staging `Disallow: /`), `/c/<code>?n`, `/privacidad`, `/admin?key=…` (production admin key is in production's `.env`), one survey answer + one manager message → one alert email.
+5. **Write, lock and check the chips** (owner, after go-live so the check page sees production cards): `/admin/revisar` on production with Chrome on Android writes the chip, locks it and confirms chip + QR + printed code match. Alternative before go-live: copy the 20 `tunaazul-1` card rows (and their `card_assignments`) into staging and check there.
+6. **Hand the cards to Tuna Azul.** Done when live taps show up in production `events`.
+
+### Waiting on the owner
+
+- [ ] Send `tunaazul-1-10tarjetas.zip` (10 personalized cards) to the print shop. Check the spelling of "America" (printed as sent, no accent) before printing.
+- [ ] Review the aviso de privacidad (`/privacidad`), incl. retention: 12 months for manager messages/contacts, 24 for visit records.
+- [ ] Which social accounts and Tripadvisor page are right. The tap page uses the old tap site's links (instagram.com/tunaazul, a facebook.com/share link, TikTok @tuna.azul.oficial, Tripadvisor d26724927 = Versalles). The web menu uses instagram.com/tunaazulpv, facebook.com/tunaazulpv and Tripadvisor d10132485 (maybe the Olas Altas listing).
+- [x] Olas Altas Google + Tripadvisor review links: entered in production's admin (seen in the 2026-12-11 export: Google place ID link + Tripadvisor d10132485).
+- [ ] Versalles shows phone +52 322 178 0657 in production, the same number as Olas Altas (entered in the admin; seen in the 2026-12-11 export). Confirm it's right for both branches.
+- [x] Waiter names and branches: added 2026-12-03 on staging and production (Olas Altas: Armando, Enrique, Alfredo, Edwin, Jesús, Anuar, Luis; Versalles: Diego, America, Andrea). Cards assigned in production the same day to match the printed names: 38QM5A Armando, 3BVZKE Enrique, 3EHYK5 Alfredo, 6RFJQ5 Edwin, 7AHCBF Jesús, 8P8CDD Anuar, 9WEDYF Luis, ASWYUT Diego, FU9NUQ America, GS9SRS Andrea.
+- [ ] Google Business Profile API access request (Phase 2; approval takes weeks).
+- [ ] Setup fee and monthly price amounts.
+- [ ] Anthropic API key for the weekly-report summary (`ANTHROPIC_API_KEY` in staging's and production's `.env`, passed on stdin, then `config:cache`). Until then reports are numbers only.
+- [ ] Aviso de privacidad: the weekly summary sends aggregated, anonymous report numbers to Anthropic (Claude). Manager-message texts are not sent unless `TAPFLOWER_REPORT_SUMMARY_MESSAGES=true`; turning that on means the aviso must name Anthropic as a processor.
+- [ ] Optional: remove the old Paperclip SSH key (`tapflower-deploy@limbosoft`) in hPanel.
