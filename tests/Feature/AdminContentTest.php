@@ -41,12 +41,10 @@ class AdminContentTest extends TestCase
     {
         return array_replace([
             'name' => 'Tuna Azul',
-            'menu' => 'https://menu.tunaazul.mx/',
             'alert_email' => 'alertas@example.test',
             'blocks' => ['menu', 'survey', 'reviews', 'branches'],
             'order' => ['menu' => 1, 'survey' => 2, 'reviews' => 3, 'branches' => 4, 'wifi' => 5],
             'social' => ['instagram' => ['url' => 'https://www.instagram.com/tunaazulpv/', 'handle' => '@tunaazulpv']],
-            'wifi_enabled' => 0,
             'texts' => [],
         ], $over);
     }
@@ -72,7 +70,8 @@ class AdminContentTest extends TestCase
 
     public function test_pages_render(): void
     {
-        $this->admin()->get('/admin/r/tunaazul/pagina')->assertOk()->assertSee('menu.tunaazul.mx')->assertSee('Te esperamos en Puerto Vallarta');
+        $this->admin()->get('/admin/r/tunaazul/pagina')->assertOk()->assertSee('Te esperamos en Puerto Vallarta');
+        $this->admin()->get('/admin/r/tunaazul/menu')->assertOk()->assertSee('menu.tunaazul.mx');
         $this->admin()->get('/admin/r/tunaazul/sucursales')->assertOk()->assertSee('Olas Altas')->assertSee('g.page/r/', false);
         $this->admin()->get('/admin/r/tunaazul/encuesta')->assertOk()->assertSee('¿Cómo nos conoció?')->assertSee('Boca en boca');
         $this->admin()->get('/admin/encuesta')->assertRedirect('/admin/r/tunaazul/encuesta');
@@ -100,21 +99,21 @@ class AdminContentTest extends TestCase
 
     public function test_page_rejects_unsafe_links_and_bad_emails(): void
     {
-        $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => 'javascript:alert(1)']))->assertSessionHasErrors('menu');
+        $this->admin()->post('/admin/r/tunaazul/menu/modo', ['mode' => 'link', 'menu' => 'javascript:alert(1)'])->assertSessionHasErrors('menu');
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['social' => ['instagram' => ['url' => 'javascript:alert(1)']]]))->assertSessionHasErrors('social.instagram.url');
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['alert_email' => 'a@example.test, nope']))->assertSessionHasErrors('alert_email');
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['blocks' => []]))->assertSessionHasErrors('blocks');
-        $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['wifi_enabled' => 1, 'wifi_ssid' => '']))->assertSessionHasErrors('wifi_ssid');
+        $this->admin()->post('/admin/r/tunaazul/wifi', ['wifi_enabled' => 1, 'wifi_ssid' => ''])->assertSessionHasErrors('wifi_ssid');
         $this->assertSame('https://menu.tunaazul.mx/', $this->restaurant()->links['menu']);
 
         // A menu file kept in the restaurant's own brand folder is allowed; other paths are not.
         foreach (['/brand/foodpark/menu.pdf', '/brand/tunaazul/../.env', '/brand/tunaazul/sub/menu.pdf', '/etc/passwd', 'ftp://example.test/menu.pdf', 'menu.pdf'] as $bad) {
-            $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => $bad]))->assertSessionHasErrors('menu');
+            $this->admin()->post('/admin/r/tunaazul/menu/modo', ['mode' => 'link', 'menu' => $bad])->assertSessionHasErrors('menu');
         }
-        $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => '/brand/tunaazul/menu.pdf']))->assertSessionHasNoErrors();
+        $this->admin()->post('/admin/r/tunaazul/menu/modo', ['mode' => 'link', 'menu' => '/brand/tunaazul/menu.pdf'])->assertSessionHasNoErrors();
         $this->assertSame('/brand/tunaazul/menu.pdf', $this->restaurant()->links['menu']);
         $this->get('/tunaazul')->assertSee('class="menu-cta" href="'.BrandAsset::url('/brand/tunaazul/menu.pdf').'"', false);
-        $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['menu' => 'https://menu.tunaazul.mx/']))->assertSessionHasNoErrors();
+        $this->admin()->post('/admin/r/tunaazul/menu/modo', ['mode' => 'link', 'menu' => 'https://menu.tunaazul.mx/'])->assertSessionHasNoErrors();
 
         $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['alert_email' => 'a@example.test,b@example.test']))->assertSessionHasNoErrors();
         $this->assertSame('a@example.test, b@example.test', $this->restaurant()->alert_email);
@@ -122,7 +121,7 @@ class AdminContentTest extends TestCase
 
     public function test_wifi_shows_when_enabled(): void
     {
-        $this->admin()->post('/admin/r/tunaazul/pagina', $this->pageForm(['wifi_enabled' => 1, 'wifi_ssid' => 'TunaAzul-Clientes', 'wifi_password' => 'tacos2026']))->assertSessionHasNoErrors();
+        $this->admin()->post('/admin/r/tunaazul/wifi', ['wifi_enabled' => 1, 'wifi_ssid' => 'TunaAzul-Clientes', 'wifi_password' => 'tacos2026'])->assertSessionHasNoErrors();
         $this->assertContains('wifi', $this->restaurant()->enabled_blocks);
         $this->get('/tunaazul')->assertSee('TunaAzul-Clientes')->assertSee('tacos2026');
     }

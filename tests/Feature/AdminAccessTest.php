@@ -35,7 +35,7 @@ class AdminAccessTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         config(['tapflower.admin_key' => self::KEY, 'tapflower.admin_email' => 'admin@example.test']);
         $this->tuna = Restaurant::where('slug', 'tunaazul')->firstOrFail();
-        $this->other = Restaurant::create(['slug' => 'otro', 'name' => 'Otro Lugar', 'enabled_blocks' => ['menu']]);
+        $this->other = Restaurant::create(['slug' => 'otro', 'name' => 'Otro Lugar', 'enabled_blocks' => ['menu'], 'modules' => ['menu', 'survey', 'reports']]);
         Branch::create(['restaurant_id' => $this->other->id, 'slug' => 'centro', 'name' => 'Centro', 'is_default' => true]);
     }
 

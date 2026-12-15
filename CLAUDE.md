@@ -61,6 +61,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 ## Code map
 
 - `app/Support/Theme.php` (theme keys, contrast, starter design), `app/Support/BrandImage.php` (upload → WebP).
+- `app/Support/Modules.php`: what each restaurant has (`restaurants.modules`, granted in `/admin/modulos`); `module:{key}` middleware gates admin routes. Menu/events edited in Admin → Menú/Eventos (`ContentIds`, `Concerns\EditsContent`). Each module gets its own admin screen and nav entry, not a section inside Contenido.
 - `app/Support/CardCode.php` (codes + chip/QR URLs), `app/Support/QrCode.php` (dependency-free QR encoder, SVG, verified by decoding), `app/Support/VisitToken.php` (encrypted per-visit token), `app/Support/TapLocale.php`, `app/Support/BotDetector.php`, `app/Support/RestaurantContent.php` (cleans `restaurants.content`: inline menu + event series; next vs past editions by date in the restaurant's time zone).
 - `app/Services/`: `Team` (waiters + card holders, history-safe), `CardBatches` (batches + print files), `TapPage` (builds the diner page), `SurveyPlanner` (off/percent/rotate/full), `EventRecorder`, `Alerts`.
 - `app/Services/Reports/`: `WeeklyReport` (the numbers + rule-based pain points), `ReportSummarizer` (Claude summary, anthropic-ai/sdk), `WeeklyReports` (store + email), `ReportLabels`. Model `Report` (`reports` table). Mail `WeeklyReportMail`; views `reports/body.blade.php` (shared by email and admin), `mail/weekly-report*.blade.php`, `admin/reports/`.
@@ -68,7 +69,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 - Tests: `tests/Feature/{Foundation,Cards,CardPrint,TapPage,Survey,TrackingAndAlerts,Reports,AdminTeam,AdminContent,AdminAccess,AdminDesign,RestaurantContent,RestaurantImport,RestaurantExport,BrandAsset}Test.php`; `tests/TestCase.php` overrides `actingAs()` to add the session epoch.
 - `legacy/tap-site/`: snapshot of the old static tap pages (styling reference; also holds the old foodpark/tuktuk pages).
 - `/robots.txt` is a route (`routes/web.php`), not a file: production disallows only `/staging/` (tap pages still send `noindex` themselves), every other environment answers `Disallow: /`. The release script deletes a stale `public/robots.txt` (tar only adds files).
-- Commands: `tap:import {slug} [--update] [--dry-run]` (restaurant from `database/seed-data/{slug}.php`), `tap:export {slug}`, `tap:assets`, `tapflower:cards {slug} {count}`, `tapflower:cards:export {batch}`, `tapflower:send-alerts`, `tapflower:heartbeat`, `tapflower:weekly-report [slug] [--week] [--send] [--no-summary] [--scheduled]`.
+- Commands: `tap:import {slug} [--update [--overwrite-content]] [--dry-run]` (restaurant from `database/seed-data/{slug}.php`), `tap:export {slug}`, `tap:assets`, `tapflower:cards {slug} {count}`, `tapflower:cards:export {batch}`, `tapflower:send-alerts`, `tapflower:heartbeat`, `tapflower:weekly-report [slug] [--week] [--send] [--no-summary] [--scheduled]`.
 - Per-restaurant data: `database/seed-data/{slug}.php` + a seeder + `public/brand/{slug}/`. Routes, importer, seeders and admin pages in detail: `docs/features.md`.
 
 ## Lessons learned (don't repeat)
