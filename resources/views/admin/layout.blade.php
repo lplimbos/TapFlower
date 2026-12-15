@@ -110,7 +110,9 @@
         /* Phones and small tablets: band on top, the main places in a tab bar at the bottom,
            everything else in the sheet behind "Más". */
         @media (max-width:900px){
-            .shell{grid-template-columns:minmax(0,1fr);background:none}
+            /* No stacking context here: the menu sheet must rise above the backdrop, which lives outside .shell. */
+            .shell{grid-template-columns:minmax(0,1fr);background:none;z-index:auto}
+            html:has(#navt:checked),html:has(#navt:checked) body{overflow:hidden}
             .top{display:flex;align-items:center;gap:.75rem;position:sticky;top:0;z-index:6;background:var(--seed);color:var(--side-head);padding:.55rem 1rem;padding-top:max(.55rem,env(safe-area-inset-top));min-height:3.5rem}
             .top .brand{padding:0;min-width:0;flex:1}
             .top .brand b{font-size:1.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
