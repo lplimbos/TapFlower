@@ -1,10 +1,10 @@
 @extends('admin.layout')
 @section('title', 'Eventos')
 @section('head')
-details.ev{border-top:1px solid var(--field-line);padding:.55rem 0}
-details.ev > summary{cursor:pointer;display:flex;gap:.75rem;align-items:center;list-style:none}
+details.ev{border-top:1px solid var(--field-line);padding:8px 0}
+details.ev > summary{cursor:pointer;display:flex;gap:12px;align-items:center;list-style:none}
 details.ev > summary::-webkit-details-marker{display:none}
-details.ev[open] > summary{margin-bottom:.7rem}
+details.ev[open] > summary{margin-bottom:12px}
 details.ev img,details.ev .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--wash)}
 .ev-date{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted);margin-left:auto}
 @endsection
@@ -31,13 +31,13 @@ details.ev img,details.ev .ph{width:48px;height:48px;border-radius:10px;object-f
             <div><label for="sii">Presentación en inglés</label><textarea id="sii" name="intro_en" maxlength="300" rows="2">{{ old('intro_en', $en($series['intro'] ?? '')) }}</textarea></div>
             <div><label for="sh">Hora habitual (p. ej. 19:30)</label><input id="sh" name="time" type="time" value="{{ old('time', $series['time'] ?? '') }}"></div>
         </div>
-        <label style="display:flex;gap:.4rem;align-items:center;color:inherit;margin-top:.6rem"><input type="hidden" name="sample" value="0"><input type="checkbox" name="sample" value="1" @checked(old('sample', ! empty($series['sample']))) style="width:auto"> Son datos de ejemplo (se marcan como tales en la página)</label>
-        <div style="margin-top:.75rem"><button type="submit">Guardar</button></div>
+        <label style="display:flex;gap:6px;align-items:center;color:inherit;margin-top:8px"><input type="hidden" name="sample" value="0"><input type="checkbox" name="sample" value="1" @checked(old('sample', ! empty($series['sample']))) style="width:auto"> Son datos de ejemplo (se marcan como tales en la página)</label>
+        <div style="margin-top:12px"><button type="submit">Guardar</button></div>
     </form>
 </section>
 
 <section>
-    <h2>Fechas <span class="pill off">{{ count($editions) }}</span></h2>
+    <h2>Fechas <span class="count">{{ count($editions) }}</span></h2>
     @forelse ($editions as $ed)
     <details class="ev" id="e-{{ $ed['uid'] }}">
         <summary>
@@ -49,9 +49,9 @@ details.ev img,details.ev .ph{width:48px;height:48px;border-radius:10px;object-f
         <form method="post" action="{{ route('admin.events.update', [$restaurant, $ed['uid']]) }}" enctype="multipart/form-data">
             @csrf
             @include('admin.events._fields', ['ed' => $ed, 'k' => $ed['uid']])
-            <div style="margin-top:.6rem"><button type="submit">Guardar evento</button></div>
+            <div style="margin-top:8px"><button type="submit">Guardar evento</button></div>
         </form>
-        <form method="post" action="{{ route('admin.events.destroy', [$restaurant, $ed['uid']]) }}" onsubmit="return confirm('¿Borrar este evento?')" style="margin-top:.5rem">@csrf<button type="submit" class="small danger">Borrar</button></form>
+        <form method="post" action="{{ route('admin.events.destroy', [$restaurant, $ed['uid']]) }}" onsubmit="return confirm('¿Borrar este evento?')" style="margin-top:8px">@csrf<button type="submit" class="small danger">Borrar</button></form>
     </details>
     @empty
         <p class="muted">Todavía no hay fechas.</p>
@@ -64,7 +64,7 @@ details.ev img,details.ev .ph{width:48px;height:48px;border-radius:10px;object-f
     <form method="post" action="{{ route('admin.events.store', $restaurant) }}" enctype="multipart/form-data">
         @csrf
         @include('admin.events._fields', ['ed' => null, 'k' => 'new'])
-        <div style="margin-top:.6rem"><button type="submit">Agregar evento</button></div>
+        <div style="margin-top:8px"><button type="submit">Agregar evento</button></div>
     </form>
     @else
         <p class="muted">Primero ponga el nombre de los eventos (arriba).</p>

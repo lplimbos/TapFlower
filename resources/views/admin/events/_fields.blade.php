@@ -16,9 +16,9 @@
     <div><label for="di{{ $k }}">Descripción en inglés</label><textarea id="di{{ $k }}" name="desc_en" maxlength="500" rows="2">{{ $p('desc', 'en') }}</textarea></div>
     <div><label for="tg{{ $k }}">Etiquetas, separadas por coma (máx. 6)</label><input id="tg{{ $k }}" name="tags_es" maxlength="200" value="{{ $tags('es') }}"></div>
     <div><label for="tgi{{ $k }}">Etiquetas en inglés, en el mismo orden</label><input id="tgi{{ $k }}" name="tags_en" maxlength="200" value="{{ $tags('en') }}"></div>
-    <div><label for="c{{ $k }}">Color (opcional)</label><input id="c{{ $k }}" name="color" type="color" value="{{ $ed['color'] ?? '#e8a33d' }}" style="height:2.6rem;padding:.2rem"></div>
+    <div><label for="c{{ $k }}">Color (opcional)</label><input id="c{{ $k }}" name="color" type="color" value="{{ $ed['color'] ?? '#e8a33d' }}" style="height:2.6rem;padding:4px"></div>
     <div><label for="ph{{ $k }}">Foto (JPG, PNG o WebP)</label><input id="ph{{ $k }}" name="photo" type="file" accept="image/jpeg,image/png,image/webp"></div>
 </div>
 @if (! empty($ed['photo']))
-<label style="display:flex;gap:.4rem;align-items:center;color:inherit;margin-top:.5rem"><input type="hidden" name="remove_photo" value="0"><input type="checkbox" name="remove_photo" value="1" style="width:auto"> Quitar la foto</label>
+<label style="display:flex;gap:6px;align-items:center;color:inherit;margin-top:8px"><input type="hidden" name="remove_photo" value="0"><input type="checkbox" name="remove_photo" value="1" style="width:auto"> Quitar la foto</label>
 @endif

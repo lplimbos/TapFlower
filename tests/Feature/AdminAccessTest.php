@@ -373,10 +373,12 @@ class AdminAccessTest extends TestCase
         $owner = $this->user('owner');
         $this->actingAs($owner)->get('/admin/r/tunaazul/equipo')->assertOk()
             ->assertSee('/brand/tunaazul/logo-color.png', false)->assertSee('--seed:#163a63', false)
-            ->assertDontSee('id="petals"', false);
+            // The page and cards are calmed to near-neutral; the brand colour stays in the band.
+            ->assertSee('--cream:#f3f5f6;', false)->assertSee('--link:#163a63;', false);
 
-        // Marketing Sunflower's own pages keep the sunflower.
-        $this->withSession([AdminKey::SESSION => hash('sha256', self::KEY)])->get('/admin/usuarios')->assertOk()->assertSee('id="petals"', false);
+        // Marketing Sunflower's own pages keep the sunflower (no falling petals any more).
+        $this->withSession([AdminKey::SESSION => hash('sha256', self::KEY)])->get('/admin/usuarios')->assertOk()
+            ->assertSee('--seed:#3a2716;', false)->assertDontSee('id="petals"', false);
     }
 
     public function test_super_admin_manages_users(): void

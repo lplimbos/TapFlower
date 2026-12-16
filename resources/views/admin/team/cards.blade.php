@@ -71,14 +71,14 @@
                 <td>
                     @if ($c->status === 'disabled')<span class="pill bad">Desactivada</span>
                     @else<span class="pill ok">Activa</span>@endif
-                    @if ($c->checked_at)<br><span class="pill" title="Chip y QR revisados">Revisada</span>@endif
+                    @if ($c->checked_at) <span class="pill" title="Chip y QR revisados">Revisada</span>@endif
                 </td>
                 <td style="text-align:right">
                     <form method="post" action="{{ route('admin.rcards.status', [$restaurant, $c->code]) }}"
                           @if ($c->status === 'active') onsubmit="return confirm('¿Desactivar {{ $c->code }}? Dejará de abrir la página (por ejemplo, si se perdió).')" @endif>
                         @csrf
                         <input type="hidden" name="action" value="{{ $c->status === 'active' ? 'desactivar' : 'activar' }}">
-                        <button type="submit" class="small {{ $c->status === 'active' ? 'secondary' : '' }}">{{ $c->status === 'active' ? 'Desactivar' : 'Activar' }}</button>
+                        <button type="submit" class="small secondary">{{ $c->status === 'active' ? 'Desactivar' : 'Activar' }}</button>
                     </form>
                 </td>
             </tr>

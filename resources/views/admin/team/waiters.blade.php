@@ -1,15 +1,15 @@
 @extends('admin.layout')
 @section('title', 'Equipo')
 @section('head')
-.tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.7rem;margin-bottom:1rem}
-.tops div{background:var(--wash);border-radius:var(--r-md);padding:.75rem .95rem;display:flex;flex-direction:column;gap:.1rem}
-.tops small{font-size:.84rem;font-weight:600;color:var(--muted)}
-.tops b{font-family:var(--serif);font-size:1.35rem;color:var(--heading);overflow-wrap:anywhere;line-height:1.2}
-.tops span{font-size:.86rem;color:var(--muted)}
+.tops{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:12px;margin-bottom:16px}
+.tops div{background:var(--wash);border-radius:var(--r-md);padding:12px 16px;display:flex;flex-direction:column;gap:2px}
+.tops small{font-size:13px;font-weight:600;color:var(--muted)}
+.tops b{font-family:var(--serif);font-size:20px;color:var(--heading);overflow-wrap:anywhere;line-height:1.2}
+.tops span{font-size:14px;color:var(--muted)}
 .stats td.visits{min-width:9rem}
-.stats .bar{display:block;height:5px;border-radius:3px;background:var(--wash);margin:.25rem 0;max-width:14rem}
+.stats .bar{display:block;height:5px;border-radius:3px;background:var(--wash);margin:4px 0;max-width:14rem}
 .stats .bar i{display:block;height:100%;border-radius:3px;background:var(--sun-deep)}
-.stats td .muted{font-size:.8rem}
+.stats td .muted{font-size:13px}
 .stats tr.none td{opacity:.7}
 @endsection
 @section('content')
@@ -75,9 +75,9 @@
                 </td>
                 @endif
                 <td><input type="hidden" name="active" value="0" form="w{{ $w->id }}"><input type="checkbox" name="active" value="1" form="w{{ $w->id }}" @checked($w->active) style="width:auto" aria-label="Activo"></td>
-                <td class="mono">
+                <td class="codes">
                     @forelse ($cards->get($w->id, collect()) as $c)
-                        @if (auth()->user()->is_admin && $printable)<a class="pill" href="{{ route('admin.print.pdf', [$restaurant, 'codes' => [$c->code]]) }}" title="Descargar PDF de la tarjeta">{{ $c->code }} ↓</a>@else<span class="pill">{{ $c->code }}</span>@endif
+                        @if (auth()->user()->is_admin && $printable)<a class="code" href="{{ route('admin.print.pdf', [$restaurant, 'codes' => [$c->code]]) }}" title="Descargar PDF de la tarjeta">{{ $c->code }} ↓</a>@else<span class="code">{{ $c->code }}</span>@endif
                     @empty<span class="muted">—</span>@endforelse
                 </td>
                 <td style="text-align:right">

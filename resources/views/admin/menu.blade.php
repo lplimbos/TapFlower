@@ -1,16 +1,16 @@
 @extends('admin.layout')
 @section('title', 'Menú')
 @section('head')
-.mn-row{display:flex;gap:.75rem;align-items:center;min-width:0}
+.mn-row{display:flex;gap:12px;align-items:center;min-width:0}
 .mn-row img,.mn-row .ph{width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;background:var(--wash)}
-.mn-row b{font-weight:650}
-.mn-row .pr{margin-left:auto;font-weight:650;white-space:nowrap}
-details.dish{border-top:1px solid var(--field-line);padding:.55rem 0}
+.mn-row b{font-weight:600}
+.mn-row .pr{margin-left:auto;font-weight:600;white-space:nowrap}
+details.dish{border-top:1px solid var(--field-line);padding:8px 0}
 details.dish > summary{cursor:pointer;list-style:none}
 details.dish > summary::-webkit-details-marker{display:none}
-details.dish[open] > summary{margin-bottom:.7rem}
-details.add > summary{cursor:pointer;font-weight:650;color:var(--heading);margin-top:.8rem}
-.acts-inline{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem}
+details.dish[open] > summary{margin-bottom:12px}
+details.add > summary{cursor:pointer;font-weight:600;color:var(--heading);margin-top:12px}
+.acts-inline{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .acts-inline form{margin:0}
 @endsection
 @section('content')
@@ -27,17 +27,17 @@ details.add > summary{cursor:pointer;font-weight:650;color:var(--heading);margin
     <h2>Cómo se muestra</h2>
     <form method="post" action="{{ route('admin.menu.mode', $restaurant) }}">
         @csrf
-        <label style="display:flex;gap:.5rem;align-items:center;color:inherit"><input type="radio" name="mode" value="page" @checked(old('mode', $mode) === 'page') style="width:auto"> En la página: las secciones y platillos de abajo</label>
-        <label style="display:flex;gap:.5rem;align-items:center;color:inherit;margin-top:.35rem"><input type="radio" name="mode" value="link" @checked(old('mode', $mode) === 'link') style="width:auto"> Botón a un menú externo (su sitio, un PDF…)</label>
-        <div style="margin-top:.6rem"><label for="menu-link">Enlace del menú externo (con el menú en la página es opcional: aparece como «Ver el menú completo»)</label>
+        <label style="display:flex;gap:8px;align-items:center;color:inherit"><input type="radio" name="mode" value="page" @checked(old('mode', $mode) === 'page') style="width:auto"> En la página: las secciones y platillos de abajo</label>
+        <label style="display:flex;gap:8px;align-items:center;color:inherit;margin-top:6px"><input type="radio" name="mode" value="link" @checked(old('mode', $mode) === 'link') style="width:auto"> Botón a un menú externo (su sitio, un PDF…)</label>
+        <div style="margin-top:8px"><label for="menu-link">Enlace del menú externo (con el menú en la página es opcional: aparece como «Ver el menú completo»)</label>
             <input id="menu-link" name="menu" type="text" inputmode="url" maxlength="500" placeholder="https://… o /brand/{{ $restaurant->slug }}/menu.pdf" value="{{ old('menu', $menuLink) }}"></div>
-        <div style="margin-top:.75rem"><button type="submit">Guardar</button></div>
+        <div style="margin-top:12px"><button type="submit">Guardar</button></div>
     </form>
 </section>
 
 @foreach ($sections as $si => $sec)
 <section @style(['opacity:.7' => ! empty($sec['hidden'])])>
-    <h2>{{ $es($sec['title'] ?? '') }} @if (! empty($sec['hidden']))<span class="pill off">Oculta</span>@endif <span class="pill off">{{ count($sec['items'] ?? []) }} platillos</span></h2>
+    <h2>{{ $es($sec['title'] ?? '') }} @if (! empty($sec['hidden']))<span class="pill off">Oculta</span>@endif <span class="count">{{ count($sec['items'] ?? []) }} platillos</span></h2>
     @if ($es($sec['note'] ?? '') !== '')<p class="muted">{{ $es($sec['note']) }}</p>@endif
 
     @foreach (($sec['items'] ?? []) as $ii => $item)
@@ -54,7 +54,7 @@ details.add > summary{cursor:pointer;font-weight:650;color:var(--heading);margin
         <form method="post" action="{{ route('admin.menu.items.update', [$restaurant, $item['uid']]) }}" enctype="multipart/form-data">
             @csrf
             @include('admin.menu._item-fields', ['item' => $item, 'k' => $item['uid']])
-            <div class="row" style="margin-top:.6rem">
+            <div class="row" style="margin-top:8px">
                 @if (count($sections) > 1)
                 <div style="flex:0 1 16rem"><label for="ms{{ $item['uid'] }}">Sección</label>
                     <select id="ms{{ $item['uid'] }}" name="section">@foreach ($sections as $s2)<option value="{{ $s2['id'] }}" @selected($s2['id'] === $sec['id'])>{{ $es($s2['title'] ?? '') }}</option>@endforeach</select></div>
@@ -72,16 +72,16 @@ details.add > summary{cursor:pointer;font-weight:650;color:var(--heading);margin
 
     <details class="add">
         <summary>Agregar platillo a {{ $es($sec['title'] ?? '') }}</summary>
-        <form method="post" action="{{ route('admin.menu.items.store', [$restaurant, $sec['id']]) }}" enctype="multipart/form-data" style="margin-top:.6rem">
+        <form method="post" action="{{ route('admin.menu.items.store', [$restaurant, $sec['id']]) }}" enctype="multipart/form-data" style="margin-top:8px">
             @csrf
             @include('admin.menu._item-fields', ['item' => null, 'k' => 'new-'.$sec['id']])
-            <div style="margin-top:.6rem"><button type="submit">Agregar platillo</button></div>
+            <div style="margin-top:8px"><button type="submit">Agregar platillo</button></div>
         </form>
     </details>
 
     <details class="add">
         <summary>Editar la sección</summary>
-        <form method="post" action="{{ route('admin.menu.sections.update', [$restaurant, $sec['id']]) }}" style="margin-top:.6rem">
+        <form method="post" action="{{ route('admin.menu.sections.update', [$restaurant, $sec['id']]) }}" style="margin-top:8px">
             @csrf
             <div class="grid2">
                 <div><label for="st{{ $si }}">Nombre de la sección</label><input id="st{{ $si }}" name="title_es" maxlength="60" value="{{ $es($sec['title'] ?? '') }}" required></div>
@@ -89,8 +89,8 @@ details.add > summary{cursor:pointer;font-weight:650;color:var(--heading);margin
                 <div><label for="sn{{ $si }}">Nota (opcional)</label><input id="sn{{ $si }}" name="note_es" maxlength="200" value="{{ $es($sec['note'] ?? '') }}"></div>
                 <div><label for="sni{{ $si }}">Nota en inglés</label><input id="sni{{ $si }}" name="note_en" maxlength="200" value="{{ $en($sec['note'] ?? '') }}"></div>
             </div>
-            <label style="display:flex;gap:.4rem;align-items:center;color:inherit;margin-top:.6rem"><input type="hidden" name="hidden" value="0"><input type="checkbox" name="hidden" value="1" @checked(! empty($sec['hidden'])) style="width:auto"> Ocultar la sección completa</label>
-            <div style="margin-top:.6rem"><button type="submit">Guardar sección</button></div>
+            <label style="display:flex;gap:6px;align-items:center;color:inherit;margin-top:8px"><input type="hidden" name="hidden" value="0"><input type="checkbox" name="hidden" value="1" @checked(! empty($sec['hidden'])) style="width:auto"> Ocultar la sección completa</label>
+            <div style="margin-top:8px"><button type="submit">Guardar sección</button></div>
         </form>
         <div class="acts-inline">
             @if ($si > 0)<form method="post" action="{{ route('admin.menu.sections.move', [$restaurant, $sec['id']]) }}">@csrf<input type="hidden" name="dir" value="up"><button type="submit" class="small secondary">Subir sección</button></form>@endif
@@ -109,7 +109,7 @@ details.add > summary{cursor:pointer;font-weight:650;color:var(--heading);margin
             <div><label for="ns">Nombre (p. ej. Bebidas)</label><input id="ns" name="title_es" maxlength="60" required></div>
             <div><label for="nsi">En inglés (opcional)</label><input id="nsi" name="title_en" maxlength="60"></div>
         </div>
-        <div style="margin-top:.6rem"><button type="submit">Agregar sección</button></div>
+        <div style="margin-top:8px"><button type="submit">Agregar sección</button></div>
     </form>
 </section>
 @endsection

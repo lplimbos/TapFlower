@@ -23,10 +23,10 @@
         @if (! $b->is_default && $b->ownReviewLinks() === [])
             <p class="muted">Sin enlaces de reseña propios: se muestran los de la sucursal principal.</p>
         @endif
-        <div class="row" style="margin-top:.75rem">
+        <div class="row" style="margin-top:12px">
             <div style="flex:0 1 7rem"><label for="o{{ $b->id }}">Orden</label><input id="o{{ $b->id }}" type="number" name="position" min="0" max="99" value="{{ $b->position }}"></div>
-            <label style="display:flex;gap:.4rem;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="is_default" value="0"><input type="checkbox" name="is_default" value="1" @checked($b->is_default) style="width:auto"> Principal</label>
-            <label style="display:flex;gap:.4rem;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" @checked($b->active) style="width:auto"> Activa</label>
+            <label style="display:flex;gap:6px;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="is_default" value="0"><input type="checkbox" name="is_default" value="1" @checked($b->is_default) style="width:auto"> Principal</label>
+            <label style="display:flex;gap:6px;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" @checked($b->active) style="width:auto"> Activa</label>
             <div style="flex:0 0 auto;margin-left:auto"><button type="submit">Guardar {{ $b->name }}</button></div>
         </div>
     </form>

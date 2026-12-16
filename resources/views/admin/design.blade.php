@@ -1,30 +1,30 @@
 @extends('admin.layout')
 @section('title', 'Diseño')
 @section('head')
-    .design{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:1.25rem;align-items:start}
+    .design{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:20px;align-items:start}
     @media (max-width:72rem){.design{grid-template-columns:minmax(0,1fr)}.phone-col{display:none}}
     .phone-col{position:sticky;top:1rem}
     .phone{width:390px;height:780px;border-radius:44px;padding:12px;background:#1d150d;box-shadow:0 24px 60px -24px rgba(58,39,22,.55),inset 0 0 0 2px #4a3824}
     .phone iframe{width:100%;height:100%;border:0;border-radius:34px;background:#fff;display:block}
-    .phone-col p{text-align:center;margin:.6rem 0 0}
-    .imgrow{display:grid;grid-template-columns:9rem 1fr;gap:1rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
+    .phone-col p{text-align:center;margin:8px 0 0}
+    .imgrow{display:grid;grid-template-columns:9rem 1fr;gap:16px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
     .imgrow:last-child{border-bottom:0}
     @media (max-width:40rem){.imgrow{grid-template-columns:minmax(0,1fr)}.design>div{min-width:0}.imgrow .thumb{width:100%;height:9rem}}
     .mobile-preview{display:none}
     @media (max-width:72rem){.mobile-preview{display:block}}
-    .thumb{width:9rem;height:6rem;border-radius:12px;background:#f1ebe0 center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font-size:.8rem;text-align:center;overflow:hidden}
+    .thumb{width:9rem;height:6rem;border-radius:12px;background:#f1ebe0 center/cover no-repeat;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;overflow:hidden}
     .thumb.logo{background-size:contain;background-color:var(--seed)}
-    .swatches{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
-    .sw{position:relative;display:inline-flex;align-items:center;gap:.4rem;margin:0;cursor:pointer}
+    .swatches{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+    .sw{position:relative;display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer}
     .sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
     .sw i{width:2.6rem;height:2.6rem;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line),var(--shadow);display:block}
     .sw input:checked + i{box-shadow:0 0 0 3px var(--seed),var(--shadow)}
     .sw input:focus-visible + i{outline:3px solid var(--sun-deep);outline-offset:3px}
     .sw input[type=color]{position:static;opacity:1;width:2.6rem;height:2.6rem;padding:2px;border-radius:50%;cursor:pointer}
-    .opts{display:flex;flex-wrap:wrap;gap:.5rem}
+    .opts{display:flex;flex-wrap:wrap;gap:8px}
     .opt{position:relative;margin:0}
     .opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-    .opt span{display:inline-block;padding:.45rem .9rem;border-radius:2em;border:1px solid var(--line);background:var(--card-solid);color:var(--ink);font-size:.92rem}
+    .opt span{display:inline-block;padding:8px 16px;border-radius:2em;border:1px solid var(--line);background:var(--card-solid);color:var(--ink);font-size:15px}
     .opt input:checked + span{background:var(--seed);color:var(--side-head);border-color:var(--seed)}
     .opt input:focus-visible + span{outline:3px solid var(--sun-deep);outline-offset:2px}
 @endsection
@@ -47,14 +47,14 @@
             <div class="thumb" @if (! empty($b['hero_image'])) style="background-image:url('{{ $b['hero_image'] }}')" @endif>@if (empty($b['hero_image']))Sin foto: encabezado de color @endif</div>
             <div>
                 <b>Foto del encabezado</b>
-                <p class="muted" style="margin:.2rem 0 .5rem">Una foto horizontal o cuadrada del lugar, la comida o un mural. La ajustamos y comprimimos para que cargue rápido.</p>
+                <p class="muted" style="margin:4px 0 8px">Una foto horizontal o cuadrada del lugar, la comida o un mural. La ajustamos y comprimimos para que cargue rápido.</p>
                 <form method="post" action="{{ route('admin.design.upload', [$restaurant, 'hero']) }}" enctype="multipart/form-data" class="inline">
                     @csrf
                     <input type="file" name="image" accept="image/jpeg,image/png,image/webp" required aria-label="Foto del encabezado">
                     <button type="submit" class="small">Subir foto</button>
                 </form>
                 @if (! empty($b['hero_image']))
-                <form method="post" action="{{ route('admin.design.remove', [$restaurant, 'hero']) }}" style="margin-top:.4rem" onsubmit="return confirm('¿Quitar la foto del encabezado?')">@csrf<button type="submit" class="small secondary">Quitar foto</button></form>
+                <form method="post" action="{{ route('admin.design.remove', [$restaurant, 'hero']) }}" style="margin-top:6px" onsubmit="return confirm('¿Quitar la foto del encabezado?')">@csrf<button type="submit" class="small secondary">Quitar foto</button></form>
                 @endif
             </div>
         </div>
@@ -62,14 +62,14 @@
             <div class="thumb logo" @if (! empty($b['logo'])) style="background-image:url('{{ $b['logo'] }}')" @endif>@if (empty($b['logo']))<span style="color:#fff4d6">{{ $badge ? implode(' ', $badge) : $restaurant->name }}</span>@endif</div>
             <div>
                 <b>Logo</b>
-                <p class="muted" style="margin:.2rem 0 .5rem">Mejor en PNG con fondo transparente. Sin logo se muestra {{ $badge ? '«'.implode(' ', $badge).'» en un círculo' : 'el nombre' }}.</p>
+                <p class="muted" style="margin:4px 0 8px">Mejor en PNG con fondo transparente. Sin logo se muestra {{ $badge ? '«'.implode(' ', $badge).'» en un círculo' : 'el nombre' }}.</p>
                 <form method="post" action="{{ route('admin.design.upload', [$restaurant, 'logo']) }}" enctype="multipart/form-data" class="inline">
                     @csrf
                     <input type="file" name="image" accept="image/png,image/webp,image/jpeg" required aria-label="Logo">
                     <button type="submit" class="small">Subir logo</button>
                 </form>
                 @if (! empty($b['logo']))
-                <form method="post" action="{{ route('admin.design.remove', [$restaurant, 'logo']) }}" style="margin-top:.4rem" onsubmit="return confirm('¿Quitar el logo?')">@csrf<button type="submit" class="small secondary">Quitar logo</button></form>
+                <form method="post" action="{{ route('admin.design.remove', [$restaurant, 'logo']) }}" style="margin-top:6px" onsubmit="return confirm('¿Quitar el logo?')">@csrf<button type="submit" class="small secondary">Quitar logo</button></form>
                 @endif
             </div>
         </div>
@@ -85,7 +85,7 @@
                     <label class="sw" title="{{ $c }}"><input type="radio" name="color" value="{{ $c }}" @checked(! $customOn && old('color', strtolower((string) $current)) === $c)><i style="background:{{ $c }}"></i></label>
                 @endforeach
                 <label class="sw" title="Otro color"><input type="radio" name="color" value="custom" @checked($customOn) id="color-custom"><i style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"></i></label>
-                <label class="sw" style="font-size:.9rem;color:var(--muted)">Otro:
+                <label class="sw" style="font-size:14px;color:var(--muted)">Otro:
                     <input type="color" name="custom_color" value="{{ old('custom_color', Theme::isHex($current) ? $current : '#f5b700') }}" oninput="document.getElementById('color-custom').checked=true" aria-label="Elegir otro color">
                 </label>
             </div>
@@ -126,7 +126,7 @@
                     </select>
                 </div>
             </div>
-            <p style="margin:1rem 0 0"><button type="submit">Guardar diseño</button></p>
+            <p style="margin:16px 0 0"><button type="submit">Guardar diseño</button></p>
         </section>
     </form>
 

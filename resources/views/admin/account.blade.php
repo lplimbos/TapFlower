@@ -9,7 +9,7 @@
         @else · {{ $restaurants->map(fn ($r) => $r->name.' ('.(\App\Models\User::ROLES[$user->roleFor($r)] ?? '').')')->implode(', ') }}
         @endif
     </p>
-    <p class="muted" style="margin:.4rem 0 0">Este dispositivo: {{ $trusted ? 'de confianza (no pide código)' : 'pide código al entrar' }}.
+    <p class="muted" style="margin:6px 0 0">Este dispositivo: {{ $trusted ? 'de confianza (no pide código)' : 'pide código al entrar' }}.
         Último acceso: {{ $user->last_login_at?->timezone('America/Mexico_City')->locale('es')->isoFormat('D MMM YYYY, HH:mm') ?? '—' }}.</p>
 </section>
 
@@ -22,7 +22,7 @@
         <p><label for="current_password">Contraseña actual</label><input id="current_password" name="current_password" type="password" autocomplete="current-password" maxlength="200" required></p>
         @endif
         <p><label for="password">Contraseña nueva</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="200" required>
-            <span class="muted" style="display:block;font-size:.82rem;margin-top:.3rem">Mínimo 10 caracteres, con letras y números. No use la de otro sitio.</span></p>
+            <span class="muted" style="display:block;font-size:13px;margin-top:4px">Mínimo 10 caracteres, con letras y números. No use la de otro sitio.</span></p>
         <p><label for="password_confirmation">Repítala</label><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" minlength="10" maxlength="200" required></p>
         <button type="submit">Guardar contraseña</button>
     </form>

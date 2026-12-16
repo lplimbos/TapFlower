@@ -10,7 +10,7 @@
 @if ($link)
 <div class="flash" style="word-break:break-all">
     <strong>Invitación (se muestra solo esta vez):</strong><br>
-    <input value="{{ $link }}" readonly onclick="this.select()" class="mono" style="margin:.4rem 0">
+    <input value="{{ $link }}" readonly onclick="this.select()" class="mono" style="margin:6px 0">
     Sirve una vez, durante {{ intdiv(U::INVITE_HOURS, 24) }} días, para elegir la contraseña. Envíela solo a esa persona, por un medio privado.
 </div>
 @endif
@@ -83,16 +83,16 @@
             </tbody>
         </table>
 
-        <form method="post" action="{{ route('admin.users.update', $u) }}" class="row" style="margin-top:.75rem">
+        <form method="post" action="{{ route('admin.users.update', $u) }}" class="row" style="margin-top:12px">
             @csrf
             <div><label>Nombre</label><input name="name" maxlength="120" value="{{ $u->name }}" required></div>
             <div><label>Correo</label><input name="email" type="email" maxlength="190" value="{{ $u->email }}" required></div>
-            <label style="display:flex;gap:.4rem;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" @checked($u->active) style="width:auto"> Activo</label>
+            <label style="display:flex;gap:6px;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="active" value="0"><input type="checkbox" name="active" value="1" @checked($u->active) style="width:auto"> Activo</label>
             <div style="flex:0 0 auto"><button type="submit" class="small secondary">Guardar</button></div>
         </form>
 
         @if ($u->active)
-        <div class="inline" style="margin-top:.75rem">
+        <div class="inline" style="margin-top:12px">
             <form method="post" action="{{ route('admin.users.link', $u) }}" onsubmit="return confirm('¿Enviar una invitación nueva por correo? Cualquier enlace anterior deja de funcionar y sus sesiones se cierran.')">@csrf<input type="hidden" name="send" value="1"><button type="submit" class="small">{{ $u->hasPassword() ? 'Enviar enlace para cambiar contraseña' : 'Enviar invitación por correo' }}</button></form>
             <form method="post" action="{{ route('admin.users.link', $u) }}" onsubmit="return confirm('¿Crear un enlace nuevo? Cualquier enlace anterior deja de funcionar y sus sesiones se cierran.')">@csrf<button type="submit" class="small secondary">Mostrar enlace</button></form>
             <form method="post" action="{{ route('admin.users.sessions', $u) }}" onsubmit="return confirm('¿Cerrar sus sesiones en todos sus dispositivos?')">@csrf<button type="submit" class="small secondary">Cerrar sus sesiones</button></form>

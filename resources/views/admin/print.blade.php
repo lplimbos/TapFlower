@@ -1,18 +1,18 @@
 @extends('admin.layout')
 @section('title', 'Imprimir tarjetas')
 @section('head')
-.sides{display:flex;gap:1rem;flex-wrap:wrap}
+.sides{display:flex;gap:16px;flex-wrap:wrap}
 .sides figure{margin:0;width:min(15rem,100%)}
 .sides img{width:100%;display:block;border-radius:10px;box-shadow:var(--shadow)}
-.sides figcaption{font-size:.82rem;color:var(--muted);margin-top:.35rem;text-align:center}
-.editor{display:flex;gap:1.25rem;flex-wrap:wrap;align-items:flex-start}
+.sides figcaption{font-size:13px;color:var(--muted);margin-top:6px;text-align:center}
+.editor{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
 .stage{position:relative;width:min(20rem,100%);container-type:inline-size;user-select:none;flex:none}
 .stage>img{width:100%;display:block;border-radius:6px}
 .box{position:absolute;outline:2px dashed #ff2d7a;background:rgba(255,45,122,.1);cursor:move;touch-action:none;display:flex;align-items:center;white-space:nowrap;line-height:1}
-.box.qr{background:rgba(255,255,255,.92);color:#222;justify-content:center;font-weight:700;aspect-ratio:1}
+.box.qr{background:rgba(255,255,255,.92);color:#222;justify-content:center;font-weight:600;aspect-ratio:1}
 .box i{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:50%;background:#ff2d7a;cursor:nwse-resize}
 .controls{flex:1 1 16rem}
-.controls input[type=color]{height:2.5rem;padding:.2rem}
+.controls input[type=color]{height:2.5rem;padding:4px}
 @endsection
 @section('content')
 <h1>Imprimir tarjetas</h1>
@@ -54,7 +54,7 @@
                 @endforeach
                 </tbody>
             </table>
-            <p class="inline" style="margin:1rem 0 0"><button type="submit">Descargar PDF para imprenta</button> <span class="muted">Frente y reverso por tarjeta, {{ rtrim(rtrim(number_format($template->widthMm, 1), '0'), '.') }} × {{ rtrim(rtrim(number_format($template->heightMm(), 1), '0'), '.') }} mm con sangrado.</span></p>
+            <p class="inline" style="margin:16px 0 0"><button type="submit">Descargar PDF para imprenta</button> <span class="muted">Frente y reverso por tarjeta, {{ rtrim(rtrim(number_format($template->widthMm, 1), '0'), '.') }} × {{ rtrim(rtrim(number_format($template->heightMm(), 1), '0'), '.') }} mm con sangrado.</span></p>
         </form>
     @endif
 </section>

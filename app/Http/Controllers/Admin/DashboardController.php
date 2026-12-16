@@ -49,7 +49,6 @@ class DashboardController extends Controller
             'pending' => ManagerMessage::where('restaurant_id', $restaurant->id)->whereNull('handled_at')
                 ->with(['waiter', 'branch'])->latest()->limit(3)->get(),
             'pendingCount' => ManagerMessage::where('restaurant_id', $restaurant->id)->whereNull('handled_at')->count(),
-            'greeting' => $this->greeting(CarbonImmutable::now($tz)),
             // Alert emails that never went out (mail server down for many hours): the messages are
             // in the inbox, but nobody was told.
             'failedAlerts' => Alert::where('restaurant_id', $restaurant->id)->where('status', 'failed')
@@ -79,14 +78,5 @@ class DashboardController extends Controller
             'visits' => $n,
             'current' => $i === self::WEEKS - 1,
         ])->all();
-    }
-
-    private function greeting(CarbonImmutable $now): string
-    {
-        return match (true) {
-            $now->hour < 12 => 'Buenos días',
-            $now->hour < 19 => 'Buenas tardes',
-            default => 'Buenas noches',
-        };
     }
 }

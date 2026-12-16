@@ -12,10 +12,10 @@
     <div><label for="te{{ $k }}">Etiqueta (p. ej. «Nuevo»)</label><input id="te{{ $k }}" name="tag_es" maxlength="30" value="{{ $v('tag', 'es') }}"></div>
     <div><label for="ti{{ $k }}">Etiqueta en inglés</label><input id="ti{{ $k }}" name="tag_en" maxlength="30" value="{{ $v('tag', 'en') }}"></div>
 </div>
-<div class="row" style="margin-top:.6rem;gap:1.2rem;flex-wrap:wrap">
-    <label style="display:flex;gap:.4rem;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="sold_out" value="0"><input type="checkbox" name="sold_out" value="1" @checked(! empty($item['sold_out'])) style="width:auto"> Agotado</label>
-    <label style="display:flex;gap:.4rem;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="hidden" value="0"><input type="checkbox" name="hidden" value="1" @checked(! empty($item['hidden'])) style="width:auto"> Ocultar de la página</label>
+<div class="row" style="margin-top:8px;gap:20px;flex-wrap:wrap">
+    <label style="display:flex;gap:6px;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="sold_out" value="0"><input type="checkbox" name="sold_out" value="1" @checked(! empty($item['sold_out'])) style="width:auto"> Agotado</label>
+    <label style="display:flex;gap:6px;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="hidden" value="0"><input type="checkbox" name="hidden" value="1" @checked(! empty($item['hidden'])) style="width:auto"> Ocultar de la página</label>
     @if (! empty($item['photo']))
-    <label style="display:flex;gap:.4rem;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="remove_photo" value="0"><input type="checkbox" name="remove_photo" value="1" style="width:auto"> Quitar la foto</label>
+    <label style="display:flex;gap:6px;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="remove_photo" value="0"><input type="checkbox" name="remove_photo" value="1" style="width:auto"> Quitar la foto</label>
     @endif
 </div>

@@ -37,7 +37,7 @@
         <h2>Redes sociales</h2>
         <p class="muted">Deje vacío lo que no se use. El usuario (por ejemplo @tunaazul) es opcional.</p>
         @foreach (RC::SOCIAL as $id => $label)
-            <div class="grid2" style="margin-bottom:.5rem">
+            <div class="grid2" style="margin-bottom:8px">
                 <div><label for="s-{{ $id }}">{{ $label }}</label><input id="s-{{ $id }}" name="social[{{ $id }}][url]" type="url" maxlength="500" placeholder="https://…" value="{{ old("social.$id.url", $social[$id]['url'] ?? '') }}"></div>
                 <div><label for="h-{{ $id }}">Usuario</label><input id="h-{{ $id }}" name="social[{{ $id }}][handle]" maxlength="60" value="{{ old("social.$id.handle", $social[$id]['handle'] ?? '') }}"></div>
             </div>

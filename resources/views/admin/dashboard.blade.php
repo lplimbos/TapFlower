@@ -1,54 +1,74 @@
 @extends('admin.layout')
 @section('title', 'Inicio')
 @section('head')
-    .lede .now{display:inline-flex;align-items:center;gap:.4rem;color:var(--ink);font-weight:600;margin-left:.6rem}
-    .lede .now::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 3px color-mix(in srgb,var(--leaf) 22%,transparent)}
+    .lede .now{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:500;margin-left:var(--s2)}
+    .lede .now::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--leaf)}
     /* The week's numbers as one strip, read left to right like the bottom of a ticket. */
     .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0;overflow:hidden}
-    .kpi{padding:1.1rem 1.3rem 1.15rem;border-left:1px solid var(--line);min-width:0}
+    .kpi{padding:var(--s4) var(--s5);border-left:1px solid var(--line);min-width:0}
     .kpi:first-child{border-left:0}
-    .kpi .k{font-size:.86rem;color:var(--muted);font-weight:600}
-    .kpi .v{font-family:var(--serif);font-size:clamp(2rem,1.4rem + 1.4vw,2.6rem);line-height:1.05;color:var(--heading);margin:.4rem 0 .35rem;font-weight:600;letter-spacing:-.02em}
-    .kpi .v small{font-size:.95rem;color:var(--muted);font-family:var(--body);font-weight:500;letter-spacing:0}
-    .kpi .d{font-size:.82rem;color:var(--muted);line-height:1.35}
-    .up{color:var(--leaf);font-weight:650}.down{color:var(--bad);font-weight:650}
-    .kpi.alert{background:var(--bad-soft)}
+    .kpi .k{font-size:var(--t-sm);color:var(--muted);font-weight:500}
+    .kpi .v{font-family:var(--serif);font-size:var(--t-xl);line-height:1.1;color:var(--heading);margin:var(--s2) 0 var(--s1);font-weight:500;letter-spacing:-.01em}
+    .kpi .v small{font-size:var(--t-md);color:var(--muted);font-family:var(--body);font-weight:400;letter-spacing:0}
+    .kpi .d{font-size:var(--t-sm);color:var(--muted);line-height:1.4}
+    .up{color:var(--leaf);font-weight:500}.down{color:var(--bad);font-weight:500}
     .kpi.alert .v{color:var(--bad)}
     @media (max-width:72rem){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
-    @media (max-width:40rem){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:.9rem 1rem}.kpi:nth-child(n){border-left:1px solid var(--line);border-top:1px solid var(--line)}.kpi:nth-child(odd){border-left:0}.kpi:nth-child(-n+2){border-top:0}.kpi:last-child:nth-child(odd){grid-column:1/-1}}
-    .cols{display:grid;grid-template-columns:1.4fr 1fr;gap:1.1rem;margin-bottom:1.1rem;align-items:start}
+    @media (max-width:40rem){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:var(--s3) var(--s4)}.kpi:nth-child(n){border-left:1px solid var(--line);border-top:1px solid var(--line)}.kpi:nth-child(odd){border-left:0}.kpi:nth-child(-n+2){border-top:0}.kpi:last-child:nth-child(odd){grid-column:1/-1}}
+    /* The one chart: visits per week, this week marked; the week day by day under it. */
+    .trend .sec-head{margin-bottom:var(--s2)}
+    /* Lines and area stretch with the card (SVG, preserveAspectRatio none); dots and numbers are
+       HTML placed by percent, so text stays 12–14px at any width. */
+    .plot{position:relative;height:208px;margin:var(--s6) var(--s2) 0 var(--s10)}
+    .plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+    .plot .grid{stroke:var(--line);stroke-width:1}
+    .plot .area{fill:color-mix(in srgb,var(--sun-deep) 9%,transparent)}
+    .plot .ln{fill:none;stroke:color-mix(in srgb,var(--ink) 50%,var(--card-solid));stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+    .plot .ln.part{stroke:var(--sun-deep);stroke-dasharray:4 4}
+    .plot .y{position:absolute;right:calc(100% + var(--s3));transform:translateY(-50%);font-size:var(--t-xs);color:var(--muted);font-variant-numeric:tabular-nums}
+    .plot .pt{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--card-solid);border:2px solid color-mix(in srgb,var(--ink) 50%,var(--card-solid))}
+    .plot .pt.now{width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--sun-deep);border-color:var(--sun-deep)}
+    .plot .v{position:absolute;transform:translate(-50%,calc(-100% - 10px));font-size:var(--t-sm);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+    .plot .v.now{font-weight:600;color:var(--heading)}
+    .xs{position:relative;height:20px;margin:var(--s2) var(--s2) 0 var(--s10)}
+    .xs span{position:absolute;transform:translateX(-50%);font-size:var(--t-xs);color:var(--muted);white-space:nowrap}
+    .xs span:last-child{transform:translateX(-100%)}
+    .xs span.now{color:var(--heading);font-weight:600}
+    @media (max-width:40rem){.plot{height:160px;margin-left:var(--s6)}.xs{margin-left:var(--s6)}.xs span:nth-child(even):not(.now),.xs span:nth-last-child(2){display:none}.plot .v:not(.now):not(.max){display:none}}
+    .empty{display:grid;place-items:center;text-align:center;min-height:160px;padding:var(--s6);border:1px dashed var(--line);border-radius:var(--r-md);color:var(--muted);font-size:var(--t-md)}
+    .empty b{display:block;color:var(--ink);font-weight:500;font-size:var(--t-base);margin-bottom:var(--s1)}
+    .week{display:grid;grid-template-columns:auto repeat(7,minmax(0,1fr));gap:var(--s1) var(--s2);align-items:center;margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--line)}
+    .week h3{margin:0 var(--s3) 0 0;font-size:var(--t-md);font-weight:500;color:var(--muted)}
+    .wd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--s2) 0;border-radius:var(--r-md);font-size:var(--t-xs);color:var(--muted)}
+    .wd b{font-size:var(--t-lg);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+    .wd.zero b{color:var(--muted);font-weight:400}
+    .wd.today{background:var(--wash);color:var(--heading)}
+    .wd.today b{color:var(--heading);font-weight:600}
+    .src{margin:var(--s3) 0 0}
+    @media (max-width:40rem){.week{grid-template-columns:repeat(7,minmax(0,1fr))}.week h3{grid-column:1/-1;margin:0 0 var(--s1)}}
+    .cols{display:grid;grid-template-columns:1.4fr 1fr;gap:var(--s4);margin-bottom:var(--s4);align-items:start}
     @media (max-width:60rem){.cols{grid-template-columns:1fr}}
     .cols>section,.cols>.pile>section{margin:0}
-    .pile{display:flex;flex-direction:column;gap:1.1rem}
-    .chart{width:100%;height:auto;display:block}
-    .chart text{font:11px var(--body);fill:var(--muted)}
-    .chart .val{font-weight:650;fill:var(--heading)}
-    .chart .now{fill:var(--heading);font-weight:650}
-    .days{display:grid;grid-template-columns:repeat(7,1fr);gap:.45rem;align-items:end;height:8.5rem;margin-top:.4rem}
-    .day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:.78rem;color:var(--muted);gap:.3rem}
-    .day i{display:block;width:100%;max-width:2.2rem;border-radius:5px 5px 2px 2px;background:var(--sun-deep);min-height:3px}
-    .day.zero i{background:var(--line)}
-    .day.today{color:var(--heading);font-weight:650}
-    .day b{color:var(--heading);font-size:.82rem;min-height:1.1em}
-    .pain{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem 0;border-bottom:1px solid var(--line);font-size:.95rem}
+    .pile{display:flex;flex-direction:column;gap:var(--s4)}
+    .pain{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
     .pain:last-child{border-bottom:0;padding-bottom:0}
     .pain:first-of-type{padding-top:0}
-    .pain::before{content:"";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--bad);margin-top:.5rem}
-    .calm{display:flex;gap:.6rem;align-items:baseline;color:var(--ink);font-size:.95rem}
-    .calm::before{content:"";flex:none;width:.55rem;height:.55rem;border-radius:50%;background:var(--leaf)}
-    .wtable td{padding-top:.55rem;padding-bottom:.55rem}
-    .wtable .who{display:flex;flex-direction:column;gap:.3rem;min-width:7rem}
-    @media (max-width:40rem){.wtable{font-size:.88rem}.wtable th,.wtable td{padding-left:.3rem;padding-right:.3rem}.wtable .who{min-width:0}}
-    .wbar{height:5px;border-radius:3px;background:var(--wash);overflow:hidden}
-    .wbar i{display:block;height:100%;background:var(--sun-deep);border-radius:3px}
-    .msg{padding:.8rem 0;border-bottom:1px solid var(--line)}
+    .pain::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-top:8px}
+    .calm{display:flex;gap:var(--s3);align-items:baseline;color:var(--ink)}
+    .calm::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--leaf)}
+    .wtable td{padding-top:var(--s2);padding-bottom:var(--s2)}
+    .wtable .who{display:flex;flex-direction:column;gap:var(--s1);min-width:7rem}
+    @media (max-width:40rem){.wtable{font-size:var(--t-sm)}.wtable th,.wtable td{padding-left:var(--s1);padding-right:var(--s1)}.wtable .who{min-width:0}}
+    .wbar{height:4px;border-radius:2px;background:var(--wash);overflow:hidden}
+    .wbar i{display:block;height:100%;background:color-mix(in srgb,var(--ink) 45%,var(--card-solid));border-radius:2px}
+    .msg{padding:var(--s3) 0;border-bottom:1px solid var(--line)}
     .msg:first-of-type{padding-top:0}
     .msg:last-of-type{border-bottom:0}
-    .msg .meta{font-size:.84rem;color:var(--muted)}
-    .msg p{margin:.25rem 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-    .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:.85rem}
+    .msg .meta{font-size:var(--t-sm);color:var(--muted)}
+    .msg p{margin:var(--s1) 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s4);margin-bottom:var(--s3)}
     .sec-head h2{margin:0}
-    .sec-head a{font-size:.9rem;font-weight:600;white-space:nowrap}
+    .sec-head a{font-size:var(--t-md);white-space:nowrap}
 @endsection
 @section('content')
 @use('App\Services\Reports\WeeklyReport', 'WR')
@@ -65,8 +85,15 @@
         $good = ($diff > 0) === $higherIsBetter;
         return '<span class="'.($good ? 'up' : 'down').'">'.($diff > 0 ? '▲ ' : '▼ ').WR::num(abs($diff)).'</span> vs. la semana pasada';
     };
+    // The chart's scale: a round top (1, 2 or 5 × 10ⁿ) so the guide lines read as plain numbers.
     $maxTrend = max(1, max(array_column($trend, 'visits')));
-    $maxDay = max(1, max(array_column($d['visits']['by_day'], 'visits') ?: [0]));
+    $mag = 10 ** floor(log10($maxTrend));
+    $top = collect([1, 2, 5, 10])->map(fn ($f) => $f * $mag)->first(fn ($v) => $v >= $maxTrend);
+    $noVisits = array_sum(array_column($trend, 'visits')) === 0;
+    $n = count($trend);
+    $px = fn ($i) => round($n > 1 ? $i * 100 / ($n - 1) : 0, 2);   // percent of the plot's width
+    $py = fn ($v) => round(100 * (1 - $v / $top), 2);              // percent of its height
+    $peak = collect($trend)->search(fn ($w) => $w['visits'] === max(array_column($trend, 'visits')));
     $waiters = collect($d['waiters'])->filter(fn ($w) => $w['id'] !== null)->take(5);
     $maxW = max(1, $waiters->max('visits') ?? 0);
     $perWaiter = $restaurant->hasModule('waiters');
@@ -80,7 +107,7 @@
 
 <div class="page-head">
     <div>
-        <h1>{{ $greeting }}{{ auth()->user()->is_admin ? '' : ', '.explode(' ', auth()->user()->name)[0] }}</h1>
+        <h1>Esta semana</h1>
         <p class="lede">{{ $d['period']['label'] }}@unless ($complete) <span class="now">en curso</span>@endunless</p>
     </div>
     <div class="acts">
@@ -119,31 +146,48 @@
     </div>
 </section>
 
-<div class="cols">
-    <section>
-        <h2>Visitas por semana</h2>
-        <svg class="chart" viewBox="0 0 400 170" role="img" aria-label="Visitas de las últimas {{ count($trend) }} semanas">
-            <line x1="0" x2="400" y1="140" y2="140" style="stroke:var(--line)"/>
-            @foreach ($trend as $i => $w)
-                @php($h = round($w['visits'] / $maxTrend * 110, 1))
-                @php($x = $i * 400 / count($trend) + 400 / count($trend) * .2)
-                @php($bwpx = 400 / count($trend) * .6)
-                <rect x="{{ round($x, 1) }}" y="{{ 140 - max($h, 2) }}" width="{{ round($bwpx, 1) }}" height="{{ max($h, 2) }}" rx="4" style="fill:{{ $w['current'] ? 'var(--sun-deep)' : 'color-mix(in srgb,var(--sun-deep) 38%,var(--card-solid))' }}"><title>{{ $w['label'] }}: {{ $w['visits'] }} visitas</title></rect>
-                <text class="val" x="{{ round($x + $bwpx / 2, 1) }}" y="{{ 134 - max($h, 2) }}" text-anchor="middle">{{ $w['visits'] }}</text>
-                <text @class(['now' => $w['current']]) x="{{ round($x + $bwpx / 2, 1) }}" y="158" text-anchor="middle">{{ $w['current'] ? 'Esta' : $w['label'] }}</text>
+<section class="trend">
+    <div class="sec-head"><h2>Visitas por semana</h2><span class="muted">Últimas {{ $n }} semanas</span></div>
+    @if ($noVisits)
+        <div class="empty"><div><b>Aún no hay visitas</b>Cuando alguien toque una tarjeta o escanee el QR, la semana aparecerá aquí.</div></div>
+    @else
+        @php
+            $pts = collect($trend)->map(fn ($w, $i) => $px($i).','.$py($w['visits']));
+            $full = $pts->slice(0, $n - 1)->implode(' ');
+            $last = $pts->slice($n - 2)->implode(' ');
+            $area = 'M'.$pts->implode(' L').' L100,100 L0,100 Z';
+        @endphp
+        <div class="plot" role="img" aria-label="Visitas de las últimas {{ $n }} semanas: {{ collect($trend)->map(fn ($w) => ($w['current'] ? 'esta semana' : $w['label']).' '.$w['visits'])->implode(', ') }}">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                @foreach (array_filter([0, $top / 2, $top], fn ($g) => $g == floor($g)) as $g)
+                    <line class="grid" x1="0" x2="100" y1="{{ $py($g) }}" y2="{{ $py($g) }}" vector-effect="non-scaling-stroke"/>
+                @endforeach
+                <path class="area" d="{{ $area }}"/>
+                @if ($n > 2)<polyline class="ln" points="{{ $full }}" vector-effect="non-scaling-stroke"/>@endif
+                <polyline @class(['ln', 'part' => ! $complete]) points="{{ $last }}" vector-effect="non-scaling-stroke"/>
+            </svg>
+            @foreach (array_filter([0, $top / 2, $top], fn ($g) => $g == floor($g)) as $g)
+                <span class="y" style="top:{{ $py($g) }}%" aria-hidden="true">{{ WR::num($g) }}</span>
             @endforeach
-        </svg>
-        <p class="muted" style="margin:.4rem 0 0">Esta semana: {{ $d['visits']['tap'] }} con el chip, {{ $d['visits']['scan'] }} con el QR y {{ $d['visits']['link'] }} por enlace.</p>
-    </section>
-    <section>
-        <h2>Esta semana, día por día</h2>
-        <div class="days">
-            @foreach ($d['visits']['by_day'] as $day)
-                <div @class(['day', 'zero' => ! $day['visits'], 'today' => ($day['date'] ?? null) === $today])><b>{{ $day['visits'] ?: '' }}</b><i style="height:{{ max(3, round($day['visits'] / $maxDay * 100)) }}%"></i>{{ \Illuminate\Support\Str::before($day['weekday'], ' ') }}</div>
+            @foreach ($trend as $i => $w)
+                <span @class(['pt', 'now' => $w['current']]) style="left:{{ $px($i) }}%;top:{{ $py($w['visits']) }}%" title="{{ $w['label'] }}: {{ $w['visits'] }} visitas" aria-hidden="true"></span>
+                <span @class(['v', 'now' => $w['current'], 'max' => $i === $peak]) style="left:{{ $px($i) }}%;top:{{ $py($w['visits']) }}%" aria-hidden="true">{{ $w['visits'] }}</span>
             @endforeach
         </div>
-    </section>
-</div>
+        <div class="xs" aria-hidden="true">
+            @foreach ($trend as $i => $w)
+                <span @class(['now' => $w['current']]) style="left:{{ $px($i) }}%">{{ $w['current'] ? 'Esta semana' : $w['label'] }}</span>
+            @endforeach
+        </div>
+    @endif
+    <div class="week" aria-label="Esta semana, día por día">
+        <h3>Día por día</h3>
+        @foreach ($d['visits']['by_day'] as $day)
+            <div @class(['wd', 'zero' => ! $day['visits'], 'today' => ($day['date'] ?? null) === $today])><b>{{ $day['visits'] }}</b>{{ \Illuminate\Support\Str::before($day['weekday'], ' ') }}</div>
+        @endforeach
+    </div>
+    @unless ($noVisits)<p class="muted src">Esta semana: {{ $d['visits']['tap'] }} con el chip, {{ $d['visits']['scan'] }} con el QR y {{ $d['visits']['link'] }} por enlace.</p>@endunless
+</section>
 
 <div class="cols">
     <div class="pile">
@@ -188,7 +232,7 @@
         @empty
             <div class="calm">No hay mensajes pendientes.</div>
         @endforelse
-        @if ($pendingCount > $pending->count())<p class="muted" style="margin-bottom:0">Y {{ $pendingCount - $pending->count() }} más.</p>@endif
+        @if ($pendingCount > $pending->count())<p class="muted" style="margin:var(--s3) 0 0">Y {{ $pendingCount - $pending->count() }} más.</p>@endif
     </section>
 </div>
 @endsection

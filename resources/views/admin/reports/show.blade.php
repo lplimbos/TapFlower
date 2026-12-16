@@ -1,8 +1,8 @@
 @extends('admin.layout')
 @section('title', 'Reporte '.$d['period']['start'])
 @section('content')
-<p class="muted" style="margin:.25rem 0"><a href="{{ route('admin.reports', ['r' => $restaurant->slug]) }}">← Reportes de {{ $restaurant->name }}</a></p>
-<h1 style="margin-bottom:.25rem">{{ $d['period']['label'] }}</h1>
+<p class="muted" style="margin:4px 0"><a href="{{ route('admin.reports', ['r' => $restaurant->slug]) }}">← Reportes de {{ $restaurant->name }}</a></p>
+<h1 style="margin-bottom:4px">{{ $d['period']['label'] }}</h1>
 <p class="muted" style="margin-top:0">
     <a href="{{ route('admin.reports.show', [$restaurant, $prev]) }}">← Semana anterior</a>
     @if ($next) · <a href="{{ route('admin.reports.show', [$restaurant, $next]) }}">Semana siguiente →</a>@endif

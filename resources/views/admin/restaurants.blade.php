@@ -1,16 +1,16 @@
 @extends('admin.layout')
 @section('title', 'Restaurantes')
 @section('head')
-    .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem;margin-bottom:1.1rem}
-    .rcard{margin:0;display:flex;flex-direction:column;gap:.7rem;position:relative;overflow:hidden}
+    .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:16px;margin-bottom:16px}
+    .rcard{margin:0;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
     .rcard .sw{position:absolute;inset:0 0 auto 0;height:6px}
-    .rcard h2{margin:.2rem 0 0;font-family:var(--serif);font-size:1.3rem;font-weight:600}
+    .rcard h2{margin:4px 0 0;font-family:var(--serif);font-size:20px;font-weight:600}
     .rcard h2 a{color:var(--seed);text-decoration:none}
     .rcard h2 a:hover{text-decoration:underline}
-    .stats{display:flex;gap:1.2rem}
-    .stats b{display:block;font-family:var(--serif);font-size:1.5rem;color:var(--seed);line-height:1.1}
-    .stats span{font-size:.78rem;color:var(--muted)}
-    .rlinks{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:auto}
+    .stats{display:flex;gap:20px}
+    .stats b{display:block;font-family:var(--serif);font-size:24px;color:var(--seed);line-height:1.1}
+    .stats span{font-size:12px;color:var(--muted)}
+    .rlinks{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
 @endsection
 @section('content')
 <h1>Restaurantes</h1>

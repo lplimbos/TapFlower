@@ -11,17 +11,19 @@ use App\Models\Restaurant;
  * or a design without palette) the admin keeps the sunflower look.
  *
  * Colours that carry text are checked: links and headings fall back to ink when the brand
- * colour doesn't reach 4.5:1 on the page.
+ * colour doesn't reach 4.5:1 on the page. The page, cards and lines are calmed to near-neutral
+ * (their hue kept, the saturation capped), so the brand colour shows in the band, the logo and
+ * one accent instead of tinting every surface. Links are the heading colour, underlined.
  */
 final class AdminTheme
 {
     /** The sunflower defaults, as the same variables (layout.blade.php's :root). */
     public const SUNFLOWER = [
-        'cream' => '#fff8e7', 'card-solid' => '#fffdf6', 'line' => '#efe3c8', 'field-line' => '#e4d5b4',
-        'ink' => '#2b2118', 'muted' => '#7a6a58', 'seed' => '#3a2716', 'seed-2' => '#2e2014',
+        'cream' => '#f7f6f3', 'card-solid' => '#fefdfb', 'line' => '#e8e4dc', 'field-line' => '#d9d3c8',
+        'ink' => '#26211c', 'muted' => '#6f675e', 'seed' => '#3a2716', 'seed-2' => '#2e2014',
         'side-ink' => '#f1e3c6', 'side-head' => '#fff4d6', 'side-muted' => '#a8916d',
-        'sun' => '#f5b700', 'sun-ink' => '#3a2716', 'sun-hover' => '#ffc61a', 'sun-deep' => '#e08e0b', 'sun-soft' => '#fff1c4',
-        'link' => '#8a5a00', 'heading' => '#3a2716', 'glow-a' => '#ffe8a3', 'glow-b' => '#f7e3b5',
+        'sun' => '#f5b700', 'sun-ink' => '#3a2716', 'sun-hover' => '#ffc61a', 'sun-deep' => '#b97400', 'sun-soft' => '#fdf0cc',
+        'link' => '#3a2716', 'heading' => '#3a2716',
     ];
 
     public function __construct(
@@ -49,8 +51,10 @@ final class AdminTheme
                 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', null);
         }
 
-        $bg = $c['bg'];
-        $surface = $c['surface'];
+        $light = Theme::contrast($c['bg'], '#000000') > 10;   // a light page: lift it to near-white too
+        $bg = self::calm($c['bg'], .14, $light ? .94 : 0);
+        $surface = self::calm($c['surface'], .3, $light ? .97 : 0);
+        $line = self::calm($c['line'], .16);
         $band = $c['band'];
         $sun = $c['sun'];
         $readable = fn (string $x, string $on) => Theme::contrast($x, $on) >= 4.5;
@@ -68,16 +72,15 @@ final class AdminTheme
         $sunOnPage = Theme::contrast($sun, $surface) >= 1.6 ? $sun : $accent;
 
         $vars = [
-            'cream' => $bg, 'card-solid' => $surface, 'line' => $c['line'], 'field-line' => self::mix($c['line'], $c['ink'], .18),
+            'cream' => $bg, 'card-solid' => $surface, 'line' => $line, 'field-line' => self::mix($line, $c['ink'], .18),
             'ink' => $c['ink'], 'muted' => $readable($c['muted'], $surface) ? $c['muted'] : self::mix($c['muted'], $c['ink'], .4),
             'seed' => $band, 'seed-2' => self::mix($band, '#000000', .18),
             'side-ink' => $c['band-ink'], 'side-head' => $c['band-ink'], 'side-muted' => $c['band-muted'],
             'sun' => $sun, 'sun-ink' => Theme::isHex($c['sun-ink']) && Theme::contrast($c['sun-ink'], $sun) >= 4.5 ? $c['sun-ink'] : Theme::inkFor($sun),
             'sun-hover' => self::mix($sun, '#ffffff', .14), 'sun-deep' => $sunOnPage,
             'sun-soft' => self::mix($sunOnPage, $surface, .84),
-            'link' => $pick([$accent, $band], $surface),
+            'link' => $pick([$band, $c['ink']], $surface),
             'heading' => $pick([$band, $c['ink']], $bg),
-            'glow-a' => self::mix($sunOnPage, $bg, .82), 'glow-b' => self::mix($band, $bg, .9),
         ];
 
         $fonts = (array) ($b['fonts'] ?? []);
@@ -122,6 +125,36 @@ final class AdminTheme
         $pb = array_map(fn ($i) => hexdec(substr($b, $i, 2)), [1, 3, 5]);
 
         return '#'.implode('', array_map(fn ($x, $y) => str_pad(dechex((int) round($x + ($y - $x) * $t)), 2, '0', STR_PAD_LEFT), $pa, $pb));
+    }
+
+    /** $hex with its HSL saturation capped at $max and its lightness at least $minL (hue kept). */
+    public static function calm(string $hex, float $max, float $minL = 0): string
+    {
+        [$r, $g, $b] = array_map(fn ($i) => hexdec(substr($hex, $i, 2)) / 255, [1, 3, 5]);
+        $hi = max($r, $g, $b);
+        $lo = min($r, $g, $b);
+        $l = ($hi + $lo) / 2;
+        $d = $hi - $lo;
+        if ($d == 0 || ($l >= $minL && $d / (1 - abs(2 * $l - 1)) <= $max)) {
+            return $d == 0 && $l < $minL ? self::mix(strtolower($hex), '#ffffff', ($minL - $l) / (1 - $l)) : strtolower($hex);
+        }
+        $s = min($max, $d / (1 - abs(2 * $l - 1)));
+        $l = max($l, $minL);
+        $h = match ($hi) {
+            $r => fmod(($g - $b) / $d, 6),
+            $g => ($b - $r) / $d + 2,
+            default => ($r - $g) / $d + 4,
+        } * 60;
+        $h = $h < 0 ? $h + 360 : $h;
+        $c = (1 - abs(2 * $l - 1)) * $s;
+        $x = $c * (1 - abs(fmod($h / 60, 2) - 1));
+        $m = $l - $c / 2;
+        [$r, $g, $b] = match (true) {
+            $h < 60 => [$c, $x, 0], $h < 120 => [$x, $c, 0], $h < 180 => [0, $c, $x],
+            $h < 240 => [0, $x, $c], $h < 300 => [$x, 0, $c], default => [$c, 0, $x],
+        };
+
+        return '#'.implode('', array_map(fn ($v) => str_pad(dechex((int) round(($v + $m) * 255)), 2, '0', STR_PAD_LEFT), [$r, $g, $b]));
     }
 
     private static function font(?string $stack, string $fallback): string

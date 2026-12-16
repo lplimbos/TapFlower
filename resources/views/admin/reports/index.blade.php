@@ -4,7 +4,7 @@
 <h1>Reportes semanales</h1>
 
 @if ($restaurants->count() > 1)
-<form method="get" action="{{ route('admin.reports') }}" style="margin-bottom:1rem">
+<form method="get" action="{{ route('admin.reports') }}" style="margin-bottom:16px">
     <label for="r">Restaurante</label>
     <select id="r" name="r" onchange="this.form.submit()">
         @foreach ($restaurants as $r)
