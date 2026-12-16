@@ -275,6 +275,31 @@ class AdminAccessTest extends TestCase
         $this->assertTrue($owner->refresh()->login_token_expires_at->lte(now()->addMinutes(User::RESET_MINUTES)));
     }
 
+    public function test_reset_link_uses_app_url_not_the_request_host(): void
+    {
+        Mail::fake();
+        config(['app.url' => 'https://tap.example.test']);
+        $this->user('owner');
+        $this->post('http://evil.test/entrar/olvide', ['email' => 'persona@example.test']);
+
+        Mail::assertSent(LoginLinkMail::class, function (LoginLinkMail $m) {
+            $body = $m->render();
+
+            return str_starts_with($m->link, 'https://tap.example.test/entrar/')
+                && ! str_contains($body, 'evil.test') && str_contains($body, 'https://tap.example.test/entrar');
+        });
+    }
+
+    public function test_weekly_report_button_only_with_the_reports_module(): void
+    {
+        $owner = $this->user('owner');
+        $this->actingAs($owner)->get('/admin/r/tunaazul')->assertOk()->assertSee('Reporte de la semana');
+
+        $this->tuna->update(['modules' => array_values(array_diff($this->tuna->modules, ['reports']))]);
+        $this->actingAs($owner)->get('/admin/r/tunaazul')->assertOk()
+            ->assertDontSee('Reporte de la semana')->assertDontSee('/admin/reportes/tunaazul/', false);
+    }
+
     public function test_new_link_ends_open_sessions_and_links_expire(): void
     {
         $owner = $this->user('owner');

@@ -24,7 +24,7 @@ class LoginLinkMail extends Mailable
             'link' => $this->link,
             'reset' => $this->reset,
             'valid' => $this->reset ? User::RESET_MINUTES.' minutos' : (User::INVITE_HOURS / 24).' días',
-            'login' => route('login'),
+            'login' => \App\Support\AppUrl::route('login'),
             'email' => $this->user->email,
             'restaurants' => $this->user->restaurants()->orderBy('name')->pluck('name')->all(),
         ]);

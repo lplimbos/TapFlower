@@ -84,8 +84,10 @@
         <p class="lede">{{ $d['period']['label'] }}@unless ($complete) <span class="now">en curso</span>@endunless</p>
     </div>
     <div class="acts">
-        <a class="btn secondary" href="{{ url('/'.$restaurant->slug) }}" target="_blank" rel="noopener">Ver la página del restaurante</a>
-        <a class="btn" href="{{ route('admin.reports.show', [$restaurant, $d['period']['start']]) }}">Reporte de la semana</a>
+        <a @class(['btn', 'secondary' => $restaurant->hasModule('reports')]) href="{{ url('/'.$restaurant->slug) }}" target="_blank" rel="noopener">Ver la página del restaurante</a>
+        @if ($restaurant->hasModule('reports'))
+            <a class="btn" href="{{ route('admin.reports.show', [$restaurant, $d['period']['start']]) }}">Reporte de la semana</a>
+        @endif
     </div>
 </div>
 

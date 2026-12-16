@@ -84,6 +84,7 @@ NFC + QR tap cards for restaurants, built by Marketing Sunflower (Mexico). A din
 - Laravel's base `TestCase` has a public `view()` method: a private test helper named `view()` is a fatal error (the suite exits 255).
 - `Restaurant::branches()` orders by position, so chaining `orderByDesc('is_default')` onto it doesn't pick the main branch; `defaultBranch()` queries without it.
 - Admin links that end up in an `href` must be validated `url:http,https` (Blade escaping doesn't stop `javascript:` URLs).
+- Links in emails are built with `App\Support\AppUrl::route()` (on APP_URL), never `route()`/`url()` during a request: those follow the Host header, which a visitor can forge.
 - Don't put the owner's real email next to client names in test files (a privacy plugin blocks the write); tests use `example.test` addresses.
 
 **Hosting, CDN and brand files**
