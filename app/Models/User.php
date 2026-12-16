@@ -110,7 +110,7 @@ class User extends Authenticatable
             'login_token_expires_at' => $reset ? now()->addMinutes(self::RESET_MINUTES) : now()->addHours(self::INVITE_HOURS),
         ])->save();
 
-        return route('login.link', $token);
+        return \App\Support\AppUrl::route('login.link', $token);   // mailed: APP_URL, not the request's Host
     }
 
     /** An invitation link (kept under its old name: Usuarios and the tests use it). */
