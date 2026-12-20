@@ -8,6 +8,7 @@
 .editor{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
 .stage{position:relative;width:min(20rem,100%);container-type:inline-size;user-select:none;flex:none}
 .stage>img{width:100%;display:block;border-radius:6px}
+.cut{position:absolute;background:rgba(0,0,0,.55);pointer-events:none}
 .box{position:absolute;outline:2px dashed #ff2d7a;background:rgba(255,45,122,.1);cursor:move;touch-action:none;display:flex;align-items:center;white-space:nowrap;line-height:1}
 .box.qr{background:rgba(255,255,255,.92);color:#222;justify-content:center;font-weight:600;aspect-ratio:1}
 .box i{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;border-radius:50%;background:#ff2d7a;cursor:nwse-resize}
@@ -49,18 +50,26 @@
                         <td style="text-align:right;white-space:nowrap">
                             <button type="button" class="small secondary see" data-src="{{ route('admin.print.preview', [$restaurant, 'reverso', 'code' => $c->code]) }}">Ver</button>
                             <a class="btn small secondary" href="{{ route('admin.print.pdf', [$restaurant, 'codes' => [$c->code]]) }}">PDF</a>
+                            <a class="btn small secondary" href="{{ route('admin.print.pptx', [$restaurant, 'codes' => [$c->code]]) }}">PPTX</a>
                         </td>
                     </tr>
                 @endforeach
                 </tbody>
             </table>
-            <p class="inline" style="margin:16px 0 0"><button type="submit">Descargar PDF para imprenta</button> <span class="muted">Frente y reverso por tarjeta, {{ rtrim(rtrim(number_format($template->widthMm, 1), '0'), '.') }} × {{ rtrim(rtrim(number_format($template->heightMm(), 1), '0'), '.') }} mm con sangrado.</span></p>
+            <p class="inline" style="margin:16px 0 0">
+                <button type="submit">Descargar PDF para imprenta</button>
+                <button type="submit" class="secondary" formaction="{{ route('admin.print.pptx', $restaurant) }}">Descargar PowerPoint para editar</button>
+            </p>
+            <p class="muted">Frente y reverso por tarjeta, {{ $size }} mm (tamaño tarjeta de crédito), en el mismo orden en los dos archivos. En el PowerPoint el nombre y el código son texto y el QR es una imagen aparte: se pueden mover o cambiar. Para ver la letra correcta, instale {{ $fonts }} en la computadora (gratis en Google Fonts).</p>
         </form>
     @endif
 </section>
 
 <section>
     <h2>Vista previa</h2>
+    @if ($cut >= 0.5)
+    <p class="muted">El arte no tiene la proporción de la tarjeta ({{ $size }} mm): se recortan {{ $mm($cut) }} mm {{ $template->crop()[1] > 0 ? 'arriba y abajo' : 'a la izquierda y a la derecha' }}. Para que no se corte nada, pida al diseñador el arte a ese tamaño.</p>
+    @endif
     <div class="sides">
         <figure><img src="{{ route('admin.print.preview', [$restaurant, 'frente']) }}" alt="Frente de la tarjeta"><figcaption>Frente</figcaption></figure>
         <figure><img id="backview" src="{{ route('admin.print.preview', array_filter([$restaurant, 'reverso', 'code' => $cards->first()?->code])) }}" alt="Reverso de la tarjeta"><figcaption>Reverso, tal como se imprime</figcaption></figure>
@@ -69,12 +78,20 @@
 
 <section>
     <h2>Posiciones</h2>
-    <p class="muted">Arrastre cada recuadro a su lugar. El punto de la esquina cambia el tamaño. Guarde para ver el resultado en la vista previa.</p>
+    <p class="muted">Arrastre cada recuadro a su lugar. El punto de la esquina cambia el tamaño. Guarde para ver el resultado en la vista previa. @if ($cut >= 0.5)Lo oscuro queda fuera de la tarjeta.@endif</p>
     <form method="post" action="{{ route('admin.print.layout', $restaurant) }}">
         @csrf
         <div class="editor">
             <div class="stage" id="stage">
                 <img src="{{ route('admin.print.preview', [$restaurant, 'arte']) }}" alt="Reverso sin datos" draggable="false">
+                @php([$cx, $cy] = $template->crop())
+                @if ($cut >= 0.5)
+                    @if ($cy > 0)
+                    <div class="cut" style="left:0;right:0;top:0;height:{{ $cy * 100 }}%"></div><div class="cut" style="left:0;right:0;bottom:0;height:{{ $cy * 100 }}%"></div>
+                    @else
+                    <div class="cut" style="top:0;bottom:0;left:0;width:{{ $cx * 100 }}%"></div><div class="cut" style="top:0;bottom:0;right:0;width:{{ $cx * 100 }}%"></div>
+                    @endif
+                @endif
                 <div class="box" data-field="name">Nombre<i></i></div>
                 <div class="box qr" data-field="qr">QR<i></i></div>
                 <div class="box" data-field="code">ABC234<i></i></div>
@@ -110,10 +127,9 @@
         <div class="row">
             <div><label for="front">Frente (JPG o PNG)</label><input id="front" type="file" name="front" accept="image/jpeg,image/png" required></div>
             <div><label for="back">Reverso, sin nombre, QR ni código</label><input id="back" type="file" name="back" accept="image/jpeg,image/png" required></div>
-            <div style="flex:0 1 9rem"><label for="width_mm">Ancho con sangrado (mm)</label><input id="width_mm" type="number" name="width_mm" step="0.1" min="30" max="150" value="{{ old('width_mm', $template?->widthMm ?? 46) }}" required></div>
             <div style="flex:0 0 auto"><button type="submit" class="secondary">Subir</button></div>
         </div>
-        <p class="muted">Exporte a 600 dpi (una tarjeta de 46 mm de ancho mide unos 1090 píxeles), incluyendo el sangrado. El alto sale de las proporciones de la imagen.</p>
+        <p class="muted">Las tarjetas miden 85.6 × 54 mm, verticales u horizontales según la imagen. Exporte a ese tamaño a 600 dpi: 1276 × 2022 píxeles en vertical, 2022 × 1276 en horizontal. Si la imagen tiene otra proporción, se recorta por el centro.</p>
     </form>
     @if ($customised)
     <form method="post" action="{{ route('admin.print.reset', $restaurant) }}" onsubmit="return confirm('¿Quitar los cambios del diseño de tarjeta?')">

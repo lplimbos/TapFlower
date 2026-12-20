@@ -93,6 +93,7 @@ Route::prefix('admin')->middleware([SecurityHeaders::class, AdminKey::class])->g
         Route::middleware('restaurant.access:admin')->prefix('imprimir')->group(function () {
             Route::get('/', [CardPrintController::class, 'show'])->name('admin.print');
             Route::get('pdf', [CardPrintController::class, 'pdf'])->name('admin.print.pdf');
+            Route::get('pptx', [CardPrintController::class, 'pptx'])->name('admin.print.pptx');
             Route::get('vista/{side}', [CardPrintController::class, 'preview'])->name('admin.print.preview')->whereIn('side', ['frente', 'reverso', 'arte']);
             Route::post('arte', [CardPrintController::class, 'upload'])->name('admin.print.upload');
             Route::post('posiciones', [CardPrintController::class, 'layout'])->name('admin.print.layout');

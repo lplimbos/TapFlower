@@ -12,9 +12,10 @@ Moved out of CLAUDE.md on 2026-12-15. One section per feature, with the code and
 
 ## Printed cards (P2-H)
 
-- `/admin/r/{slug}/imprimir` (super-admin only): pick waiter cards, download the print PDF (front + back per card, bleed included). Print from **production**, where the card codes exist.
+- `/admin/r/{slug}/imprimir` (super-admin only): pick waiter cards, download the print PDF (front + back per card) or the same cards as an editable PowerPoint file (`/imprimir/pptx`, one slide per side, same order; on each back the art is a picture, the name and code are text boxes in the card's font, the QR is its own picture). Print from **production**, where the card codes exist.
+- Card size (owner decision 2026-12-20): every card is CR80, **85.6 × 54 mm**, upright or lying down as the art is (`CardTemplate::LONG_MM`/`SHORT_MM`). Art with other proportions is scaled to cover the card and cut evenly on two sides from the centre (`CardTemplate::crop()`); the admin says how many mm and darkens the cut part in the position editor. Tuna Azul's built-in art (46 × 76 mm with bleed) loses about 1.8 mm top and bottom. Field positions stay fractions of the art. The PPTX needs the fonts installed to show right (Kaushan Script, Montserrat, from Google Fonts).
 - Card art per restaurant: Tuna Azul's is built in (`database/seed-data/cards/tunaazul/`: blank front/back at 600 dpi + `layout.php`). Others upload front/back (JPG/PNG, name/QR/code areas blank) and drag the three fields into place; stored in `restaurants.card_template` + the private disk (`cards/{slug}/`).
-- Code: `App\Support\CardTemplate`, `App\Services\CardArt` (GD drawing, fonts in `resources/fonts/cards/`), `App\Support\ImagePdf`, `Admin\CardPrintController`. Tests: `tests/Feature/CardPrintTest.php`. After changing it, decode the QRs of a generated PDF before printing.
+- Code: `App\Support\CardTemplate`, `App\Services\CardArt` (GD drawing, fonts in `resources/fonts/cards/`), `App\Support\ImagePdf`, `App\Support\ImagePptx` (dependency-free PPTX writer, needs PHP's zip extension), `Admin\CardPrintController`. Tests: `tests/Feature/CardPrintTest.php`. After changing it, decode the QRs of a generated PDF before printing.
 - A "spare" card (`Card::spare()`) never had a waiter: only those are offered to a new waiter, since a used one may carry a printed name.
 - `scripts/personalize-cards.py` is the old manual way; the admin replaces it.
 - Staging has demo batch `demo-1` (5 cards, 3 assigned) to try the screens.

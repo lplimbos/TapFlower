@@ -14,15 +14,16 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
- * "Imprimir tarjetas" (Marketing Sunflower only): the restaurant's card design and the
- * print-ready PDF with each waiter's name, QR and code.
+ * "Imprimir tarjetas" (Marketing Sunflower only): the restaurant's card design, the print-ready
+ * PDF with each waiter's name, QR and code, and the same cards as an editable PowerPoint file.
  */
 class CardPrintController extends Controller
 {
-    /** Most cards in one PDF: each back is drawn separately, within one web request. */
+    /** Most cards in one PDF or PowerPoint file: each back is drawn separately, within one web request. */
     public const MAX_PER_PDF = 100;
 
-    private const MAX_ART_WIDTH = 1800;
+    /** 85.6 mm at 600 dpi is about 2020 px. */
+    private const MAX_ART_WIDTH = 2100;
 
     public function show(Request $request, Restaurant $restaurant)
     {
@@ -30,9 +31,16 @@ class CardPrintController extends Controller
             ->with(['waiter', 'branch'])->get()
             ->sortBy(fn ($c) => ($c->branch?->name ?? '').'|'.$c->waiter->name)->values();
 
+        $template = CardTemplate::for($restaurant);
+
         return view('admin.print', [
             'restaurant' => $restaurant,
-            'template' => CardTemplate::for($restaurant),
+            'template' => $template,
+            'size' => $template ? $this->mm($template->widthMm()).' × '.$this->mm($template->heightMm()) : '',
+            'cut' => $template?->cropMm() ?? 0,
+            'mm' => fn (float $v) => $this->mm($v),
+            'fonts' => $template ? collect(['name', 'code'])->map(fn ($k) => preg_replace('/ SemiBold$/', '', CardTemplate::font($template->fields[$k]['font'])['family']))
+                ->unique()->join(' y ') : '',
             'customised' => $restaurant->card_template !== null,
             'hasBuiltIn' => CardTemplate::hasBuiltIn($restaurant),
             'cards' => $cards,
@@ -42,6 +50,18 @@ class CardPrintController extends Controller
     }
 
     public function pdf(Request $request, Restaurant $restaurant, CardArt $art)
+    {
+        return $this->download($request, $restaurant, fn ($template, $cards) => $art->pdf($template, $cards), 'pdf', 'application/pdf');
+    }
+
+    /** The same cards as the PDF, as an editable PowerPoint file (one slide per side). */
+    public function pptx(Request $request, Restaurant $restaurant, CardArt $art)
+    {
+        return $this->download($request, $restaurant, fn ($template, $cards) => $art->pptx($template, $cards), 'pptx',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+    }
+
+    private function download(Request $request, Restaurant $restaurant, callable $make, string $ext, string $type)
     {
         $data = $request->validate([
             'codes' => ['required', 'array', 'max:'.self::MAX_PER_PDF],
@@ -59,14 +79,14 @@ class CardPrintController extends Controller
         }
 
         set_time_limit(180);
-        $pdf = $art->pdf($template, collect($wanted)->map(fn ($code) => $found[$code]));
+        $file = $make($template, collect($wanted)->map(fn ($code) => $found[$code]));
         $name = count($wanted) === 1
             ? 'tarjeta-'.$restaurant->slug.'-'.Str::slug($found[$wanted[0]]->waiter->name).'-'.$wanted[0]
             : 'tarjetas-'.$restaurant->slug.'-'.count($wanted);
 
-        return response($pdf, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => "attachment; filename=\"{$name}.pdf\"",
+        return response($file, 200, [
+            'Content-Type' => $type,
+            'Content-Disposition' => "attachment; filename=\"{$name}.{$ext}\"",
         ]);
     }
 
@@ -81,21 +101,20 @@ class CardPrintController extends Controller
                 ->where('code', (string) $request->query('code'))->with('waiter')->first();
             $img = $art->back($template, $card?->waiter->name ?? 'Nombre', $card?->code ?? 'ABC234');
         } else {
-            $img = imagecreatefromstring((string) file_get_contents($side === 'frente' ? $template->front : $template->back));
+            $img = $side === 'frente' ? $art->front($template) : $art->art($template);
         }
 
         return response($art->jpeg($img, 600), 200, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, no-store']);
     }
 
-    /** New designer art: front and back as JPG or PNG, plus the printed width. */
+    /** New designer art: front and back as JPG or PNG, ideally in the card's proportions (85.6 × 54 mm). */
     public function upload(Request $request, Restaurant $restaurant)
     {
         $file = ['required', 'file', 'mimes:jpg,jpeg,png', 'max:15360', 'dimensions:min_width=500,max_width=6000,max_height=9000'];
         $data = $request->validate([
             'front' => $file,
             'back' => $file,
-            'width_mm' => ['required', 'numeric', 'min:30', 'max:150'],
-        ], ['dimensions' => 'La imagen de :attribute debe medir entre 500 y 6000 píxeles de ancho.'], ['front' => 'frente', 'back' => 'reverso', 'width_mm' => 'ancho']);
+        ], ['dimensions' => 'La imagen de :attribute debe medir entre 500 y 6000 píxeles de ancho.'], ['front' => 'frente', 'back' => 'reverso']);
 
         [$fw, $fh] = getimagesize($data['front']->getRealPath());
         [$bw, $bh] = getimagesize($data['back']->getRealPath());
@@ -112,10 +131,14 @@ class CardPrintController extends Controller
 
         // Keep the field positions if there were some: a corrected export of the same design is common.
         $fields = CardTemplate::for($restaurant)?->fields ?? CardTemplate::DEFAULT_FIELDS;
-        $restaurant->update(['card_template' => $paths + ['width_mm' => (float) $data['width_mm'], 'fields' => $fields]]);
+        $restaurant->update(['card_template' => $paths + ['fields' => $fields]]);
         Storage::disk('local')->delete(array_filter([$old['front'] ?? null, $old['back'] ?? null]));
 
-        return redirect()->route('admin.print', $restaurant)->with('status', 'Diseño subido. Ahora arrastre el nombre, el QR y el código a su lugar y guarde.');
+        $cut = CardTemplate::for($restaurant->refresh())->cropMm();
+        $status = 'Diseño subido. Ahora arrastre el nombre, el QR y el código a su lugar y guarde.'
+            .($cut >= 0.5 ? " La imagen no tiene la proporción de la tarjeta: se recortan {$this->mm($cut)} mm en dos lados." : '');
+
+        return redirect()->route('admin.print', $restaurant)->with('status', $status);
     }
 
     public function layout(Request $request, Restaurant $restaurant)
@@ -157,6 +180,11 @@ class CardPrintController extends Controller
         Storage::disk('local')->delete(array_filter([$old['front'] ?? null, $old['back'] ?? null]));
 
         return redirect()->route('admin.print', $restaurant)->with('status', 'Diseño de tarjeta restaurado.');
+    }
+
+    private function mm(float $mm): string
+    {
+        return rtrim(rtrim(number_format($mm, 1), '0'), '.');
     }
 
     /** Re-encode as an RGB JPEG at print size (transparent areas become white). */

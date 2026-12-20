@@ -67,6 +67,49 @@ class CardPrintTest extends TestCase
         $this->assertStringContainsString('/Count 4', $pdf);
         // One shared front plus one back per card.
         $this->assertSame(3, substr_count($pdf, '/Subtype /Image'));
+        // Tuna Azul's art is upright: 54 × 85.6 mm (CR80) pages, in points.
+        $this->assertStringContainsString('/MediaBox [0 0 153.071 242.646]', $pdf);
+    }
+
+    public function test_pptx_has_the_same_cards_as_editable_slides(): void
+    {
+        $this->card('K7Q2MX', 'Jesús');
+        $this->card('M4T9PA', 'Ana & <Bea>');
+
+        $this->admin()->get('/admin/r/tunaazul/imprimir')->assertOk()->assertSee('Descargar PowerPoint');
+
+        $response = $this->admin()->get('/admin/r/tunaazul/imprimir/pptx?codes[]=K7Q2MX&codes[]=M4T9PA')
+            ->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+        $this->assertStringContainsString('tarjetas-tunaazul-2.pptx', $response->headers->get('Content-Disposition'));
+
+        $path = tempnam(sys_get_temp_dir(), 'test');
+        file_put_contents($path, $response->getContent());
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($path));
+
+        $this->assertSame('[Content_Types].xml', $zip->getNameIndex(0));
+        $this->assertStringContainsString('<p:sldSz cx="1944000" cy="3081600"/>', $zip->getFromName('ppt/presentation.xml'));
+        $this->assertSame(4, substr_count($zip->getFromName('ppt/presentation.xml'), '<p:sldId '));
+
+        // Front, back, front, back; the backs carry the name and code as text and the QR as its own picture.
+        $this->assertStringContainsString('name="Frente"', $zip->getFromName('ppt/slides/slide1.xml'));
+        $back = $zip->getFromName('ppt/slides/slide2.xml');
+        $this->assertStringContainsString('<a:t>Jesús</a:t>', $back);
+        $this->assertStringContainsString('<a:t>K7Q2MX</a:t>', $back);
+        $this->assertStringContainsString('typeface="Kaushan Script"', $back);
+        $this->assertStringContainsString('name="QR K7Q2MX"', $back);
+        $this->assertStringContainsString('<a:t>Ana &amp; &lt;Bea&gt;</a:t>', $zip->getFromName('ppt/slides/slide4.xml'));
+
+        // Front and blank back stored once, plus one QR per card.
+        $media = array_filter(array_map(fn ($i) => $zip->getNameIndex($i), range(0, $zip->numFiles - 1)), fn ($n) => str_starts_with($n, 'ppt/media/'));
+        $this->assertCount(4, $media);
+        foreach ($media as $name) {
+            $this->assertNotFalse(@imagecreatefromstring($zip->getFromName($name)), $name);
+        }
+        $zip->close();
+        unlink($path);
+
+        $this->admin()->get('/admin/r/tunaazul/imprimir/pptx?codes[]=ZZZZZZ')->assertSessionHasErrors('codes');
     }
 
     public function test_only_cards_with_a_waiter_from_this_restaurant_print(): void
@@ -95,6 +138,7 @@ class CardPrintTest extends TestCase
         $this->get('/admin/r/tunaazul/equipo')->assertOk()->assertDontSee('Imprimir tarjetas');
         $this->get('/admin/r/tunaazul/imprimir')->assertNotFound();
         $this->get('/admin/r/tunaazul/imprimir/pdf?codes[]=K7Q2MX')->assertNotFound();
+        $this->get('/admin/r/tunaazul/imprimir/pptx?codes[]=K7Q2MX')->assertNotFound();
         $this->post('/admin/r/tunaazul/imprimir/restaurar')->assertNotFound();
     }
 
@@ -107,12 +151,14 @@ class CardPrintTest extends TestCase
         $this->admin()->post('/admin/r/aaa-first/imprimir/arte', [
             'front' => UploadedFile::fake()->image('front.png', 600, 1000),
             'back' => UploadedFile::fake()->image('back.png', 600, 1000),
-            'width_mm' => 46,
-        ])->assertSessionHasNoErrors();
+        ])->assertSessionHasNoErrors()->assertSessionHas('status', fn ($s) => str_contains($s, 'se recortan 2.2 mm'));
 
+        // Upright art prints 54 × 85.6; 600 × 1000 is a little taller, so 2.2 mm go top and bottom.
         $template = CardTemplate::for($other->refresh());
-        $this->assertSame(46.0, $template->widthMm);
-        $this->assertSame(76.67, $template->heightMm());
+        $this->assertTrue($template->portrait());
+        $this->assertSame([54.0, 85.6], [$template->widthMm(), $template->heightMm()]);
+        $this->assertSame(2.2, $template->cropMm());
+        $this->admin()->get('/admin/r/aaa-first/imprimir/vista/frente')->assertOk();
 
         $fields = CardTemplate::DEFAULT_FIELDS;
         $fields['name']['x'] = 0.2;
@@ -130,9 +176,25 @@ class CardPrintTest extends TestCase
         $this->admin()->post('/admin/r/tunaazul/imprimir/arte', [
             'front' => UploadedFile::fake()->image('front.png', 600, 1000),
             'back' => UploadedFile::fake()->image('back.png', 1000, 600),
-            'width_mm' => 46,
         ])->assertSessionHasErrors('back');
         $this->assertNull($this->restaurant()->card_template);
+    }
+
+    public function test_landscape_art_at_card_size_prints_uncut(): void
+    {
+        $other = $this->other();
+        $this->admin()->post('/admin/r/aaa-first/imprimir/arte', [
+            'front' => UploadedFile::fake()->image('front.png', 2022, 1276),
+            'back' => UploadedFile::fake()->image('back.png', 2022, 1276),
+        ])->assertSessionHasNoErrors()->assertSessionHas('status', fn ($s) => ! str_contains($s, 'recortan'));
+
+        $template = CardTemplate::for($other->refresh());
+        $this->assertFalse($template->portrait());
+        $this->assertSame([85.6, 54.0], [$template->widthMm(), $template->heightMm()]);
+        $this->assertSame(0.0, $template->cropMm());
+        [$x, $y] = $template->toCard(0.25, 0.5);
+        $this->assertEqualsWithDelta(0.25, $x, 0.001);
+        $this->assertEqualsWithDelta(0.5, $y, 0.001);
     }
 
     public function test_moving_fields_keeps_the_built_in_art(): void
