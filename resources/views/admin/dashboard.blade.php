@@ -57,6 +57,7 @@
     .calm{display:flex;gap:var(--s3);align-items:baseline;color:var(--ink)}
     .calm::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--leaf)}
     .wtable td{padding-top:var(--s2);padding-bottom:var(--s2)}
+    .wtable .split{font-size:var(--t-sm);color:var(--muted);white-space:nowrap}
     .wtable .who{display:flex;flex-direction:column;gap:var(--s1);min-width:7rem}
     @media (max-width:40rem){.wtable{font-size:var(--t-sm)}.wtable th,.wtable td{padding-left:var(--s1);padding-right:var(--s1)}.wtable .who{min-width:0}}
     .wbar{height:4px;border-radius:2px;background:var(--wash);overflow:hidden}
@@ -72,6 +73,7 @@
 @endsection
 @section('content')
 @use('App\Services\Reports\WeeklyReport', 'WR')
+@use('App\Services\Reports\ReportLabels')
 @php
     $prev = $d['previous'];
     $complete = $d['period']['complete'] ?? true;
@@ -137,7 +139,7 @@
     <div class="kpi">
         <div class="k">Clics a reseñas</div>
         <div class="v">{{ $d['clicks']['reviews'] }}</div>
-        <div class="d">{!! $delta($d['clicks']['reviews'], $prev['review_clicks']) !!}</div>
+        <div class="d">@if ($d['clicks']['reviews']){{ ReportLabels::reviewSplit($d['clicks']['review_sites'] ?? []) }}<br>@endif{!! $delta($d['clicks']['reviews'], $prev['review_clicks']) !!}</div>
     </div>
     <div @class(['kpi', 'alert' => $pendingCount > 0])>
         <div class="k">Mensajes pendientes</div>
@@ -213,7 +215,7 @@
                             <td><div class="who">{{ $w['name'] }}<div class="wbar" aria-hidden="true"><i style="width:{{ round($w['visits'] / $maxW * 100) }}%"></i></div></div></td>
                             <td>{{ $w['visits'] }}</td>
                             <td>{{ $w['rating_avg'] !== null ? WR::num($w['rating_avg']) : '—' }}</td>
-                            <td>{{ $w['review_clicks'] }}</td>
+                            <td>{{ $w['review_clicks'] }}@if ($w['review_clicks'] && ! empty($w['review_sites']))<br><span class="split">{{ ReportLabels::reviewSplit($w['review_sites']) }}</span>@endif</td>
                         </tr>
                     @endforeach
                     </tbody>

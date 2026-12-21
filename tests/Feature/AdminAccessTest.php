@@ -8,6 +8,7 @@ use App\Mail\LoginCodeMail;
 use App\Mail\LoginLinkMail;
 use App\Models\Branch;
 use App\Models\Card;
+use App\Models\Event;
 use App\Models\ManagerMessage;
 use App\Models\Restaurant;
 use App\Models\SurveyQuestion;
@@ -424,11 +425,16 @@ class AdminAccessTest extends TestCase
         $card->assignTo($this->tuna, $ana);
         $this->get('/c/K7Q2MX?n', ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1']);
         ManagerMessage::create(['restaurant_id' => $this->tuna->id, 'message' => 'Mensaje pendiente de prueba']);
+        foreach (['review:google', 'review:tripadvisor', 'review:google'] as $target) {
+            Event::create(['type' => 'click', 'target' => $target, 'restaurant_id' => $this->tuna->id, 'waiter_id' => $ana->id,
+                'branch_id' => $ana->branch_id, 'occurred_at' => now()]);
+        }
 
         $this->actingAs($owner)->get('/admin')->assertRedirect('/admin/r/tunaazul');
         $this->actingAs($owner)->get('/admin/r/tunaazul')->assertOk()
             ->assertSee('Mensajes pendientes')->assertSee('Mensaje pendiente de prueba')
-            ->assertSee('Ana Dashboard')->assertSee('Visitas por semana');
+            ->assertSee('Ana Dashboard')->assertSee('Visitas por semana')
+            ->assertSee('2 Google · 1 TripAdvisor');   // review clicks split by site (tile and waiter row)
         $this->actingAs($owner)->get('/admin/r/otro')->assertNotFound();
         $this->get('/admin/r/tunaazul')->assertOk();   // same session, still signed in
     }

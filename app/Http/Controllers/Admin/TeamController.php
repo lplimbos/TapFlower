@@ -214,7 +214,7 @@ class TeamController extends Controller
         $end = CarbonImmutable::now($restaurant->timezone ?: 'America/Mexico_City')->addDay()->startOfDay();
         $found = collect($report->waiterRows($restaurant, $end->subDays($days), $end))->keyBy(fn ($r) => $r['id'] ?? 0);
 
-        $empty = ['visits' => 0, 'tap' => 0, 'scan' => 0, 'review_clicks' => 0, 'responses' => 0, 'ratings' => 0,
+        $empty = ['visits' => 0, 'tap' => 0, 'scan' => 0, 'review_clicks' => 0, 'review_sites' => [], 'responses' => 0, 'ratings' => 0,
             'rating_avg' => null, 'low_ratings' => 0, 'intro_answers' => 0, 'intro_yes_share' => null, 'messages' => 0];
 
         return $waiters->filter(fn ($w) => $w->active || $found->has($w->id))

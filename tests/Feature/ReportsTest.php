@@ -193,6 +193,8 @@ class ReportsTest extends TestCase
         $this->assertSame(['Ana', 'Luis', 'Sin mesero asignado'], array_column($d['waiters'], 'name'));
         $this->assertSame(2, $waiters['Ana']['visits']);
         $this->assertSame(2, $waiters['Ana']['review_clicks']);
+        $this->assertSame(['google' => 1, 'tripadvisor' => 1], $waiters['Ana']['review_sites']);
+        $this->assertSame([], $waiters['Luis']['review_sites']);
         $this->assertEquals(4.5, $waiters['Ana']['rating_avg']);
         $this->assertEquals(1.0, $waiters['Ana']['intro_yes_share']);
         $this->assertSame(1, $waiters['Luis']['low_ratings']);
@@ -238,6 +240,14 @@ class ReportsTest extends TestCase
         $this->assertSame('Abrió «Avisar al gerente»', ReportLabels::target('manager_open'));
         $this->assertSame('Menú', ReportLabels::target('menu'));
         $this->assertSame('Wi-Fi', ReportLabels::target('wifi'));
+    }
+
+    public function test_review_clicks_split_by_site_google_first(): void
+    {
+        $this->assertSame('2 Google · 3 TripAdvisor · 4 Yelp · 1 Opentable',
+            ReportLabels::reviewSplit(['opentable' => 1, 'yelp' => 4, 'tripadvisor' => 3, 'google' => 2]));
+        $this->assertSame('1 TripAdvisor', ReportLabels::reviewSplit(['google' => 0, 'tripadvisor' => 1]));
+        $this->assertSame('', ReportLabels::reviewSplit([]));
     }
 
     // ---- Summary -------------------------------------------------------------------

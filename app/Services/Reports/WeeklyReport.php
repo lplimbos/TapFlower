@@ -305,6 +305,8 @@ class WeeklyReport
             $ratings = $a->whereIn('question_id', $ratingIds)->whereNotNull('value_int');
             $intro = $a->whereIn('question_id', $introIds);
             $introYes = $intro->filter(fn ($x) => (int) $x->value_int === 1)->count();
+            $reviewSites = $clicks->filter($match)->filter(fn ($c) => str_starts_with((string) $c->target, 'review:'))
+                ->countBy(fn ($c) => substr((string) $c->target, 7))->all();
 
             $rows[] = [
                 'id' => $id,
@@ -312,7 +314,8 @@ class WeeklyReport
                 'visits' => $v->count(),
                 'tap' => $v->where('type', 'tap')->count(),
                 'scan' => $v->where('type', 'scan')->count(),
-                'review_clicks' => $clicks->filter($match)->filter(fn ($c) => str_starts_with((string) $c->target, 'review:'))->count(),
+                'review_clicks' => array_sum($reviewSites),
+                'review_sites' => $reviewSites,   // site key => clicks (google, tripadvisor, …)
                 'responses' => $a->pluck('session_token')->filter()->unique()->count(),
                 'ratings' => $ratings->count(),
                 'rating_avg' => $ratings->count() ? round($ratings->avg('value_int'), 2) : null,

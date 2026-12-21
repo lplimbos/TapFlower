@@ -21,13 +21,13 @@
     @else
         <div class="tops">
             <div><small>Más visitas</small><b>{{ $most['name'] ?? '—' }}</b><span>{{ $most ? $most['visits'].' '.($most['visits'] === 1 ? 'visita' : 'visitas') : 'Sin visitas' }}</span></div>
-            <div><small>Más clics a reseñas</small><b>{{ $reviews['name'] ?? '—' }}</b><span>{{ $reviews ? $reviews['review_clicks'].' '.($reviews['review_clicks'] === 1 ? 'clic' : 'clics') : 'Sin clics todavía' }}</span></div>
+            <div><small>Más clics a reseñas</small><b>{{ $reviews['name'] ?? '—' }}</b><span>{{ $reviews ? (\App\Services\Reports\ReportLabels::reviewSplit($reviews['review_sites'] ?? []) ?: $reviews['review_clicks'].' '.($reviews['review_clicks'] === 1 ? 'clic' : 'clics')) : 'Sin clics todavía' }}</span></div>
             <div><small>Mejor calificación</small><b>{{ $best['name'] ?? '—' }}</b><span>{{ $best ? $num($best['rating_avg']).' ★ en '.$best['ratings'] : "Hacen falta {$min} calificaciones" }}</span></div>
         </div>
 
         <div style="overflow-x:auto">
         <table class="stats">
-            <thead><tr><th>Mesero</th><th>Visitas</th><th title="Veces que un cliente abrió Google, Tripadvisor u otra página de reseñas">Clics a reseñas</th><th>Calificación</th><th title="Clientes que dijeron que el mesero se presentó con su nombre">Se presentó</th><th>Mensajes</th></tr></thead>
+            <thead><tr><th>Mesero</th><th>Visitas</th><th title="Veces que un cliente abrió Google, TripAdvisor u otra página de reseñas, por sitio">Clics a reseñas</th><th>Calificación</th><th title="Clientes que dijeron que el mesero se presentó con su nombre">Se presentó</th><th>Mensajes</th></tr></thead>
             <tbody>
             @foreach ($stats as $s)
                 <tr @class(['none' => $s['id'] === null])>
@@ -38,7 +38,7 @@
                         @php($link = $s['visits'] - $s['tap'] - $s['scan'])
                         @if ($s['visits'])<span class="muted">{{ implode(' · ', array_filter([$s['tap'] ? $s['tap'].' NFC' : null, $s['scan'] ? $s['scan'].' QR' : null, $link ? $link.' por enlace' : null])) }}</span>@endif
                     </td>
-                    <td>{{ $s['review_clicks'] }}</td>
+                    <td>{{ $s['review_clicks'] }}@if ($s['review_clicks'] && ! empty($s['review_sites']))<br><span class="muted">{{ \App\Services\Reports\ReportLabels::reviewSplit($s['review_sites']) }}</span>@endif</td>
                     <td>
                         @if ($s['ratings'])
                             <span @class(['pill', 'bad' => $s['ratings'] >= $min && $s['rating_avg'] < \App\Services\Reports\WeeklyReport::LOW_AVERAGE, 'ok' => $s['ratings'] >= $min && $s['rating_avg'] >= \App\Services\Reports\WeeklyReport::LOW_AVERAGE, 'off' => $s['ratings'] < $min])>{{ $num($s['rating_avg']) }} ★</span>

@@ -70,6 +70,10 @@ class AdminTeamTest extends TestCase
         $this->recordView('K7Q2MX', 'tap', 2);
         $this->recordView('K7Q2MX', 'scan', 20);
         $this->recordView('K7Q2MX', 'tap', 200);
+        foreach (['review:google', 'review:google', 'review:tripadvisor', 'menu'] as $target) {
+            Event::create(['type' => 'click', 'target' => $target, 'restaurant_id' => $r->id, 'waiter_id' => $ana->id,
+                'branch_id' => $ana->branch_id, 'occurred_at' => now()->subDay()]);
+        }
 
         $rows = fn (string $query) => collect($this->admin()->get('/admin/r/tunaazul/equipo'.$query)->assertOk()->viewData('stats'))->keyBy('name');
 
@@ -77,12 +81,15 @@ class AdminTeamTest extends TestCase
         $this->assertSame([3, 2, 1], [$month['Ana']['visits'], $month['Ana']['tap'], $month['Ana']['scan']]);
         $this->assertSame(0, $month['Beto']['visits']); // listed even with nothing yet
         $this->assertSame('Ana', $month->keys()->first());
+        $this->assertSame(3, $month['Ana']['review_clicks']);
+        $this->assertSame(['google' => 2, 'tripadvisor' => 1], $month['Ana']['review_sites']);
+        $this->assertSame([], $month['Beto']['review_sites']);
 
         $this->assertSame(2, $rows('?dias=7')['Ana']['visits']);
         $this->assertSame(3, $rows('?dias=90')['Ana']['visits']);
         $this->assertSame(3, $rows('?dias=999')['Ana']['visits']); // unknown period: 30 days
 
-        $this->admin()->get('/admin/r/tunaazul/equipo')->assertSee('Cómo va cada mesero')->assertSee('2 NFC · 1 QR');
+        $this->admin()->get('/admin/r/tunaazul/equipo')->assertSee('Cómo va cada mesero')->assertSee('2 NFC · 1 QR')->assertSee('2 Google · 1 TripAdvisor');
     }
 
     public function test_waiters_page_says_so_when_there_is_nothing_yet(): void

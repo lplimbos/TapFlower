@@ -38,7 +38,7 @@
         ['Visitas', $d['visits']['total'], $delta($d['visits']['total'], $d['previous']['visits'])],
         ['Encuestas', $d['survey']['responses'], $delta($d['survey']['responses'], $d['previous']['responses'])],
         ['Calificación', $d['survey']['rating_avg'] === null ? '—' : $num($d['survey']['rating_avg']).'/5', $delta($d['survey']['rating_avg'], $d['previous']['rating_avg'])],
-        ['Clics a reseñas', $d['clicks']['reviews'], $delta($d['clicks']['reviews'], $d['previous']['review_clicks'])],
+        ['Clics a reseñas', $d['clicks']['reviews'], implode('; ', array_filter([ReportLabels::reviewSplit($d['clicks']['review_sites'] ?? []), $delta($d['clicks']['reviews'], $d['previous']['review_clicks'])]))],
     ] as [$label, $value, $sub])
     <td width="25%" style="background:#f1f5f8;border-radius:10px;padding:12px 10px;vertical-align:top;">
         <div style="font-size:12px;color:#586d82;">{{ $label }}</div>
@@ -126,11 +126,11 @@
             <td style="{{ $tdr }}">{{ $w['responses'] }}</td>
             <td style="{{ $tdr }}">{{ $num($w['rating_avg']) }}@if ($w['low_ratings'])<span style="color:#c43f22;"> ({{ $w['low_ratings'] }} baja{{ $w['low_ratings'] > 1 ? 's' : '' }})</span>@endif</td>
             <td style="{{ $tdr }}">{{ $pct($w['intro_yes_share']) }}</td>
-            <td style="{{ $tdr }}">{{ $w['review_clicks'] }}</td>
+            <td style="{{ $tdr }}">{{ $w['review_clicks'] }}@if ($w['review_clicks'] && ! empty($w['review_sites']))<div style="font-size:11px;color:#586d82;white-space:nowrap;">{{ ReportLabels::reviewSplit($w['review_sites']) }}</div>@endif</td>
         </tr>
         @endforeach
     </table>
-    <div style="font-size:12px;color:#586d82;margin-top:6px;">"Reseñas" = clics a Google/TripAdvisor desde la página. "Se presentó" = respuestas "sí" a si el mesero dijo su nombre. Con menos de {{ WR::MIN_SAMPLE }} respuestas los promedios son orientativos.</div>
+    <div style="font-size:12px;color:#586d82;margin-top:6px;">"Reseñas" = clics a Google/TripAdvisor desde la página, con el detalle por sitio debajo. "Se presentó" = respuestas "sí" a si el mesero dijo su nombre. Con menos de {{ WR::MIN_SAMPLE }} respuestas los promedios son orientativos.</div>
 </div>
 @endif
 
@@ -147,7 +147,7 @@
             <td style="{{ $tdr }}">{{ $b['responses'] }}</td>
             <td style="{{ $tdr }}">{{ $num($b['rating_avg']) }}</td>
             <td style="{{ $tdr }}">{{ $b['messages'] }}</td>
-            <td style="{{ $tdr }}">{{ $b['review_clicks'] }}</td>
+            <td style="{{ $tdr }}">{{ $b['review_clicks'] }}@if ($b['review_clicks'] && ! empty($b['review_sites']))<div style="font-size:11px;color:#586d82;white-space:nowrap;">{{ ReportLabels::reviewSplit($b['review_sites']) }}</div>@endif</td>
         </tr>
         @endforeach
     </table>
