@@ -215,7 +215,9 @@
                             <td><div class="who">{{ $w['name'] }}<div class="wbar" aria-hidden="true"><i style="width:{{ round($w['visits'] / $maxW * 100) }}%"></i></div></div></td>
                             <td>{{ $w['visits'] }}</td>
                             <td>{{ $w['rating_avg'] !== null ? WR::num($w['rating_avg']) : '—' }}</td>
-                            <td>{{ $w['review_clicks'] }}@if ($w['review_clicks'] && ! empty($w['review_sites']))<br><span class="split">{{ ReportLabels::reviewSplit($w['review_sites']) }}</span>@endif</td>
+                            <td>{{ $w['review_clicks'] }}@if ($w['review_clicks'] && ! empty($w['review_sites']))<br><span class="split">{{ ReportLabels::reviewSplit($w['review_sites']) }}</span>@endif
+                                @php($why = WR::reviewReasons($w))
+                                @if ($why)<br><span class="pill" title="{{ implode('; ', $why) }}">Por revisar</span>@endif</td>
                         </tr>
                     @endforeach
                     </tbody>

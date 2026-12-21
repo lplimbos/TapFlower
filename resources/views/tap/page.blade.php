@@ -419,15 +419,31 @@ main .wrap > .section:first-child::before, main .wrap > style:first-child + .sec
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
   function show(el, on) { if (el) el.hidden = !on; }
+  function beacon(url, data) {
+    var body = JSON.stringify(data);
+    if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' })))) {
+      try { fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }); } catch (x) {}
+    }
+  }
+
+  // Anonymous phone id: a random value kept in this browser's storage (no cookie, no name; see
+  // /privacidad). The server stores only a salted hash. It lets the reports spot one phone
+  // clicking the review buttons on one waiter's cards visit after visit.
+  var DEVICE = null;
+  try {
+    DEVICE = localStorage.getItem('tf_d');
+    if (!/^[a-f0-9]{32}$/.test(DEVICE || '')) {
+      var a = new Uint8Array(16); crypto.getRandomValues(a);
+      DEVICE = Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      localStorage.setItem('tf_d', DEVICE);
+    }
+  } catch (x) { DEVICE = null; }
+  if (DEVICE && !PREVIEW) beacon(@json(url('/s/device')), { token: TOKEN, d: DEVICE });
 
   // Clicks are counted with a beacon: the link itself stays a plain, direct link.
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-track]'); if (!el || PREVIEW) return;
-    var body = JSON.stringify({ token: TOKEN, target: el.getAttribute('data-track') });
-    var url = @json(url('/s/event'));
-    if (!(navigator.sendBeacon && navigator.sendBeacon(url, new Blob([body], { type: 'application/json' })))) {
-      try { fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }); } catch (x) {}
-    }
+    beacon(@json(url('/s/event')), { token: TOKEN, target: el.getAttribute('data-track'), d: DEVICE });
   });
 
   var survey = document.querySelector('.survey');

@@ -71,7 +71,7 @@ class EventRecorder
      *
      * @param array{r: int, b: ?int, c: ?int, w: ?int, l: string, sid: string} $visit
      */
-    public function click(Request $request, array $visit, string $target): ?Event
+    public function click(Request $request, array $visit, string $target, ?string $device = null): ?Event
     {
         if (BotDetector::isBot($request)) {
             return null;
@@ -87,10 +87,24 @@ class EventRecorder
             return null;
         }
 
-        return $this->write($request, $visit, 'click', null, $target, Event::hashVisitor($request->ip(), $request->userAgent()));
+        return $this->write($request, $visit, 'click', null, $target, Event::hashVisitor($request->ip(), $request->userAgent()), [], $device);
     }
 
-    private function write(Request $request, array $visit, string $type, ?string $source, ?string $target, ?string $visitor, array $meta = []): Event
+    /**
+     * The page reports its anonymous phone id once it has loaded (the first request can't carry
+     * it): store its hash on this visit's page view. A view that already has one keeps it.
+     */
+    public function device(array $visit, string $device): int
+    {
+        return Event::query()
+            ->where('session_token', $visit['sid'])
+            ->where('restaurant_id', $visit['r'])
+            ->whereIn('type', ['tap', 'scan', 'visit'])
+            ->whereNull('device_hash')
+            ->update(['device_hash' => $device]);
+    }
+
+    private function write(Request $request, array $visit, string $type, ?string $source, ?string $target, ?string $visitor, array $meta = [], ?string $device = null): Event
     {
         return Event::create([
             'type' => $type,
@@ -104,6 +118,7 @@ class EventRecorder
             'session_token' => $visit['sid'],
             'ip_hash' => Event::hashIp($request->ip()),
             'visitor_hash' => $visitor,
+            'device_hash' => $device,
             'meta' => ['device' => BotDetector::device($request)] + $meta,
             'occurred_at' => now(),
         ]);

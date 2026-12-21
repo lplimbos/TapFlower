@@ -92,6 +92,25 @@ class AdminTeamTest extends TestCase
         $this->admin()->get('/admin/r/tunaazul/equipo')->assertSee('Cómo va cada mesero')->assertSee('2 NFC · 1 QR')->assertSee('2 Google · 1 TripAdvisor');
     }
 
+    public function test_waiters_page_and_dashboard_flag_possible_self_scans(): void
+    {
+        $r = $this->restaurant();
+        $ana = $this->waiter('Ana');
+        $this->waiter('Beto');
+        $this->card()->assignTo($r, $ana);
+        $this->recordView('K7Q2MX', 'tap', 3);
+        $this->recordView('K7Q2MX', 'tap', 2);
+        foreach ([3, 2] as $i => $daysAgo) {   // the same phone opens Ana's card on two visits and clicks Google
+            Event::create(['type' => 'click', 'target' => 'review:google', 'restaurant_id' => $r->id, 'waiter_id' => $ana->id,
+                'branch_id' => $ana->branch_id, 'session_token' => "visit-{$i}", 'device_hash' => str_repeat('d', 64),
+                'occurred_at' => now()->subDays($daysAgo)]);
+        }
+
+        $this->admin()->get('/admin/r/tunaazul/equipo')->assertOk()
+            ->assertSee('2 por revisar')->assertSee('Clics a reseñas por revisar')
+            ->assertSee('2 clics de un teléfono que repite en sus tarjetas');
+    }
+
     public function test_waiters_page_says_so_when_there_is_nothing_yet(): void
     {
         $this->waiter('Ana');

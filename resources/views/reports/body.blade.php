@@ -126,11 +126,11 @@
             <td style="{{ $tdr }}">{{ $w['responses'] }}</td>
             <td style="{{ $tdr }}">{{ $num($w['rating_avg']) }}@if ($w['low_ratings'])<span style="color:#c43f22;"> ({{ $w['low_ratings'] }} baja{{ $w['low_ratings'] > 1 ? 's' : '' }})</span>@endif</td>
             <td style="{{ $tdr }}">{{ $pct($w['intro_yes_share']) }}</td>
-            <td style="{{ $tdr }}">{{ $w['review_clicks'] }}@if ($w['review_clicks'] && ! empty($w['review_sites']))<div style="font-size:11px;color:#586d82;white-space:nowrap;">{{ ReportLabels::reviewSplit($w['review_sites']) }}</div>@endif</td>
+            <td style="{{ $tdr }}">{{ $w['review_clicks'] }}@if ($w['review_clicks'] && ! empty($w['review_sites']))<div style="font-size:11px;color:#586d82;white-space:nowrap;">{{ ReportLabels::reviewSplit($w['review_sites']) }}</div>@endif @if ($w['id'] !== null && WR::reviewReasons($w))<div style="font-size:11px;color:#a8550f;white-space:nowrap;">Por revisar</div>@endif</td>
         </tr>
         @endforeach
     </table>
-    <div style="font-size:12px;color:#586d82;margin-top:6px;">"Reseñas" = clics a Google/TripAdvisor desde la página, con el detalle por sitio debajo. "Se presentó" = respuestas "sí" a si el mesero dijo su nombre. Con menos de {{ WR::MIN_SAMPLE }} respuestas los promedios son orientativos.</div>
+    <div style="font-size:12px;color:#586d82;margin-top:6px;">"Reseñas" = clics a Google/TripAdvisor desde la página, con el detalle por sitio debajo; "Por revisar" = clics que podrían ser del propio mesero (mismo teléfono que repite, o clic inmediato sin hacer nada más; ver puntos a atender). "Se presentó" = respuestas "sí" a si el mesero dijo su nombre. Con menos de {{ WR::MIN_SAMPLE }} respuestas los promedios son orientativos.</div>
 </div>
 @endif
 

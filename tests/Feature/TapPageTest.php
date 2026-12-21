@@ -139,8 +139,10 @@ class TapPageTest extends TestCase
     public function test_privacy_notice_in_both_languages(): void
     {
         $this->get('/privacidad')->assertOk()->assertSee('Aviso de privacidad integral')
-            ->assertSee('Valle Del Nispero 265')->assertSee('lplimbos@gmail.com')->assertSee('No guardamos su dirección IP');
-        $this->get('/privacidad?lang=en')->assertOk()->assertSee('Privacy notice')->assertSee('We do not store your IP address');
+            ->assertSee('Valle Del Nispero 265')->assertSee('lplimbos@gmail.com')->assertSee('No guardamos su dirección IP')
+            ->assertSee('Un número al azar guardado en su navegador')->assertSee('Detectar clics repetidos');
+        $this->get('/privacidad?lang=en')->assertOk()->assertSee('Privacy notice')->assertSee('We do not store your IP address')
+            ->assertSee('A random number stored in your browser');
     }
 
     public function test_hero_layout_background_puts_the_photo_behind_the_page(): void

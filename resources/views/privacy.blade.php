@@ -54,6 +54,7 @@
             <li><strong>Respuestas a la encuesta.</strong> Son anónimas: no le pedimos nombre ni datos de contacto para contestarla.</li>
             <li><strong>"Avisar al gerente directamente":</strong> el mensaje que escriba y, solo si usted decide dejarlos, su nombre, teléfono o correo electrónico.</li>
             <li><strong>Una cookie de idioma</strong> (<code>tf_lang</code>) que recuerda si prefiere español o inglés. No usamos cookies de publicidad ni de seguimiento de terceros.</li>
+            <li><strong>Un número al azar guardado en su navegador</strong> (almacenamiento local, <code>tf_d</code>). No contiene su nombre ni ningún dato suyo; nosotros solo guardamos un identificador calculado a partir de él con una función criptográfica y una clave secreta. Sirve para reconocer el mismo teléfono en visitas distintas. Puede borrarlo borrando los datos del sitio en su navegador.</li>
         </ul>
         <p>No solicitamos datos personales sensibles. Le pedimos no incluirlos en sus mensajes.</p>
     </section>
@@ -65,6 +66,7 @@
             <li>Mostrarle la página del restaurante en su idioma.</li>
             <li>Elaborar estadísticas para el restaurante (visitas, uso de cada botón y resultados de la encuesta por sucursal y por mesero) que le ayudan a mejorar su servicio. El restaurante recibe resultados agregados, no datos que lo identifiquen a usted.</li>
             <li>Filtrar visitas automáticas (robots) y no contar dos veces una misma visita.</li>
+            <li>Detectar clics repetidos a los botones de reseñas desde un mismo teléfono (por ejemplo, alguien del personal abriendo su propia tarjeta), para que las estadísticas del restaurante sean confiables.</li>
             <li>Si usa "Avisar al gerente directamente": hacer llegar su mensaje al restaurante y, si dejó datos de contacto, permitir que le respondan. Al escribir sus datos de contacto voluntariamente, usted consiente su tratamiento para esta finalidad.</li>
         </ul>
         <p>No usamos sus datos para publicidad, no los vendemos y no los usamos para otras finalidades.</p>
@@ -94,7 +96,7 @@
     <section>
         <h2>Cambios a este aviso</h2>
         <p>Cualquier cambio se publicará en esta misma página.</p>
-        <p class="muted">Última actualización: noviembre de 2026.</p>
+        <p class="muted">Última actualización: diciembre de 2026.</p>
     </section>
 @else
     <h1>Privacy notice</h1>
@@ -113,6 +115,7 @@
             <li><strong>Survey answers.</strong> They are anonymous: we don't ask for your name or contact details to answer.</li>
             <li><strong>"Tell the manager directly":</strong> the message you write and, only if you choose to leave them, your name, phone number or email.</li>
             <li><strong>A language cookie</strong> (<code>tf_lang</code>) that remembers whether you prefer Spanish or English. We don't use advertising or third-party tracking cookies.</li>
+            <li><strong>A random number stored in your browser</strong> (local storage, <code>tf_d</code>). It contains no name or other data about you; we only keep an identifier computed from it with a cryptographic function and a secret key. It lets us recognise the same phone across visits. You can remove it by clearing this site's data in your browser.</li>
         </ul>
         <p>We don't ask for sensitive personal data. Please don't include it in your messages.</p>
     </section>
@@ -124,6 +127,7 @@
             <li>Showing you the restaurant's page in your language.</li>
             <li>Producing statistics for the restaurant (visits, use of each button and survey results by location and by server) to help it improve its service. The restaurant receives aggregated results, not data that identifies you.</li>
             <li>Filtering automated visits (bots) and not counting the same visit twice.</li>
+            <li>Spotting repeated clicks on the review buttons from the same phone (for example, a staff member opening their own card), so the restaurant's statistics can be trusted.</li>
             <li>If you use "Tell the manager directly": delivering your message to the restaurant and, if you left contact details, letting them reply. By entering your contact details voluntarily, you consent to their use for this purpose.</li>
         </ul>
         <p>We don't use your data for advertising, we don't sell it, and we don't use it for any other purpose.</p>
@@ -153,7 +157,7 @@
     <section>
         <h2>Changes to this notice</h2>
         <p>Any change will be published on this page.</p>
-        <p class="muted">Last updated: November 2026.</p>
+        <p class="muted">Last updated: December 2026.</p>
     </section>
 @endif
 </main>

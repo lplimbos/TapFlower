@@ -7,6 +7,7 @@
     $best = $named->where('ratings', '>=', $min)->sortByDesc(fn ($r) => [$r['rating_avg'], $r['ratings']])->first();
     // Bars compare waiters with each other; the "no waiter" row doesn't set the scale.
     $top = max(1, (int) $named->max('visits'));
+    $checks = $named->map(fn ($r) => ['name' => $r['name'], 'why' => \App\Services\Reports\WeeklyReport::reviewReasons($r)])->filter(fn ($c) => $c['why']);
 @endphp
 <section>
     <h2>Cómo va cada mesero</h2>
@@ -38,7 +39,9 @@
                         @php($link = $s['visits'] - $s['tap'] - $s['scan'])
                         @if ($s['visits'])<span class="muted">{{ implode(' · ', array_filter([$s['tap'] ? $s['tap'].' NFC' : null, $s['scan'] ? $s['scan'].' QR' : null, $link ? $link.' por enlace' : null])) }}</span>@endif
                     </td>
-                    <td>{{ $s['review_clicks'] }}@if ($s['review_clicks'] && ! empty($s['review_sites']))<br><span class="muted">{{ \App\Services\Reports\ReportLabels::reviewSplit($s['review_sites']) }}</span>@endif</td>
+                    <td>{{ $s['review_clicks'] }}@if ($s['review_clicks'] && ! empty($s['review_sites']))<br><span class="muted">{{ \App\Services\Reports\ReportLabels::reviewSplit($s['review_sites']) }}</span>@endif
+                        @php($why = $s['id'] !== null ? \App\Services\Reports\WeeklyReport::reviewReasons($s) : [])
+                        @if ($why)<br><span class="pill" title="{{ implode('; ', $why) }}">{{ ($s['review_flags']['flagged'] ?? 0) ? $s['review_flags']['flagged'].' por revisar' : 'Por revisar' }}</span>@endif</td>
                     <td>
                         @if ($s['ratings'])
                             <span @class(['pill', 'bad' => $s['ratings'] >= $min && $s['rating_avg'] < \App\Services\Reports\WeeklyReport::LOW_AVERAGE, 'ok' => $s['ratings'] >= $min && $s['rating_avg'] >= \App\Services\Reports\WeeklyReport::LOW_AVERAGE, 'off' => $s['ratings'] < $min])>{{ $num($s['rating_avg']) }} ★</span>
@@ -56,5 +59,15 @@
         </table>
         </div>
         <p class="muted">Entre paréntesis: cuántas respuestas. Con menos de {{ $min }} calificaciones el promedio sale en gris, porque todavía dice poco.</p>
+
+        @if ($checks->isNotEmpty())
+            <h3>Clics a reseñas por revisar</h3>
+            <ul>
+                @foreach ($checks as $c)
+                    <li><b>{{ $c['name'] }}</b>: {{ implode('; ', $c['why']) }}.</li>
+                @endforeach
+            </ul>
+            <p class="muted">Puede ser el mesero tocando o escaneando su propia tarjeta para sumar clics a reseñas. No se bloquea ni se descuenta nada: los clics siguen contando, aquí solo se señalan. Un teléfono se reconoce por un número al azar guardado en el navegador, sin nombre ni datos personales.</p>
+        @endif
     @endif
 </section>

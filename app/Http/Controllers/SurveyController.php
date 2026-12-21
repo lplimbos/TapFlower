@@ -8,6 +8,7 @@ use App\Models\SurveyAnswer;
 use App\Models\SurveyQuestion;
 use App\Services\Alerts;
 use App\Services\EventRecorder;
+use App\Support\BotDetector;
 use App\Support\VisitToken;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -131,7 +132,25 @@ class SurveyController extends Controller
         if ($this->tooMany($request, $visit, 'event', 100, 3000)) {
             return response()->noContent(429);
         }
-        $events->click($request, $visit, $target);
+        $events->click($request, $visit, $target, Event::hashDevice($request->input('d')));
+
+        return response()->noContent();
+    }
+
+    /** The page's anonymous phone id, sent once the page has loaded (see EventRecorder::device). */
+    public function device(Request $request, EventRecorder $events): Response
+    {
+        $visit = VisitToken::read($request->input('token'));
+        $device = Event::hashDevice($request->input('d'));
+        if (! $visit || ! $device) {
+            return response()->noContent(422);
+        }
+        if ($this->tooMany($request, $visit, 'device', 20, 3000)) {
+            return response()->noContent(429);
+        }
+        if (! BotDetector::isBot($request)) {
+            $events->device($visit, $device);
+        }
 
         return response()->noContent();
     }

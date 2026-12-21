@@ -30,6 +30,7 @@ Reglas:
 - Usa solo los números del JSON; no inventes datos ni causas. Si algo es una hipótesis, dilo como tal.
 - Con menos de 3 respuestas para una pregunta o un mesero, dilo ("con pocas respuestas") y no saques conclusiones fuertes.
 - No pidas ni sugieras ocultar las reseñas a clientes insatisfechos ni pedir reseñas solo a clientes contentos.
+- "review_flags" y "review_rate" de cada mesero señalan clics a reseñas que podrían ser del propio mesero (el mismo teléfono que repite en sus tarjetas, clics inmediatos sin hacer nada más, o muchos más clics por visita que el resto del equipo). Si aparecen en los puntos a atender, menciónalo como algo a revisar, nunca como una acusación.
 - Nombra a los meseros solo para reconocer un buen resultado o cuando un dato claro lo justifique; con respeto.
 - Si la semana tuvo muy poca actividad, dilo en una frase y sugiere cómo aumentar el uso de las tarjetas.
 - Máximo 180 palabras.

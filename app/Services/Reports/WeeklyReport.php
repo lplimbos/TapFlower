@@ -38,6 +38,20 @@ class WeeklyReport
 
     private const VIEW_TYPES = ['tap', 'scan', 'visit'];
 
+    /** Self-scan checks: how far back to look for the same phone on the same waiter. */
+    public const REPEAT_LOOKBACK_DAYS = 30;
+
+    /** A review click this many seconds after the page opened, with nothing else done, is "quick". */
+    public const QUICK_SECONDS = 8;
+
+    /** Review-click rate at least this many times the rest of the team's is an outlier. */
+    public const RATE_RATIO = 3.0;
+
+    /** Minimum review clicks / visits for the outlier check (and team visits to compare with). */
+    public const RATE_MIN_CLICKS = 5;
+
+    public const RATE_MIN_TEAM_VISITS = 10;
+
     /** Monday 00:00 (restaurant time) of the week containing $day. */
     public static function weekStart(Restaurant $restaurant, CarbonImmutable|string|null $day = null): CarbonImmutable
     {
@@ -126,7 +140,7 @@ class WeeklyReport
         $events = Event::query()
             ->where('restaurant_id', $restaurant->id)
             ->where('occurred_at', '>=', $from)->where('occurred_at', '<', $to)
-            ->get(['type', 'source', 'target', 'waiter_id', 'branch_id', 'locale', 'visitor_hash', 'session_token', 'occurred_at']);
+            ->get(['id', 'type', 'source', 'target', 'waiter_id', 'branch_id', 'locale', 'visitor_hash', 'device_hash', 'session_token', 'occurred_at']);
         $views = $events->whereIn('type', self::VIEW_TYPES);
         $clicks = $events->where('type', 'click');
 
@@ -234,7 +248,9 @@ class WeeklyReport
             'clicks' => $clickData,
             'survey' => $survey,
             // Per waiter only with the waiters module; otherwise every visit is the branch's.
-            'waiters' => $restaurant->hasModule('waiters') ? $rows('waiter_id', $waiters->map->name, 'Sin mesero asignado') : [],
+            'waiters' => $restaurant->hasModule('waiters')
+                ? $this->reviewChecks($rows('waiter_id', $waiters->map->name, 'Sin mesero asignado'), $restaurant, $from, $to, $tz, $views, $clicks, $answers, $messages)
+                : [],
             'branches' => $branches->count() > 1 ? $rows('branch_id', $branches->map->name, 'Sin sucursal') : [],
             'messages' => $messageRows,
             'alerts_sent' => Alert::where('restaurant_id', $restaurant->id)->where('status', 'sent')
@@ -333,6 +349,108 @@ class WeeklyReport
     }
 
     /**
+     * Possible self-scans: a waiter scanning their own card and pressing a review button (they get
+     * incentives for reviews). Never blocked or removed from the counts, only flagged for the owner:
+     *
+     * - repeat: the same phone clicked a review button on this waiter's cards on 2+ visits within
+     *   REPEAT_LOOKBACK_DAYS (phone = the anonymous browser id; without one, the IP + browser hash
+     *   on 3+ different days, since phones of the same model on the restaurant's Wi-Fi share it);
+     * - quick: a review click within QUICK_SECONDS of the page opening, as the visit's first click,
+     *   with no survey answer and no message;
+     * - rate: the waiter's review clicks per visit are RATE_RATIO× the rest of the team's.
+     *
+     * Adds 'review_flags' => [repeat, quick, flagged (distinct clicks)] and 'review_rate' =>
+     * [rate, team_rate, ratio, outlier] to each waiter row.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    private function reviewChecks(array $rows, Restaurant $restaurant, CarbonImmutable $from, CarbonImmutable $to, mixed $tz,
+        Collection $views, Collection $clicks, Collection $answers, Collection $messages): array
+    {
+        $isReview = fn ($c) => str_starts_with((string) $c->target, 'review:');
+        $reviews = $clicks->filter($isReview)->filter(fn ($c) => $c->waiter_id !== null);
+
+        // repeat: phone key per click, over the lookback window plus this period.
+        $history = Event::query()
+            ->where('restaurant_id', $restaurant->id)->where('type', 'click')->whereNotNull('waiter_id')
+            ->where('target', 'like', 'review:%')
+            ->where('occurred_at', '>=', $from->subDays(self::REPEAT_LOOKBACK_DAYS))->where('occurred_at', '<', $to)
+            ->get(['id', 'waiter_id', 'visitor_hash', 'device_hash', 'session_token', 'occurred_at']);
+        $repeatGroups = [];
+        foreach ($history->groupBy(fn ($c) => $c->waiter_id.'|'.($c->device_hash ? 'd:'.$c->device_hash : 'v:'.$c->visitor_hash)) as $group) {
+            $first = $group->first();
+            if (! $first->device_hash && ! $first->visitor_hash) {
+                continue;
+            }
+            $repeated = $first->device_hash
+                ? $group->pluck('session_token')->filter()->unique()->count() >= 2
+                : $group->map(fn ($c) => CarbonImmutable::parse($c->occurred_at)->setTimezone($tz)->toDateString())->unique()->count() >= 3;
+            if ($repeated) {
+                foreach ($group as $c) {
+                    $repeatGroups[$c->id] = true;
+                }
+            }
+        }
+
+        // quick: when each visit opened, which visits did anything else.
+        $opened = [];
+        foreach ($views as $v) {
+            $t = CarbonImmutable::parse($v->occurred_at);
+            if ($v->session_token && (! isset($opened[$v->session_token]) || $t->lessThan($opened[$v->session_token]))) {
+                $opened[$v->session_token] = $t;
+            }
+        }
+        $engaged = $answers->pluck('session_token')->merge($messages->pluck('session_token'))->filter()->flip();
+        $firstClick = [];
+        foreach ($clicks->sortBy('occurred_at') as $c) {
+            $firstClick[$c->session_token] ??= $c->id;
+        }
+
+        $flags = [];
+        foreach ($reviews as $c) {
+            $w = (int) $c->waiter_id;
+            $flags[$w] ??= ['repeat' => 0, 'quick' => 0, 'flagged' => 0];
+            $repeat = isset($repeatGroups[$c->id]);
+            $open = $opened[$c->session_token] ?? null;
+            $quick = $open !== null && ! isset($engaged[$c->session_token]) && ($firstClick[$c->session_token] ?? null) === $c->id
+                && CarbonImmutable::parse($c->occurred_at)->diffInSeconds($open, true) <= self::QUICK_SECONDS;
+            $flags[$w]['repeat'] += (int) $repeat;
+            $flags[$w]['quick'] += (int) $quick;
+            $flags[$w]['flagged'] += (int) ($repeat || $quick);
+        }
+
+        // rate: each named waiter against the rest of the named team.
+        $named = array_filter($rows, fn ($r) => $r['id'] !== null);
+        $teamClicks = array_sum(array_column($named, 'review_clicks'));
+        $teamVisits = array_sum(array_column($named, 'visits'));
+
+        foreach ($rows as &$r) {
+            $r['review_flags'] = $flags[$r['id']] ?? ['repeat' => 0, 'quick' => 0, 'flagged' => 0];
+            $rate = $r['visits'] ? $r['review_clicks'] / $r['visits'] : null;
+            $outlier = false;
+            $teamRate = $ratio = null;
+            if ($r['id'] !== null) {
+                $otherVisits = $teamVisits - $r['visits'];
+                $teamRate = $otherVisits ? ($teamClicks - $r['review_clicks']) / $otherVisits : null;
+                $ratio = $rate !== null && $teamRate ? $rate / $teamRate : null;
+                $outlier = $r['review_clicks'] >= self::RATE_MIN_CLICKS && $r['visits'] >= self::RATE_MIN_CLICKS
+                    && $otherVisits >= self::RATE_MIN_TEAM_VISITS
+                    && ($teamRate == 0 || $ratio >= self::RATE_RATIO);
+            }
+            $r['review_rate'] = [
+                'rate' => $rate === null ? null : round($rate, 3),
+                'team_rate' => $teamRate === null ? null : round($teamRate, 3),
+                'ratio' => $ratio === null ? null : round($ratio, 1),
+                'outlier' => $outlier,
+            ];
+        }
+        unset($r);
+
+        return $rows;
+    }
+
+    /**
      * Pain points worked out from the numbers, worst first. Spanish, one sentence each.
      *
      * @return list<array{kind: string, text: string}>
@@ -372,6 +490,16 @@ class WeeklyReport
             }
         }
 
+        foreach ($data['waiters'] as $w) {
+            $why = self::reviewReasons($w);
+            if ($w['id'] !== null && $why && (($w['review_flags']['flagged'] ?? 0) >= 2 || ($w['review_rate']['outlier'] ?? false))) {
+                $points[] = ['kind' => 'review_check', 'sort' => 5.5, 'text' => sprintf(
+                    '%s: clics a reseñas por revisar (%s). Puede ser el mesero escaneando su propia tarjeta.',
+                    $w['name'], implode('; ', $why),
+                )];
+            }
+        }
+
         $m = count($data['messages']);
         if ($m > 0) {
             $points[] = ['kind' => 'messages', 'sort' => 6, 'text' => $m === 1
@@ -382,6 +510,32 @@ class WeeklyReport
         usort($points, fn ($a, $b) => $a['sort'] <=> $b['sort']);
 
         return array_map(fn ($p) => ['kind' => $p['kind'], 'text' => $p['text']], $points);
+    }
+
+    /**
+     * Why a waiter's review clicks need a look, in Spanish, for the admin and the report.
+     *
+     * @param  array<string, mixed>  $row  a waiter row
+     * @return list<string>
+     */
+    public static function reviewReasons(array $row): array
+    {
+        $f = $row['review_flags'] ?? null;
+        $r = $row['review_rate'] ?? null;
+        $why = [];
+        if ($f && $f['repeat'] > 0) {
+            $why[] = $f['repeat'] === 1 ? '1 clic de un teléfono que repite en sus tarjetas' : "{$f['repeat']} clics de un teléfono que repite en sus tarjetas";
+        }
+        if ($f && $f['quick'] > 0) {
+            $why[] = $f['quick'] === 1 ? '1 clic a los pocos segundos de abrir, sin encuesta' : "{$f['quick']} clics a los pocos segundos de abrir, sin encuesta";
+        }
+        if ($r && $r['outlier']) {
+            $why[] = $r['ratio'] !== null
+                ? sprintf('%s× más clics a reseñas por visita que el resto del equipo', self::num($r['ratio']))
+                : 'clics a reseñas cuando el resto del equipo no tiene ninguno';
+        }
+
+        return $why;
     }
 
     /** 4.5 → "4.5", 4.25 → "4.25", null → "—" */

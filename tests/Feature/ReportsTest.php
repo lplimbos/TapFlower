@@ -83,6 +83,17 @@ class ReportsTest extends TestCase
         ]);
     }
 
+    /** A raw event with the self-scan fields under the test's control. */
+    private function ev(string $local, string $type, ?Waiter $waiter, string $session, array $more = []): void
+    {
+        $r = $this->restaurant();
+        Event::create($more + [
+            'type' => $type, 'restaurant_id' => $r->id, 'waiter_id' => $waiter?->id,
+            'branch_id' => $waiter?->branch_id ?? $r->defaultBranch()->id,
+            'session_token' => $session, 'occurred_at' => self::at($local),
+        ]);
+    }
+
     private function answer(string $local, string $key, int|string $value, ?Waiter $waiter = null, ?string $other = null): void
     {
         $q = $this->question($key);
@@ -251,6 +262,83 @@ class ReportsTest extends TestCase
     }
 
     // ---- Summary -------------------------------------------------------------------
+
+    public function test_self_scan_repeat_phone_on_one_waiters_cards(): void
+    {
+        $ana = $this->waiter('Ana');
+        $luis = $this->waiter('Luis');
+        $review = fn (string $local, Waiter $w, string $session, array $phone) => $this->ev($local, 'click', $w, $session, ['target' => 'review:google'] + $phone);
+        [$a, $b, $c] = [['device_hash' => str_repeat('a', 64)], ['device_hash' => str_repeat('b', 64)], ['device_hash' => str_repeat('c', 64)]];
+
+        $review('2026-11-01 20:00', $ana, 's1', $a);   // 15 days before the week: looked back at
+        $review('2026-11-17 20:00', $ana, 's2', $a);   // same phone, Ana's cards again: flagged
+        $review('2026-11-18 20:00', $ana, 's3', $b);   // another phone, once: fine
+        $review('2026-11-17 21:00', $luis, 's4', $a);  // same phone on Luis's card, once: fine for Luis
+        $review('2026-09-01 20:00', $ana, 's5', $c);   // older than the lookback
+        $review('2026-11-19 20:00', $ana, 's6', $c);
+        // Without a phone id, the IP + browser hash must repeat on 3 different days (shared Wi-Fi).
+        $review('2026-11-17 13:00', $ana, 's7', ['visitor_hash' => 'wifi-iphone']);
+        $review('2026-11-18 13:00', $ana, 's8', ['visitor_hash' => 'wifi-iphone']);
+        foreach (['2026-11-17', '2026-11-18', '2026-11-19'] as $i => $day) {
+            $review("{$day} 14:00", $luis, "s9{$i}", ['visitor_hash' => 'luis-phone']);
+        }
+
+        $d = $this->build();
+        $w = collect($d['waiters'])->keyBy('name');
+        $this->assertSame(['repeat' => 1, 'quick' => 0, 'flagged' => 1], $w['Ana']['review_flags']);
+        $this->assertSame(['repeat' => 3, 'quick' => 0, 'flagged' => 3], $w['Luis']['review_flags']);
+        $this->assertSame(5, $w['Ana']['review_clicks']);   // flagged clicks still count: nothing is blocked
+        $checks = collect($d['pain_points'])->where('kind', 'review_check')->pluck('text');
+        $this->assertCount(1, $checks);                     // one flagged click alone isn't a pain point
+        $this->assertStringContainsString('Luis: clics a reseñas por revisar (3 clics de un teléfono que repite', $checks[0]);
+    }
+
+    public function test_self_scan_quick_click_with_nothing_else_done(): void
+    {
+        $ana = $this->waiter('Ana');
+        $view = fn (string $local, string $s) => $this->ev($local, 'tap', $ana, $s);
+        $click = fn (string $local, string $s, string $target = 'review:google') => $this->ev($local, 'click', $ana, $s, ['target' => $target]);
+
+        $view('2026-11-17 20:00:00', 'q1'); $click('2026-11-17 20:00:05', 'q1');                    // quick
+        $view('2026-11-17 20:10:00', 'q2'); $click('2026-11-17 20:10:30', 'q2');                    // took its time
+        $view('2026-11-17 20:20:00', 'q3'); $click('2026-11-17 20:20:04', 'q3');                    // but answered the survey
+        SurveyAnswer::create(['restaurant_id' => $this->restaurant()->id, 'question_id' => $this->question('food_taste')->id,
+            'waiter_id' => $ana->id, 'session_token' => 'q3', 'value_int' => 5, 'locale' => 'es', 'answered_at' => self::at('2026-11-17 20:20:02')]);
+        $view('2026-11-17 20:30:00', 'q4'); $click('2026-11-17 20:30:02', 'q4', 'menu'); $click('2026-11-17 20:30:04', 'q4'); // looked at the menu first
+        $view('2026-11-18 21:00:00', 'q5'); $click('2026-11-18 21:00:03', 'q5', 'review:tripadvisor'); // quick
+
+        $d = $this->build();
+        $this->assertSame(['repeat' => 0, 'quick' => 2, 'flagged' => 2], $d['waiters'][0]['review_flags']);
+        $this->assertContains('Ana: clics a reseñas por revisar (2 clics a los pocos segundos de abrir, sin encuesta). Puede ser el mesero escaneando su propia tarjeta.',
+            collect($d['pain_points'])->pluck('text')->all());
+    }
+
+    public function test_self_scan_review_rate_far_above_the_team(): void
+    {
+        $this->fakeSummarizer();
+        $ana = $this->waiter('Ana');
+        $luis = $this->waiter('Luis');
+        for ($i = 0; $i < 6; $i++) {
+            $this->seen("2026-11-17 1{$i}:00", 'tap', $ana);
+            $this->ev("2026-11-17 1{$i}:30", 'click', $ana, "r{$i}", ['target' => 'review:google']);
+        }
+        for ($i = 0; $i < 12; $i++) {
+            $this->seen('2026-11-18 '.(10 + $i).':00', 'tap', $luis);
+        }
+        $this->ev('2026-11-18 12:30', 'click', $luis, 'l1', ['target' => 'review:google']);
+        $this->ev('2026-11-18 13:30', 'click', $luis, 'l2', ['target' => 'review:google']);
+
+        $w = collect($this->build()['waiters'])->keyBy('name');
+        $this->assertSame(['rate' => 1.0, 'team_rate' => 0.167, 'ratio' => 6.0, 'outlier' => true], $w['Ana']['review_rate']);
+        $this->assertFalse($w['Luis']['review_rate']['outlier']);   // below the team, and too few clicks
+        $this->assertSame(['repeat' => 0, 'quick' => 0, 'flagged' => 0], $w['Ana']['review_flags']);
+        $this->assertSame(['6× más clics a reseñas por visita que el resto del equipo'], WeeklyReport::reviewReasons($w['Ana']));
+
+        $this->artisan('tapflower:weekly-report', ['slug' => 'tunaazul', '--week' => self::WEEK])->assertSuccessful();
+        $mail = new WeeklyReportMail(Report::sole());
+        $mail->assertSeeInHtml('Por revisar');
+        $mail->assertSeeInHtml('6× más clics a reseñas');
+    }
 
     public function test_summary_input_has_no_contact_data_and_no_message_text_by_default(): void
     {

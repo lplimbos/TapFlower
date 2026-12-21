@@ -29,6 +29,15 @@ class Event extends Model
         return hash('sha256', $salt.'|'.$ip);
     }
 
+    /**
+     * Salted hash of the tap page's anonymous phone id (a random value the page keeps in the
+     * phone's browser storage). Null for anything that isn't 32 hex characters.
+     */
+    public static function hashDevice(mixed $id): ?string
+    {
+        return is_string($id) && preg_match('/^[a-f0-9]{32}$/', $id) ? self::hashIp('device|'.$id) : null;
+    }
+
     /** Salted hash of IP + browser: "the same phone" for collapsing duplicate taps. Never reversible. */
     public static function hashVisitor(?string $ip, ?string $userAgent): ?string
     {

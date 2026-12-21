@@ -212,6 +212,37 @@ class TrackingAndAlertsTest extends TestCase
         }
     }
 
+    public function test_anonymous_phone_id_is_stored_hashed_on_the_visit_and_its_clicks(): void
+    {
+        $card = $this->card();
+        $page = $this->phone()->get("/c/{$card->code}?q");
+        $page->assertSee("localStorage.getItem('tf_d')", false)->assertSee(json_encode(url('/s/device')), false);
+        $token = $this->token($page);
+        $id = str_repeat('ab12', 8);
+
+        $this->phone()->postJson('/s/device', ['token' => $token, 'd' => $id])->assertNoContent();
+        $this->phone()->postJson('/s/device', ['token' => $token, 'd' => 'not-a-phone-id'])->assertStatus(422);
+        $this->phone()->postJson('/s/device', ['token' => 'forged', 'd' => $id])->assertStatus(422);
+
+        $view = Event::where('type', 'scan')->sole();
+        $this->assertSame(Event::hashDevice($id), $view->device_hash);
+        $this->assertSame(64, strlen($view->device_hash));
+        $this->assertStringNotContainsString($id, $view->device_hash); // only the salted hash is kept
+
+        // A second id for the same visit doesn't replace the first; a bot can't set one.
+        $this->phone()->postJson('/s/device', ['token' => $token, 'd' => str_repeat('cd34', 8)])->assertNoContent();
+        $this->assertSame(Event::hashDevice($id), $view->fresh()->device_hash);
+
+        $other = $this->token($this->phone(self::ANDROID, '198.51.100.7')->get("/c/{$card->code}?n"));
+        $this->phone('WhatsApp/2.24')->postJson('/s/device', ['token' => $other, 'd' => $id])->assertNoContent();
+        $this->assertNull(Event::where('type', 'tap')->sole()->device_hash);
+
+        // Clicks carry it too; a malformed one is simply left out.
+        $this->phone()->postJson('/s/event', ['token' => $token, 'target' => 'review:google', 'd' => $id])->assertNoContent();
+        $this->phone()->postJson('/s/event', ['token' => $token, 'target' => 'menu', 'd' => 'x'])->assertNoContent();
+        $this->assertSame([Event::hashDevice($id), null], Event::where('type', 'click')->orderBy('id')->pluck('device_hash')->all());
+    }
+
     public function test_every_link_on_the_page_is_tracked(): void
     {
         $html = $this->phone()->get('/tunaazul')->getContent();
