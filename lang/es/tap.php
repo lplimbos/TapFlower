@@ -3,6 +3,7 @@
 return [
     'language' => 'Idioma',
     'location_tag' => 'Sucursal :name',
+    'served_by' => 'Te atendió',
     'menu_title' => 'Ver menú',
     'menu_sub' => 'Platillos, bebidas y precios',
     'menu_heading' => 'Menú',

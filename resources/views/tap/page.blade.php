@@ -96,6 +96,9 @@ svg { display: block; }
 .logo-wrap img.logo-wide { width: min(280px, 72vw); }
 .tagline { margin: 0; font: 600 .72rem/1 var(--body); letter-spacing: .3em; color: var(--fin); padding-left: .3em; }
 .branch-name { font: 700 1.15rem/1.2 var(--display); }
+.place { min-width: 0; }
+.served-by { margin-top: 4px; font-size: .95rem; line-height: 1.3; color: var(--band-muted); overflow-wrap: anywhere; }
+.served-by b { font-weight: 700; color: var(--band-ink); }
 .socials-top { display: flex; justify-content: center; gap: 10px; margin-top: 2px; }
 .socials-top a { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: var(--band-ink);
   background: rgb(255 255 255 / .08); border: 1px solid rgb(255 255 255 / .16); }
@@ -276,8 +279,12 @@ main .wrap > .section:first-child::before, main .wrap > style:first-child + .sec
             </h1>
             @if (! empty($branding['tagline']))<p class="tagline">{{ $branding['tagline'] }}</p>@endif
             @if ($heroBg)<div class="id-row">@endif
-            @if ($branch && $branches->count() > 1)
-            <div class="branch-name"><x-tr k="tap.location_tag" :replace="['name' => $branch->name]" /></div>
+            @php($showBranch = $branch && $branches->count() > 1)
+            @if ($showBranch || $servedBy)
+            <div class="place">
+                @if ($showBranch)<div class="branch-name"><x-tr k="tap.location_tag" :replace="['name' => $branch->name]" /></div>@endif
+                @if ($servedBy)<div class="served-by"><x-tr k="tap.served_by" /> <b>{{ $servedBy }}</b></div>@endif
+            </div>
             @endif
             @if ($social)
             <nav class="socials-top" aria-label="{{ $t('social') }}">

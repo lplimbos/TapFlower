@@ -70,6 +70,20 @@ class WaitersModuleTest extends TestCase
         $this->assertFalse($this->r('brasero')->hasModule('waiters'));
     }
 
+    public function test_tap_page_names_the_waiter_only_with_the_module(): void
+    {
+        $tuna = $this->heldCard($this->r('tunaazul'), 'K7Q2MX', 'Ana <b>');
+        $this->heldCard($this->r('brasero'), 'H4N7PQ', 'Pepe');
+
+        $this->get('/c/K7Q2MX?n')->assertOk()->assertSee('class="served-by"', false)
+            ->assertSee('data-es="Te atendió" data-en="Served by"', false)->assertSee('Ana <b>');   // escaped
+        $this->get('/c/H4N7PQ?n')->assertOk()->assertDontSee('class="served-by"', false)->assertDontSee('Pepe');
+        $this->get('/tunaazul')->assertOk()->assertDontSee('class="served-by"', false);              // no card, no waiter
+
+        Waiter::whereKey($tuna->waiter_id)->update(['active' => false]);
+        $this->get('/c/K7Q2MX?n')->assertOk()->assertDontSee('class="served-by"', false);
+    }
+
     public function test_without_the_module_there_is_no_meseros_screen(): void
     {
         $owner = $this->owner('santahamburguesa');

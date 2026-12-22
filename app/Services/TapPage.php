@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Branch;
 use App\Models\Card;
 use App\Models\Restaurant;
+use App\Models\Waiter;
 use App\Support\BotDetector;
 use App\Support\BrandAsset;
 use App\Support\Modules;
@@ -58,6 +59,10 @@ class TapPage
             $survey = $surveyOn ? $this->planner->plan($restaurant, advance: ! $preview) : null;
         }
         $holder = $card?->holderAt();
+        // "Te atendió Ana" under the branch: only with the waiters module and a card a waiter holds.
+        $servedBy = $holder?->waiter_id && $restaurant->hasModule('waiters')
+            ? Waiter::where('restaurant_id', $restaurant->id)->where('active', true)->find($holder->waiter_id)?->name
+            : null;
         $visit = [
             'r' => $restaurant->id,
             'b' => $branch?->id,
@@ -86,6 +91,7 @@ class TapPage
             'locales' => array_values(array_intersect($restaurant->locales ?: ['es', 'en'], ['es', 'en'])),
             'branch' => $branch,
             'branches' => $branches,
+            'servedBy' => $servedBy,
             'blocks' => $blocks,
             'reviews' => $restaurant->reviewLinksFor($branch),
             'social' => $this->social($restaurant),

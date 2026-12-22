@@ -3,6 +3,7 @@
 return [
     'language' => 'Language',
     'location_tag' => ':name location',
+    'served_by' => 'Served by',
     'menu_title' => 'See the menu',
     'menu_sub' => 'Dishes, drinks and prices',
     'menu_heading' => 'Menu',
