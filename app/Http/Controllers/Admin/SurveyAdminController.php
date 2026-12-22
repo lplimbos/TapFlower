@@ -22,7 +22,7 @@ class SurveyAdminController extends Controller
     public const GROUPS = ['main' => 'Principal', 'followup' => 'Paso opcional', 'comment' => 'Comentario'];
 
     public const MODES = [
-        'rotate' => 'Rotar: una pregunta principal por visita (recomendado)',
+        'rotate' => 'Rotar: una sola pregunta por visita, por turnos (recomendado)',
         'full' => 'Completa: todas las preguntas principales',
         'percent' => 'Por porcentaje: la encuesta completa a una parte de las visitas',
         'off' => 'Apagada: sin encuesta',

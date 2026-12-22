@@ -11,9 +11,11 @@ use Illuminate\Support\Facades\DB;
  * Decides which survey questions a visit sees, per the restaurant's mode:
  *   off      no survey
  *   percent  the full survey for N% of visits (random)
- *   rotate   one "main" question per visit, round robin across visits
+ *   rotate   one question per visit, round robin across visits: the "main" ones and then the
+ *            optional ("followup") ones take turns, and nothing else is asked in that visit
  *   full     every "main" question
- * The optional follow-up step (and comment box, if enabled) follows whenever a survey is shown.
+ * In full and percent the optional follow-up step comes after the main questions. The comment box,
+ * if enabled, comes last in every mode.
  * Nothing here looks at answers: what a diner sees never depends on how they rated (no gating).
  */
 class SurveyPlanner
@@ -40,6 +42,10 @@ class SurveyPlanner
             ->filter(fn (SurveyQuestion $q) => in_array($q->type, SurveyQuestion::TYPES, true));
         $main = $questions->where('group', 'main')->values();
         $followup = $questions->where('group', 'followup')->values();
+        if ($settings['mode'] === 'rotate') {
+            $main = $main->concat($followup)->values(); // one shared rotation
+            $followup = collect();
+        }
         if ($settings['comment']) {
             $followup = $followup->concat($questions->where('group', 'comment')->values());
         }

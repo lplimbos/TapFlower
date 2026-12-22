@@ -166,6 +166,7 @@ main .wrap { padding-block: 18px 30px; }
 .step-title { margin: 0; font: 700 1.05rem/1.3 var(--display); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .opt-tag { font: 600 .72rem/1 var(--body); padding: 4px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
 .opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.q > .btn-row { margin-top: 14px; }
 .opt { position: relative; }
 .opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .opt > span { display: inline-flex; align-items: center; min-height: 38px; padding: 8px 13px; border-radius: 999px; background: var(--chip); font-weight: 600; font-size: .9rem; }
@@ -465,7 +466,31 @@ main .wrap > .section:first-child::before, main .wrap > style:first-child + .sec
       if (open) return;
       if (followStep) { show(mainStep, false); show(followStep, true); } else finish();
     }
-    // Main questions: each tap is saved right away.
+    // The picked option of a multiple choice question, or null.
+    function choice(q) {
+      var r = q.querySelector('input[type=radio]:checked'); if (!r) return null;
+      var a = { q: +q.dataset.q, v: r.value }, o = q.querySelector('[data-other-input]');
+      if (r.hasAttribute('data-other') && o && o.value.trim()) a.other = o.value.trim();
+      return a;
+    }
+    // Picking "Otro" opens its text box.
+    survey.addEventListener('change', function (e) {
+      var radio = e.target.closest('input[type=radio]'); if (!radio) return;
+      var q = radio.closest('.q'), other = q.querySelector('[data-other-input]'), send = q.querySelector('[data-action=send-one]');
+      if (other) { show(other, radio.hasAttribute('data-other')); if (radio.hasAttribute('data-other')) other.focus(); }
+      if (send) { send.disabled = false; show(send.parentNode, true); }
+    });
+    // Multiple choice among the main questions: its own Send / Skip.
+    if (mainStep) mainStep.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-action]'); if (!b) return;
+      var q = b.closest('.q');
+      function answered() { show(errEl, false); show(b.parentNode, false); q.setAttribute('data-answered', ''); afterMain(); }
+      if (b.dataset.action === 'skip-one') { answered(); return; }
+      var a = choice(q); if (!a) return;
+      b.disabled = true;
+      post(URLS.answers, { answers: [a] }).then(answered).catch(function () { show(errEl, true); }).then(function () { b.disabled = false; });
+    });
+    // Rating and yes/no main questions: each tap is saved right away.
     if (mainStep) mainStep.addEventListener('click', function (e) {
       var b = e.target.closest('button[data-v]'); if (!b) return;
       var q = b.closest('.q');
@@ -480,22 +505,13 @@ main .wrap > .section:first-child::before, main .wrap > style:first-child + .sec
         var b = e.target.closest('button[data-v]');
         if (b) b.closest('.q').querySelectorAll('button[data-v]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
       });
-      followStep.addEventListener('change', function (e) {
-        var radio = e.target.closest('input[type=radio]'); if (!radio) return;
-        var other = radio.closest('.q').querySelector('[data-other-input]');
-        if (other) { show(other, radio.hasAttribute('data-other')); if (radio.hasAttribute('data-other')) other.focus(); }
-      });
       followStep.querySelector('[data-action=skip]').addEventListener('click', finish);
       followStep.querySelector('[data-action=send]').addEventListener('click', function () {
         var answers = [];
         followStep.querySelectorAll('.q').forEach(function (q) {
           var id = +q.dataset.q, t = q.dataset.type;
           if (t === 'choice') {
-            var r = q.querySelector('input[type=radio]:checked'); if (!r) return;
-            var a = { q: id, v: r.value };
-            var o = q.querySelector('[data-other-input]');
-            if (r.hasAttribute('data-other') && o && o.value.trim()) a.other = o.value.trim();
-            answers.push(a);
+            var a = choice(q); if (a) answers.push(a);
           } else if (t === 'text') {
             var txt = q.querySelector('[data-input]').value.trim(); if (txt) answers.push({ q: id, v: txt });
           } else {

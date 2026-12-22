@@ -25,6 +25,10 @@
                 </div>
                 @elseif ($q->type === 'choice')
                 @include('tap.survey-choice', ['q' => $q])
+                <div class="btn-row">
+                    <button type="button" class="btn primary" data-action="send-one" disabled><x-tr k="tap.send" /></button>
+                    <button type="button" class="btn ghost" data-action="skip-one"><x-tr k="tap.skip" /></button>
+                </div>
                 @else
                 <textarea rows="3" maxlength="2000" data-input></textarea>
                 @endif
