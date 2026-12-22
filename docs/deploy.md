@@ -68,7 +68,7 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 
 ## Survey and "tell the manager" (WP4)
 
-- Per restaurant, `survey_settings` = `{"mode": "off|percent|rotate|full", "percent": 0-100, "comment": bool}`. Tuna Azul: `rotate` (one rating or yes/no question per visit, round robin) + the two "pick one" questions as an optional follow-up step; no comment box.
+- Per restaurant, `survey_settings` = `{"mode": "off|percent|rotate|full", "percent": 0-100, "comment": bool}`. Tuna Azul: `rotate` (one rating or yes/no question per visit, round robin), then one of the two "pick one" questions as an optional follow-up step (also rotated: it changes after each full round of main questions); no comment box.
 - Questions are per restaurant (`survey_questions.group`: `main`, `followup`, `comment`; types `rating`, `yesno`, `choice` with an optional free-text "Otro", `text`). Tuna Azul's are in `database/seed-data/tunaazul.php`; removing one there deactivates it (past answers keep it).
 - Answers go to `survey_answers` (restaurant, branch, card and the waiter holding the card at tap time); "Avisar al gerente directamente" messages go to `manager_messages`. Alert emails for both come with WP5.
 - Diner routes (`/{slug}`, `/c/{code}`, `/privacidad`, `/s/*`) run without session or CSRF cookies; the page carries an encrypted visit token (12 h) instead. Rate limits per hashed IP: 60 answer posts and 5 manager messages per 10 minutes.

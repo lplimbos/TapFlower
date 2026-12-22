@@ -11,9 +11,10 @@ use Illuminate\Support\Facades\DB;
  * Decides which survey questions a visit sees, per the restaurant's mode:
  *   off      no survey
  *   percent  the full survey for N% of visits (random)
- *   rotate   one "main" question per visit, round robin across visits
+ *   rotate   one "main" question per visit, then one optional ("followup") question, both round robin
  *   full     every "main" question
- * The optional follow-up step (and comment box, if enabled) follows whenever a survey is shown.
+ * The optional follow-up step (and comment box, if enabled) follows whenever a survey is shown;
+ * outside "rotate" it holds every follow-up question.
  * Nothing here looks at answers: what a diner sees never depends on how they rated (no gating).
  */
 class SurveyPlanner
@@ -40,19 +41,21 @@ class SurveyPlanner
             ->filter(fn (SurveyQuestion $q) => in_array($q->type, SurveyQuestion::TYPES, true));
         $main = $questions->where('group', 'main')->values();
         $followup = $questions->where('group', 'followup')->values();
-        if ($settings['comment']) {
-            $followup = $followup->concat($questions->where('group', 'comment')->values());
-        }
-        if ($main->isEmpty() && $followup->isEmpty()) {
+        $comment = $settings['comment'] ? $questions->where('group', 'comment')->values() : collect();
+        if ($main->isEmpty() && $followup->isEmpty() && $comment->isEmpty()) {
             return null;
         }
 
-        if ($settings['mode'] === 'rotate' && $main->count() > 1) {
+        if ($settings['mode'] === 'rotate' && ($main->count() > 1 || $followup->count() > 1)) {
             $slot ??= $advance ? $this->nextRotation($restaurant) : 0;
-            $main = collect([$main[$slot % $main->count()]]);
+            // The optional question moves on once per full round of main questions. Using the slot
+            // for both would tie them together (6 main, 2 optional: always the same pairs).
+            $followup = $this->pick($followup, intdiv($slot, max(1, $main->count())));
+            $main = $this->pick($main, $slot);
         } else {
             $slot = null;
         }
+        $followup = $followup->concat($comment);
 
         return ['main' => $main, 'followup' => $followup, 'slot' => $slot];
     }
@@ -67,6 +70,12 @@ class SurveyPlanner
             'percent' => max(0, min(100, (int) ($s['percent'] ?? 100))),
             'comment' => (bool) ($s['comment'] ?? true),
         ];
+    }
+
+    /** The one question at this turn (wraps around); an empty group stays empty. */
+    private function pick(Collection $questions, int $turn): Collection
+    {
+        return $questions->isEmpty() ? $questions : collect([$questions[$turn % $questions->count()]]);
     }
 
     /** Atomic increment; returns the slot for this visit (0-based). */

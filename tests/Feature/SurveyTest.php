@@ -76,12 +76,51 @@ class SurveyTest extends TestCase
         $seen = [];
         for ($i = 0; $i < 7; $i++) {
             $ids = $this->shown($this->diner()->get('/tunaazul'));
-            $this->assertSame($followup, array_values(array_intersect($ids, $followup)), 'follow-up step always present');
+            $this->assertCount(1, array_intersect($ids, $followup), 'one follow-up question, not all of them');
             $mainShown = array_values(array_intersect($ids, $main));
             $this->assertCount(1, $mainShown);
             $seen[] = $mainShown[0];
         }
         $this->assertSame([...$main, $main[0]], $seen); // round robin, wraps around
+    }
+
+    public function test_rotate_mode_also_shows_one_optional_question_and_pairs_each_with_every_main_one(): void
+    {
+        $r = $this->restaurant();
+        $main = $r->questions()->where('group', 'main')->orderBy('position')->pluck('id')->all();
+        $followup = $r->questions()->where('group', 'followup')->orderBy('position')->pluck('id')->all();
+
+        $pairs = [];
+        for ($i = 0; $i < count($main) * count($followup); $i++) {
+            $page = $this->diner()->get('/tunaazul');
+            $ids = $this->shown($page);
+            $this->assertCount(2, $ids, 'one main + one optional question');
+            $this->assertContains($ids[0], $main);
+            $this->assertContains($ids[1], $followup);
+            $this->assertSame($ids, VisitToken::read($this->token($page))['q'], 'only the shown questions can be answered');
+            $pairs[] = implode('-', $ids);
+        }
+        $this->assertCount(count($main) * count($followup), array_unique($pairs));
+
+        // One main question left (or none): the optional ones still come one at a time, in turns.
+        foreach ([1, 0] as $left) {
+            $r->questions()->where('group', 'main')->whereNotIn('id', array_slice($main, 0, $left))->update(['active' => false]);
+            $a = $this->shown($this->diner()->get('/tunaazul'));
+            $b = $this->shown($this->diner()->get('/tunaazul'));
+            $this->assertCount($left + 1, $a);
+            $this->assertCount($left + 1, $b);
+            $this->assertEqualsCanonicalizing($followup, [end($a), end($b)]);
+        }
+    }
+
+    public function test_reload_in_rotate_mode_keeps_the_same_optional_question(): void
+    {
+        $this->restaurant()->update(['survey_rotation' => 6]); // second optional question's turn
+        $diner = $this->diner();
+        $page = $diner->get('/tunaazul');
+        $sid = VisitToken::read($this->token($page))['sid'];
+        $this->assertSame($this->question('since_when')->id, $this->shown($page)[1]);
+        $this->assertSame($this->shown($page), $this->shown($diner->get("/tunaazul?v={$sid}")));
     }
 
     public function test_full_off_and_percent_modes(): void

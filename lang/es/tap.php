@@ -41,6 +41,7 @@ return [
     'yes' => 'Sí',
     'no' => 'No',
     'followup_title' => 'Unas preguntas rápidas',
+    'followup_title_one' => 'Una pregunta rápida',
     'optional' => 'Opcional',
     'other_placeholder' => '¿Cuál?',
     'comment_placeholder' => '¿Algo más que quieras contarnos?',

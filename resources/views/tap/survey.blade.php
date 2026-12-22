@@ -35,7 +35,7 @@
 
         @if ($survey['followup']->isNotEmpty())
         <div class="step" data-step="followup" @if ($survey['main']->isNotEmpty()) hidden @endif>
-            <p class="step-title"><x-tr k="tap.followup_title" /> <span class="opt-tag"><x-tr k="tap.optional" /></span></p>
+            <p class="step-title"><x-tr :k="$survey['followup']->count() === 1 ? 'tap.followup_title_one' : 'tap.followup_title'" /> <span class="opt-tag"><x-tr k="tap.optional" /></span></p>
             @foreach ($survey['followup'] as $q)
             <fieldset class="q" data-q="{{ $q->id }}" data-type="{{ $q->type }}">
                 @if ($q->type === 'text')
