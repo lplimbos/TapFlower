@@ -11,14 +11,9 @@
 @endphp
 <section>
     <h2>Cómo va cada mesero</h2>
-    <div class="tabs">
-        @foreach ($periods as $n)
-            <a href="{{ route('admin.team', [$restaurant, 'dias' => $n]) }}" @class(['on' => $days === $n]) @if ($days === $n) aria-current="true" @endif>Últimos {{ $n }} días</a>
-        @endforeach
-    </div>
 
     @if (collect($stats)->sum('visits') + collect($stats)->sum('messages') + collect($stats)->sum('responses') === 0)
-        <p class="muted">Todavía no hay visitas en estos {{ $days }} días. En cuanto los clientes toquen o escaneen las tarjetas, aquí aparece cada mesero.</p>
+        <p class="muted">Todavía no hay visitas en este periodo{{ $filter->branch ? ' en '.$filter->branch->name : '' }}. En cuanto los clientes toquen o escaneen las tarjetas, aquí aparece cada mesero.</p>
     @else
         <div class="tops">
             <div><small>Más visitas</small><b>{{ $most['name'] ?? '—' }}</b><span>{{ $most ? $most['visits'].' '.($most['visits'] === 1 ? 'visita' : 'visitas') : 'Sin visitas' }}</span></div>
@@ -32,14 +27,16 @@
             <tbody>
             @foreach ($stats as $s)
                 <tr @class(['none' => $s['id'] === null])>
-                    <td><b>{{ $s['name'] }}</b>@if ($s['branch'])<br><span class="muted">{{ $s['branch'] }}</span>@endif</td>
+                    <td>@if ($s['id'] !== null)<a href="{{ route('admin.dashboard', [$restaurant] + $filter->query(['mesero' => $s['id']])) }}" title="Ver los números de {{ $s['name'] }}"><b>{{ $s['name'] }}</b></a>@else<b>{{ $s['name'] }}</b>@endif @if ($s['branch'])<br><span class="muted">{{ $s['branch'] }}</span>@endif</td>
                     <td class="visits">
                         <b>{{ $s['visits'] }}</b>
+                        @if ($summary['previous']['visits'] && $s['visits'] !== $s['visits_before'])<span @class(['up' => $s['visits'] > $s['visits_before'], 'down' => $s['visits'] < $s['visits_before']]) title="{{ $filter->versus() }}: {{ $s['visits_before'] }}">{{ $s['visits'] > $s['visits_before'] ? '▲' : '▼' }} {{ abs($s['visits'] - $s['visits_before']) }}</span>@endif
                         @if ($s['id'] !== null)<span class="bar" aria-hidden="true"><i style="width:{{ round(100 * $s['visits'] / $top) }}%"></i></span>@else<br>@endif
                         @php($link = $s['visits'] - $s['tap'] - $s['scan'])
                         @if ($s['visits'])<span class="muted">{{ implode(' · ', array_filter([$s['tap'] ? $s['tap'].' NFC' : null, $s['scan'] ? $s['scan'].' QR' : null, $link ? $link.' por enlace' : null])) }}</span>@endif
                     </td>
                     <td>{{ $s['review_clicks'] }}@if ($s['review_clicks'] && ! empty($s['review_sites']))<br><span class="muted">{{ \App\Services\Reports\ReportLabels::reviewSplit($s['review_sites']) }}</span>@endif
+                        @if ($s['review_visits'])<br><span class="muted">{{ round(100 * $s['review_visits'] / $s['visits']) }}% de sus visitas</span>@endif
                         @php($why = $s['id'] !== null ? \App\Services\Reports\WeeklyReport::reviewReasons($s) : [])
                         @if ($why)<br><span class="pill" title="{{ implode('; ', $why) }}">{{ ($s['review_flags']['flagged'] ?? 0) ? $s['review_flags']['flagged'].' por revisar' : 'Por revisar' }}</span>@endif</td>
                     <td>
@@ -55,10 +52,20 @@
                     <td>{{ $s['messages'] }}</td>
                 </tr>
             @endforeach
+            @php($t = $summary)
+                <tr class="total">
+                    <td><b>{{ $filter->branch ? 'Total '.$filter->branch->name : 'Total' }}</b></td>
+                    <td><b>{{ $t['visits']['total'] }}</b></td>
+                    <td><b>{{ $t['clicks']['reviews'] }}</b>@if ($t['clicks']['review_visits'] && $t['visits']['total'])<br><span class="muted">{{ round(100 * $t['clicks']['review_visits'] / $t['visits']['total']) }}% de las visitas</span>@endif</td>
+                    <td>@if ($t['survey']['ratings'])<b>{{ $num($t['survey']['rating_avg']) }} ★</b> <span class="muted">({{ $t['survey']['ratings'] }})</span>@else<span class="muted">—</span>@endif</td>
+                    @php($intro = collect($stats)->sum('intro_answers'))
+                    <td>@if ($intro)<b>{{ round(100 * collect($stats)->sum(fn ($s) => $s['intro_answers'] * $s['intro_yes_share']) / $intro) }}%</b> <span class="muted">({{ $intro }})</span>@else<span class="muted">—</span>@endif</td>
+                    <td><b>{{ count($t['messages']) }}</b></td>
+                </tr>
             </tbody>
         </table>
         </div>
-        <p class="muted">Entre paréntesis: cuántas respuestas. Con menos de {{ $min }} calificaciones el promedio sale en gris, porque todavía dice poco.</p>
+        <p class="muted">@if ($summary['previous']['visits'])▲ ▼ {{ $filter->versus() }}. @endif Toque un nombre para ver solo sus números. Entre paréntesis: cuántas respuestas. Con menos de {{ $min }} calificaciones el promedio sale en gris, porque todavía dice poco.</p>
 
         @if ($checks->isNotEmpty())
             <h3>Clics a reseñas por revisar</h3>

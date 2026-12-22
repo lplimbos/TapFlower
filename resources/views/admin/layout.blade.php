@@ -265,6 +265,21 @@
         .tabs a:hover{color:var(--ink)}
         .tabs a.on{background:var(--card-solid);color:var(--heading);box-shadow:0 1px 2px color-mix(in srgb,var(--seed) 16%,transparent),0 0 0 1px var(--line)}
         @media (max-width:40rem){.tabs a{padding:6px 10px;font-size:var(--t-sm)}}
+        /* Filter bar (Inicio, Meseros): branches as tabs, the rest as native pickers */
+        .filters{display:flex;flex-wrap:wrap;gap:var(--s3) var(--s4);align-items:end;margin-bottom:var(--s5)}
+        .filters .tabs{margin:0}
+        .filters .tabs a{padding-top:9px;padding-bottom:9px}
+        .filters form{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:end;margin:0}
+        .filters form>div{min-width:10.5rem}
+        .filters label{font-size:var(--t-sm)}
+        .filters .go{min-width:0}
+        @media (max-width:40rem){.filters>*{width:100%}.filters .tabs a{flex:1 0 auto;text-align:center}.filters form{display:grid;grid-template-columns:1fr 1fr}.filters form>div{min-width:0}.filters .go,.filters form>div:first-of-type:last-of-type{grid-column:1/-1}.filters .go button{width:100%}}
+        .up{color:var(--leaf);font-weight:500}.down{color:var(--bad);font-weight:500}
+        .glossary{margin:0 0 var(--s4);font-size:var(--t-md)}
+        .glossary summary{cursor:pointer;color:var(--link);font-weight:500;padding:var(--s2) 0;width:fit-content}
+        .glossary dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:var(--s3) var(--s6);margin:var(--s2) 0 0}
+        .glossary dt{font-weight:600;color:var(--heading)}
+        .glossary dd{margin:2px 0 0;color:var(--muted)}
         /* Pagination (Laravel's default markup) */
         nav[role=navigation]{margin:var(--s4) 0}
         nav[role=navigation] svg{width:16px;height:16px}

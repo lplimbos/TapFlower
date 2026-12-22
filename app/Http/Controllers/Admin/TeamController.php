@@ -12,7 +12,7 @@ use App\Services\Reports\WeeklyReport;
 use App\Services\Team;
 use App\Support\CardCode;
 use App\Support\Modules;
-use Carbon\CarbonImmutable;
+use App\Support\StatsFilter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -30,27 +30,33 @@ class TeamController extends Controller
 
     // ---- Waiters ---------------------------------------------------------------------
 
-    /** Choices for the stats at the top of Meseros, in days; the middle one is the default. */
-    public const STAT_DAYS = [7, 30, 90];
+    /** "Ordenar por" in the table of Meseros. */
+    public const SORTS = ['visitas' => 'Más visitas', 'resenas' => 'Más clics a reseñas', 'calificacion' => 'Mejor calificación', 'nombre' => 'Nombre'];
 
     public function waiters(Request $request, Restaurant $restaurant, WeeklyReport $report)
     {
-        $days = (int) $request->query('dias', 30);
-        $days = in_array($days, self::STAT_DAYS, true) ? $days : 30;
+        $filter = StatsFilter::from($request, $restaurant, '30d');
+        $sort = $request->query('orden');
+        $sort = is_string($sort) && isset(self::SORTS[$sort]) ? $sort : 'visitas';
 
-        $waiters = Waiter::where('restaurant_id', $restaurant->id)->with('branch')
+        $all = Waiter::where('restaurant_id', $restaurant->id)->with('branch')
             ->orderByDesc('active')->orderBy('name')->get();
+        $waiters = $filter->branch ? $all->where('branch_id', $filter->branch->id)->values() : $all;
         $cards = Card::where('restaurant_id', $restaurant->id)->where('status', 'active')->whereNotNull('waiter_id')
             ->orderBy('code')->get()->groupBy('waiter_id');
+        $summary = $report->summary($restaurant, $filter);
 
         return view('admin.team.waiters', [
             'restaurant' => $restaurant,
-            'days' => $days,
-            'periods' => self::STAT_DAYS,
-            'stats' => $this->stats($report, $restaurant, $waiters, $days),
+            'filter' => $filter,
+            'sort' => $sort,
+            'sorts' => self::SORTS,
+            'summary' => $summary,
+            'stats' => $this->stats($summary, $filter, $all, $sort),
+            'hasWaiters' => $all->isNotEmpty(),
             'waiters' => $waiters,
             'cards' => $cards,
-            'branches' => $restaurant->branches()->where('active', true)->get(),
+            'branches' => $filter->branches,
             'spares' => Card::where('restaurant_id', $restaurant->id)->spare()->orderBy('batch')->orderBy('code')->pluck('code'),
         ]);
     }
@@ -204,23 +210,33 @@ class TeamController extends Controller
     // ---- Helpers ---------------------------------------------------------------------
 
     /**
-     * One row per active waiter (zeros included: who isn't getting taps matters), plus anyone
-     * else with activity in the period, most visits first, "no waiter" last.
+     * One row per waiter: everybody active in this view (even with nothing yet) plus whoever has
+     * numbers in it, sorted; visits without a waiter always last.
      *
      * @return list<array<string, mixed>>
      */
-    private function stats(WeeklyReport $report, Restaurant $restaurant, Collection $waiters, int $days): array
+    private function stats(array $summary, StatsFilter $filter, Collection $waiters, string $sort): array
     {
-        $end = CarbonImmutable::now($restaurant->timezone ?: 'America/Mexico_City')->addDay()->startOfDay();
-        $found = collect($report->waiterRows($restaurant, $end->subDays($days), $end))->keyBy(fn ($r) => $r['id'] ?? 0);
+        $found = collect($summary['waiters'])->keyBy(fn ($r) => $r['id'] ?? 0);
+        $before = $summary['previous']['waiters'];
 
-        $empty = ['visits' => 0, 'tap' => 0, 'scan' => 0, 'review_clicks' => 0, 'review_sites' => [], 'responses' => 0, 'ratings' => 0,
+        $empty = ['visits' => 0, 'tap' => 0, 'scan' => 0, 'review_clicks' => 0, 'review_sites' => [], 'review_visits' => 0, 'responses' => 0, 'ratings' => 0,
             'rating_avg' => null, 'low_ratings' => 0, 'intro_answers' => 0, 'intro_yes_share' => null, 'messages' => 0];
 
-        return $waiters->filter(fn ($w) => $w->active || $found->has($w->id))
-            ->map(fn ($w) => ['id' => $w->id, 'name' => $w->name, 'branch' => $w->branch?->name] + ($found->get($w->id) ?? $empty))
-            ->sortBy([['visits', 'desc'], ['name', 'asc']])
-            ->when($found->has(0), fn ($rows) => $rows->push(['branch' => null] + $found->get(0)))
+        $by = match ($sort) {
+            'resenas' => fn ($r) => [-$r['review_clicks'], -$r['visits']],
+            // An average of one or two answers says little: those go after the ones with enough.
+            'calificacion' => fn ($r) => [$r['ratings'] < WeeklyReport::MIN_SAMPLE, -($r['rating_avg'] ?? 0), -$r['ratings']],
+            'nombre' => fn ($r) => [],
+            default => fn ($r) => [-$r['visits']],
+        };
+
+        return $waiters
+            ->filter(fn ($w) => $found->has($w->id) || ($w->active && (! $filter->branch || (int) $w->branch_id === (int) $filter->branch->id)))
+            ->map(fn ($w) => ['id' => $w->id, 'name' => $w->name, 'branch' => $w->branch?->name, 'visits_before' => $before[$w->id]['visits'] ?? 0]
+                + ($found->get($w->id) ?? $empty))
+            ->sort(fn ($a, $b) => [...$by($a), mb_strtolower($a['name'])] <=> [...$by($b), mb_strtolower($b['name'])])
+            ->when($found->has(0), fn ($rows) => $rows->push(['branch' => null, 'visits_before' => $before[0]['visits'] ?? 0] + $found->get(0)))
             ->values()->all();
     }
 

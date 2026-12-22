@@ -11,7 +11,9 @@
     .kpi .v{font-family:var(--serif);font-size:var(--t-xl);line-height:1.1;color:var(--heading);margin:var(--s2) 0 var(--s1);font-weight:500;letter-spacing:-.01em}
     .kpi .v small{font-size:var(--t-md);color:var(--muted);font-family:var(--body);font-weight:400;letter-spacing:0}
     .kpi .d{font-size:var(--t-sm);color:var(--muted);line-height:1.4}
-    .up{color:var(--leaf);font-weight:500}.down{color:var(--bad);font-weight:500}
+    .kpi .d>br.sep:first-child{display:none}
+    .kpis:has(+.versus){margin-bottom:var(--s2)}
+    .versus{margin:0 0 var(--s4)}
     .kpi.alert .v{color:var(--bad)}
     @media (max-width:72rem){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi:nth-child(4){border-left:0}.kpi:nth-child(n+4){border-top:1px solid var(--line)}}
     @media (max-width:40rem){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:var(--s3) var(--s4)}.kpi:nth-child(n){border-left:1px solid var(--line);border-top:1px solid var(--line)}.kpi:nth-child(odd){border-left:0}.kpi:nth-child(-n+2){border-top:0}.kpi:last-child:nth-child(odd){grid-column:1/-1}}
@@ -54,6 +56,19 @@
     .pain:last-child{border-bottom:0;padding-bottom:0}
     .pain:first-of-type{padding-top:0}
     .pain::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--bad);margin-top:8px}
+    .good{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+    .good:last-child{border-bottom:0;padding-bottom:0}
+    .good:first-of-type{padding-top:0}
+    .good::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--leaf);margin-top:8px}
+    /* When people come: one bar per weekday / stretch of hours, the busiest one in the accent. */
+    .rhythm{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:var(--s4) var(--s8)}
+    .rhythm h3{margin:0 0 var(--s2);font-size:var(--t-md);font-weight:500;color:var(--muted)}
+    .rb{display:grid;grid-template-columns:8.5rem minmax(0,1fr) 2.5rem;gap:var(--s3);align-items:center;font-size:var(--t-md);line-height:1.9}
+    .rb b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+    .rb .wbar{height:8px;border-radius:4px}
+    .rb .wbar i{border-radius:4px}
+    .rb.max .wbar i{background:var(--sun-deep)}
+    .rb.max{color:var(--heading);font-weight:600}
     .calm{display:flex;gap:var(--s3);align-items:baseline;color:var(--ink)}
     .calm::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--leaf)}
     .wtable td{padding-top:var(--s2);padding-bottom:var(--s2)}
@@ -67,7 +82,7 @@
     .msg:last-of-type{border-bottom:0}
     .msg .meta{font-size:var(--t-sm);color:var(--muted)}
     .msg p{margin:var(--s1) 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-    .sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--s4);margin-bottom:var(--s3)}
+    .sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 var(--s4);margin-bottom:var(--s3)}
     .sec-head h2{margin:0}
     .sec-head a{font-size:var(--t-md);white-space:nowrap}
 @endsection
@@ -76,16 +91,12 @@
 @use('App\Services\Reports\ReportLabels')
 @php
     $prev = $d['previous'];
-    $complete = $d['period']['complete'] ?? true;
-    // While the week is still running, a count can't be compared with a whole week: show last
-    // week's total as a reference instead of a red arrow every Monday.
-    $delta = function ($now, $before, bool $higherIsBetter = true, int $dec = 0, bool $count = true) use ($complete) {
-        if ($now === null || $before === null) return '';
-        if ($count && ! $complete) return 'La semana pasada: '.WR::num($before);
+    // Like for like: the filter compares a period still running with the same stretch before it.
+    $delta = function ($now, $before, int $dec = 0) use ($prev, $filter) {
+        if ($now === null || $before === null || ! $prev['visits']) return '';
         $diff = round($now - $before, $dec);
-        if ($diff == 0) return '<span>Igual que la semana pasada</span>';
-        $good = ($diff > 0) === $higherIsBetter;
-        return '<span class="'.($good ? 'up' : 'down').'">'.($diff > 0 ? '▲ ' : '▼ ').WR::num(abs($diff)).'</span> vs. la semana pasada';
+        if ($diff == 0) return '<span title="'.e($filter->versus()).'">Igual</span>';
+        return '<span class="'.($diff > 0 ? 'up' : 'down').'" title="'.e($filter->versus()).'">'.($diff > 0 ? '▲ ' : '▼ ').WR::num(abs($diff)).'</span>';
     };
     // The chart's scale: a round top (1, 2 or 5 × 10ⁿ) so the guide lines read as plain numbers.
     $maxTrend = max(1, max(array_column($trend, 'visits')));
@@ -97,8 +108,12 @@
     $py = fn ($v) => round(100 * (1 - $v / $top), 2);              // percent of its height
     $peak = collect($trend)->search(fn ($w) => $w['visits'] === max(array_column($trend, 'visits')));
     $waiters = collect($d['waiters'])->filter(fn ($w) => $w['id'] !== null)->take(5);
+    $branchRows = ! $filter->filtered() && $filter->branches->count() > 1
+        ? $filter->branches->map(fn ($b) => ['branch' => $b, 'row' => collect($d['branches'])->firstWhere('id', $b->id)]) : collect();
+    $maxB = max(1, $branchRows->max(fn ($b) => $b['row']['visits'] ?? 0) ?? 0);
+    $share = fn ($r) => $r['visits'] ? round(100 * ($r['review_visits'] ?? 0) / $r['visits']) : 0;
     $maxW = max(1, $waiters->max('visits') ?? 0);
-    $perWaiter = $restaurant->hasModule('waiters');
+    $perWaiter = $restaurant->hasModule('waiters') && ! $filter->waiter;
     $tz = $restaurant->timezone ?: 'America/Mexico_City';
     $today = \Carbon\CarbonImmutable::now($tz)->toDateString();
 @endphp
@@ -109,18 +124,20 @@
 
 <div class="page-head">
     <div>
-        <h1>Esta semana</h1>
-        <p class="lede">{{ $d['period']['label'] }}@unless ($complete) <span class="now">en curso</span>@endunless</p>
+        <h1>{{ $filter->waiter?->name ?? $filter->title() }}</h1>
+        <p class="lede">{{ implode(' · ', array_filter([$filter->waiter ? $filter->title() : null, $filter->dates(), $filter->branch?->name])) }}@if ($filter->running() && $filter->period === 'semana') <span class="now">en curso</span>@endif</p>
     </div>
     <div class="acts">
         <a @class(['btn', 'secondary' => $restaurant->hasModule('reports')]) href="{{ url('/'.$restaurant->slug) }}" target="_blank" rel="noopener">Ver la página del restaurante</a>
-        @if ($restaurant->hasModule('reports'))
-            <a class="btn" href="{{ route('admin.reports.show', [$restaurant, $d['period']['start']]) }}">Reporte de la semana</a>
+        @if ($restaurant->hasModule('reports') && in_array($filter->period, ['semana', 'pasada'], true) && ! $filter->filtered())
+            <a class="btn" href="{{ route('admin.reports.show', [$restaurant, $filter->start->toDateString()]) }}">Reporte de la semana</a>
         @endif
     </div>
 </div>
 
-<section class="kpis" aria-label="Números de la semana">
+@include('admin._filters', ['route' => 'admin.dashboard'])
+
+<section class="kpis" aria-label="Números del periodo">
     <div class="kpi">
         <div class="k">Visitas</div>
         <div class="v">{{ $d['visits']['total'] }}</div>
@@ -134,12 +151,12 @@
     <div class="kpi">
         <div class="k">Calificación</div>
         <div class="v">{{ $d['survey']['rating_avg'] !== null ? WR::num($d['survey']['rating_avg']) : '—' }}<small> de 5</small></div>
-        <div class="d">{!! $delta($d['survey']['rating_avg'], $prev['rating_avg'], true, 2, false) ?: ($d['survey']['rating_avg'] === null ? 'Sin calificaciones aún' : 'Sin datos de la semana pasada') !!}</div>
+        <div class="d">{!! ($d['survey']['ratings'] >= WR::MIN_SAMPLE && $prev['ratings'] >= WR::MIN_SAMPLE ? $delta($d['survey']['rating_avg'], $prev['rating_avg'], 2) : '') ?: ($d['survey']['rating_avg'] === null ? 'Sin calificaciones aún' : '') !!}@if ($d['survey']['ratings'])<br class="sep">{{ $d['survey']['ratings'] === 1 ? '1 calificación' : $d['survey']['ratings'].' calificaciones' }}@endif</div>
     </div>
     <div class="kpi">
         <div class="k">Clics a reseñas</div>
         <div class="v">{{ $d['clicks']['reviews'] }}</div>
-        <div class="d">@if ($d['clicks']['reviews']){{ ReportLabels::reviewSplit($d['clicks']['review_sites'] ?? []) }}<br>@endif{!! $delta($d['clicks']['reviews'], $prev['review_clicks']) !!}</div>
+        <div class="d">@if ($d['clicks']['reviews']){{ ReportLabels::reviewSplit($d['clicks']['review_sites'] ?? []) }}<br>@endif @if ($d['clicks']['review_visits'] && $d['visits']['total']){{ round(100 * $d['clicks']['review_visits'] / $d['visits']['total']) }}% de las visitas<br>@endif{!! $delta($d['clicks']['reviews'], $prev['review_clicks']) !!}</div>
     </div>
     <div @class(['kpi', 'alert' => $pendingCount > 0])>
         <div class="k">Mensajes pendientes</div>
@@ -147,9 +164,10 @@
         <div class="d">@if ($pendingCount)<a href="{{ route('admin.messages', $restaurant) }}">{{ $pendingCount === 1 ? 'Atenderlo' : 'Atenderlos' }}</a>@else Todo al día @endif</div>
     </div>
 </section>
+@if ($prev['visits'])<p class="muted versus">▲ ▼ {{ $filter->versus() }}</p>@endif
 
 <section class="trend">
-    <div class="sec-head"><h2>Visitas por semana</h2><span class="muted">Últimas {{ $n }} semanas</span></div>
+    <div class="sec-head"><h2>Visitas por semana</h2><span class="muted">{{ $filter->filtered() ? implode(', ', array_filter([$filter->waiter?->name, $filter->branch?->name])).' · ' : '' }}Últimas {{ $n }} semanas</span></div>
     @if ($noVisits)
         <div class="empty"><div><b>Aún no hay visitas</b>Cuando alguien toque una tarjeta o escanee el QR, la semana aparecerá aquí.</div></div>
     @else
@@ -166,7 +184,7 @@
                 @endforeach
                 <path class="area" d="{{ $area }}"/>
                 @if ($n > 2)<polyline class="ln" points="{{ $full }}" vector-effect="non-scaling-stroke"/>@endif
-                <polyline @class(['ln', 'part' => ! $complete]) points="{{ $last }}" vector-effect="non-scaling-stroke"/>
+                <polyline @class(['ln', 'part' => true]) points="{{ $last }}" vector-effect="non-scaling-stroke"/>
             </svg>
             @foreach (array_filter([0, $top / 2, $top], fn ($g) => $g == floor($g)) as $g)
                 <span class="y" style="top:{{ $py($g) }}%" aria-hidden="true">{{ WR::num($g) }}</span>
@@ -182,17 +200,42 @@
             @endforeach
         </div>
     @endif
-    <div class="week" aria-label="Esta semana, día por día">
-        <h3>Día por día</h3>
+    @if ($filter->days() > 1 && $filter->days() <= 7)
+    <div class="week" aria-label="{{ $filter->title() }}, día por día">
+        <h3>{{ $filter->title() }}, día por día</h3>
         @foreach ($d['visits']['by_day'] as $day)
             <div @class(['wd', 'zero' => ! $day['visits'], 'today' => ($day['date'] ?? null) === $today])><b>{{ $day['visits'] }}</b>{{ \Illuminate\Support\Str::before($day['weekday'], ' ') }}</div>
         @endforeach
     </div>
-    @unless ($noVisits)<p class="muted src">Esta semana: {{ $d['visits']['tap'] }} con el chip, {{ $d['visits']['scan'] }} con el QR y {{ $d['visits']['link'] }} por enlace.</p>@endunless
+    @endif
+    @if ($d['visits']['total'])<p class="muted src">{{ $filter->title() }}: {{ $d['visits']['tap'] }} con el chip, {{ $d['visits']['scan'] }} con el QR y {{ $d['visits']['link'] }} por enlace.</p>@endif
 </section>
+
+@if ($rhythm['total'])
+<section>
+    <div class="sec-head"><h2>Cuándo hay más visitas</h2><span class="muted">{{ $filter->title() }}</span></div>
+    <div class="rhythm">
+        @foreach (array_filter(['Por día' => $filter->days() > 7 ? $rhythm['days'] : null, 'Por hora' => $rhythm['hours']]) as $title => $rows)
+        @php($most = max(array_column($rows, 'visits')))
+        <div>
+            <h3>{{ $title }}</h3>
+            @foreach ($rows as $r)
+            <div @class(['rb', 'max' => $r['visits'] === $most])><span>{{ ucfirst($r['label']) }}</span><span class="wbar" aria-hidden="true"><i style="width:{{ round(100 * $r['visits'] / $most) }}%"></i></span><b>{{ $r['visits'] }}</b></div>
+            @endforeach
+        </div>
+        @endforeach
+    </div>
+</section>
+@endif
 
 <div class="cols">
     <div class="pile">
+        @if ($highlights)
+        <section>
+            <h2>Lo más destacado</h2>
+            @foreach ($highlights as $h)<div class="good">{{ $h }}</div>@endforeach
+        </section>
+        @endif
         <section>
             <h2>Puntos a atender</h2>
             @forelse ($d['pain_points'] as $p)
@@ -203,16 +246,16 @@
         </section>
         @if ($perWaiter)
         <section>
-            <div class="sec-head"><h2>Meseros esta semana</h2>@if (auth()->user()->allows('manage', $restaurant))<a href="{{ route('admin.team', $restaurant) }}">Ver todos</a>@endif</div>
+            <div class="sec-head"><h2>Meseros</h2>@if (auth()->user()->allows('manage', $restaurant))<a href="{{ route('admin.team', [$restaurant] + $filter->query()) }}">Ver todos</a>@endif</div>
             @if ($waiters->isEmpty())
-                <p class="muted">Aún no hay visitas con tarjetas asignadas a meseros. @if (auth()->user()->is_admin)<a href="{{ route('admin.rcards', $restaurant) }}">Asignar tarjetas</a>@endif</p>
+                <p class="muted">Aún no hay visitas con tarjetas de meseros en este periodo. @if (auth()->user()->is_admin)<a href="{{ route('admin.rcards', $restaurant) }}">Asignar tarjetas</a>@endif</p>
             @else
                 <table class="wtable keep">
                     <thead><tr><th>Mesero</th><th>Visitas</th><th>Calif.</th><th>Reseñas</th></tr></thead>
                     <tbody>
                     @foreach ($waiters as $w)
                         <tr>
-                            <td><div class="who">{{ $w['name'] }}<div class="wbar" aria-hidden="true"><i style="width:{{ round($w['visits'] / $maxW * 100) }}%"></i></div></div></td>
+                            <td><div class="who"><a href="{{ route('admin.dashboard', [$restaurant] + $filter->query(['mesero' => $w['id']])) }}">{{ $w['name'] }}</a><div class="wbar" aria-hidden="true"><i style="width:{{ round($w['visits'] / $maxW * 100) }}%"></i></div></div></td>
                             <td>{{ $w['visits'] }}</td>
                             <td>{{ $w['rating_avg'] !== null ? WR::num($w['rating_avg']) : '—' }}</td>
                             <td>{{ $w['review_clicks'] }}@if ($w['review_clicks'] && ! empty($w['review_sites']))<br><span class="split">{{ ReportLabels::reviewSplit($w['review_sites']) }}</span>@endif
@@ -226,11 +269,12 @@
         </section>
         @endif
     </div>
+    <div class="pile">
     <section>
         <div class="sec-head"><h2>Mensajes para el gerente</h2><a href="{{ route('admin.messages', $restaurant) }}">Ir a mensajes</a></div>
         @forelse ($pending as $m)
             <div class="msg">
-                <div class="meta">{{ $m->created_at->timezone($tz)->locale('es')->isoFormat('ddd D MMM, HH:mm') }}{{ $perWaiter ? ', '.($m->waiter?->name ?? 'sin mesero') : '' }}@if ($m->contact_phone || $m->contact_email) <span class="pill">Dejó contacto</span>@endif</div>
+                <div class="meta">{{ $m->created_at->timezone($tz)->locale('es')->isoFormat('ddd D MMM, HH:mm') }}{{ $filter->branches->count() > 1 && $m->branch ? ', '.$m->branch->name : '' }}{{ $restaurant->hasModule('waiters') ? ', '.($m->waiter?->name ?? 'sin mesero') : '' }}@if ($m->contact_phone || $m->contact_email) <span class="pill">Dejó contacto</span>@endif</div>
                 <p>{{ $m->message }}</p>
             </div>
         @empty
@@ -238,5 +282,25 @@
         @endforelse
         @if ($pendingCount > $pending->count())<p class="muted" style="margin:var(--s3) 0 0">Y {{ $pendingCount - $pending->count() }} más.</p>@endif
     </section>
+        @if ($branchRows->isNotEmpty())
+        <section>
+            <h2>Comparar sucursales</h2>
+            <table class="wtable keep">
+                <thead><tr><th>Sucursal</th><th>Visitas</th><th>Calif.</th><th>Reseñas</th></tr></thead>
+                <tbody>
+                @foreach ($branchRows as ['branch' => $b, 'row' => $r])
+                    <tr>
+                        <td><div class="who"><a href="{{ route('admin.dashboard', [$restaurant] + $filter->query(['sucursal' => $b->slug])) }}">{{ $b->name }}</a><div class="wbar" aria-hidden="true"><i style="width:{{ round(($r['visits'] ?? 0) / $maxB * 100) }}%"></i></div></div></td>
+                        <td>{{ $r['visits'] ?? 0 }}</td>
+                        <td>{{ WR::num($r['rating_avg'] ?? null) }}</td>
+                        <td>{{ $r['review_clicks'] ?? 0 }}@if ($r && $r['review_visits'])<br><span class="split">{{ $share($r) }}% de las visitas</span>@endif</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </section>
+        @endif
+    </div>
 </div>
+@include('admin._glossary')
 @endsection

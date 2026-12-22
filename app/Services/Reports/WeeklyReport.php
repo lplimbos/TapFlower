@@ -10,6 +10,7 @@ use App\Models\Restaurant;
 use App\Models\SurveyAnswer;
 use App\Models\SurveyQuestion;
 use App\Models\Waiter;
+use App\Support\StatsFilter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -103,14 +104,30 @@ class WeeklyReport
     }
 
     /**
-     * The per-waiter rows alone, for any stretch of days (Admin → Meseros). Same counting as the
-     * weekly report. $start and $end are in the restaurant's time zone; $end is excluded.
+     * The same numbers for any stretch of days, one branch or one waiter (Admin → Inicio, Meseros),
+     * with those of the stretch to compare with and the pain points.
      *
-     * @return list<array<string, mixed>>
+     * @return array<string, mixed>
      */
-    public function waiterRows(Restaurant $restaurant, CarbonImmutable $start, CarbonImmutable $end): array
+    public function summary(Restaurant $restaurant, StatsFilter $filter): array
     {
-        return $this->period($restaurant, $start, $end)['waiters'];
+        [$from, $to] = $filter->previous();
+        $only = [$filter->branch?->id, $filter->waiter?->id];
+        $before = $this->period($restaurant, $from, $to, ...$only);
+
+        $data = [
+            'previous' => [
+                'visits' => $before['visits']['total'],
+                'responses' => $before['survey']['responses'],
+                'ratings' => $before['survey']['ratings'],
+                'rating_avg' => $before['survey']['rating_avg'],
+                'review_clicks' => $before['clicks']['reviews'],
+                'waiters' => collect($before['waiters'])->keyBy(fn ($w) => $w['id'] ?? 0)->all(),
+            ],
+        ] + $this->period($restaurant, $filter->start, $filter->end, ...$only);
+        $data['pain_points'] = $this->painPoints($data);
+
+        return $data;
     }
 
     /** "Semana del 23 al 29 de noviembre de 2026" */
@@ -131,26 +148,30 @@ class WeeklyReport
     }
 
     /** @return array<string, mixed> */
-    private function period(Restaurant $restaurant, CarbonImmutable $start, CarbonImmutable $end): array
+    private function period(Restaurant $restaurant, CarbonImmutable $start, CarbonImmutable $end, ?int $branchId = null, ?int $waiterId = null): array
     {
+        // One branch / one waiter: by who and where the card was at tap time, like everything else.
+        $only = fn ($query) => $query
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($waiterId, fn ($q) => $q->where('waiter_id', $waiterId));
         $tz = $start->getTimezone();
         $from = $start->utc();
         $to = $end->utc();
 
         $events = Event::query()
-            ->where('restaurant_id', $restaurant->id)
+            ->where('restaurant_id', $restaurant->id)->tap($only)
             ->where('occurred_at', '>=', $from)->where('occurred_at', '<', $to)
             ->get(['id', 'type', 'source', 'target', 'waiter_id', 'branch_id', 'locale', 'visitor_hash', 'device_hash', 'session_token', 'occurred_at']);
         $views = $events->whereIn('type', self::VIEW_TYPES);
         $clicks = $events->where('type', 'click');
 
         $answers = SurveyAnswer::query()
-            ->where('restaurant_id', $restaurant->id)
+            ->where('restaurant_id', $restaurant->id)->tap($only)
             ->where('answered_at', '>=', $from)->where('answered_at', '<', $to)
             ->get(['question_id', 'waiter_id', 'branch_id', 'session_token', 'value_int', 'value_text', 'value_other']);
 
         $messages = ManagerMessage::query()
-            ->where('restaurant_id', $restaurant->id)
+            ->where('restaurant_id', $restaurant->id)->tap($only)
             ->where('created_at', '>=', $from)->where('created_at', '<', $to)
             ->orderBy('created_at')
             ->get();
@@ -203,6 +224,7 @@ class WeeklyReport
             'total' => $clicks->count(),
             'reviews' => array_sum($reviewSites),
             'review_sites' => $reviewSites,
+            'review_visits' => $this->reviewVisits($views, $clicks),
             'menu' => $byTarget->filter(fn ($n, $t) => str_starts_with((string) $t, 'menu'))->sum(),
             'by_target' => $byTarget->all(),
         ];
@@ -257,6 +279,13 @@ class WeeklyReport
                 ->where('sent_at', '>=', $from)->where('sent_at', '<', $to)
                 ->distinct()->count('session_token'),
         ];
+    }
+
+    /** How many of these visits opened a review page (one visit can click Google and TripAdvisor). */
+    private function reviewVisits(Collection $views, Collection $clicks): int
+    {
+        return $clicks->filter(fn ($c) => str_starts_with((string) $c->target, 'review:'))->pluck('session_token')->filter()->unique()
+            ->intersect($views->pluck('session_token'))->count();
     }
 
     /** @return array<string, mixed> */
@@ -332,6 +361,7 @@ class WeeklyReport
                 'scan' => $v->where('type', 'scan')->count(),
                 'review_clicks' => array_sum($reviewSites),
                 'review_sites' => $reviewSites,   // site key => clicks (google, tripadvisor, …)
+                'review_visits' => $this->reviewVisits($v, $clicks->filter($match)),
                 'responses' => $a->pluck('session_token')->filter()->unique()->count(),
                 'ratings' => $ratings->count(),
                 'rating_avg' => $ratings->count() ? round($ratings->avg('value_int'), 2) : null,

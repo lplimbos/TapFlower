@@ -6,14 +6,20 @@
 .tops small{font-size:13px;font-weight:600;color:var(--muted)}
 .tops b{font-family:var(--serif);font-size:20px;color:var(--heading);overflow-wrap:anywhere;line-height:1.2}
 .tops span{font-size:14px;color:var(--muted)}
+@media (max-width:40rem){.tops{gap:8px}.tops div{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:8px 12px;align-items:baseline}.tops small{grid-column:1/-1}.tops b{font-size:18px}}
 .stats td.visits{min-width:9rem}
 .stats .bar{display:block;height:5px;border-radius:3px;background:var(--wash);margin:4px 0;max-width:14rem}
 .stats .bar i{display:block;height:100%;border-radius:3px;background:var(--sun-deep)}
 .stats td .muted{font-size:13px}
 .stats tr.none td{opacity:.7}
+.stats tr.total td{background:var(--wash)}
+.stats tr.total td:first-child{padding-left:var(--s2)}
 @endsection
 @section('content')
-<h1>Meseros</h1>
+<div class="page-head"><div>
+    <h1>Meseros</h1>
+    <p class="lede">{{ implode(' · ', array_filter([$filter->title(), $filter->dates(), $filter->branch?->name])) }}</p>
+</div></div>
 
 @if (session('new_card') && auth()->user()->is_admin && \App\Support\CardTemplate::for($restaurant))
 <section>
@@ -23,8 +29,10 @@
 </section>
 @endif
 
-@if ($waiters->isNotEmpty())
+@if ($hasWaiters)
+    @include('admin._filters', ['route' => 'admin.team', 'extra' => $sort === 'visitas' ? [] : ['orden' => $sort]])
     @include('admin.team._stats')
+    @include('admin._glossary')
 @endif
 
 <section>
@@ -37,7 +45,7 @@
             <div>
                 <label for="branch_id">Sucursal</label>
                 <select id="branch_id" name="branch_id">
-                    @foreach ($branches as $b)<option value="{{ $b->id }}" @selected(old('branch_id', $restaurant->defaultBranch()?->id) == $b->id)>{{ $b->name }}</option>@endforeach
+                    @foreach ($branches as $b)<option value="{{ $b->id }}" @selected(old('branch_id', $filter->branch?->id ?? $restaurant->defaultBranch()?->id) == $b->id)>{{ $b->name }}</option>@endforeach
                 </select>
             </div>
             @endif
@@ -56,8 +64,10 @@
 </section>
 
 <section>
-    <h2>Meseros</h2>
-    @if ($waiters->isEmpty())
+    <h2>Editar meseros{{ $filter->branch ? ' de '.$filter->branch->name : '' }}</h2>
+    @if ($hasWaiters && $waiters->isEmpty())
+        <p class="muted">No hay meseros en esta sucursal.</p>
+    @elseif ($waiters->isEmpty())
         <p class="muted">Todavía no hay meseros. Las tarjetas funcionan igual sin mesero: abren la página del restaurante y sus visitas cuentan como «Sin mesero asignado».</p>
     @else
     <table>
