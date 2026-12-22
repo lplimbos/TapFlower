@@ -41,7 +41,6 @@ return [
     'yes' => 'Yes',
     'no' => 'No',
     'followup_title' => 'A couple of quick questions',
-    'followup_title_one' => 'One quick question',
     'optional' => 'Optional',
     'other_placeholder' => 'Which one?',
     'comment_placeholder' => 'Anything else you\'d like to tell us?',

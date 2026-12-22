@@ -16,7 +16,7 @@
             <label style="display:flex;gap:6px;align-items:center;color:inherit;flex:0 1 auto"><input type="hidden" name="comment" value="0"><input type="checkbox" name="comment" value="1" @checked(old('comment', $settings['comment'])) style="width:auto"> Mostrar las preguntas «Comentario» (cuadro de texto libre)</label>
             <div style="flex:0 0 auto;margin-left:auto"><button type="submit">Guardar</button></div>
         </div>
-        <p class="muted">Después de las principales viene el «paso opcional» (si hay preguntas ahí). La encuesta es anónima y las reseñas se muestran siempre, sin importar la respuesta. Una calificación de 1–2 envía una alerta.</p>
+        <p class="muted">En «Rotar», las principales y las del «paso opcional» se turnan: cada visita ve una sola. En los otros modos, el «paso opcional» viene después de las principales (si hay preguntas ahí). La encuesta es anónima y las reseñas se muestran siempre, sin importar la respuesta. Una calificación de 1–2 envía una alerta.</p>
     </form>
 </section>
 

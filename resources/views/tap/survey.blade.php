@@ -25,6 +25,10 @@
                 </div>
                 @elseif ($q->type === 'choice')
                 @include('tap.survey-choice', ['q' => $q])
+                <div class="btn-row">
+                    <button type="button" class="btn primary" data-action="send-one" disabled><x-tr k="tap.send" /></button>
+                    <button type="button" class="btn ghost" data-action="skip-one"><x-tr k="tap.skip" /></button>
+                </div>
                 @else
                 <textarea rows="3" maxlength="2000" data-input></textarea>
                 @endif
@@ -35,7 +39,7 @@
 
         @if ($survey['followup']->isNotEmpty())
         <div class="step" data-step="followup" @if ($survey['main']->isNotEmpty()) hidden @endif>
-            <p class="step-title"><x-tr :k="$survey['followup']->count() === 1 ? 'tap.followup_title_one' : 'tap.followup_title'" /> <span class="opt-tag"><x-tr k="tap.optional" /></span></p>
+            <p class="step-title"><x-tr k="tap.followup_title" /> <span class="opt-tag"><x-tr k="tap.optional" /></span></p>
             @foreach ($survey['followup'] as $q)
             <fieldset class="q" data-q="{{ $q->id }}" data-type="{{ $q->type }}">
                 @if ($q->type === 'text')
