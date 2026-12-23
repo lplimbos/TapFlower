@@ -47,7 +47,7 @@ class EventRecorder
     }
 
     /**
-     * Record a page view. $source: nfc (chip tap) => "tap", qr => "scan", null => "visit".
+     * Record a page view. $source: nfc (chip tap) => "tap", qr => "scan", null (/{slug}) => "visit".
      *
      * Call previousView() first: a continued visit is not a new event.
      * $meta['survey']: which survey the visit got (false = none, int = rotation slot, null = all),

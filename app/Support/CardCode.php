@@ -8,7 +8,9 @@ namespace App\Support;
  * A card has one code and two URLs that differ only in a marker:
  *   chip (NFC): https://tap.marketingsunflower.com/c/K7Q2MX?n
  *   QR:         https://tap.marketingsunflower.com/c/K7Q2MX?q
- * so reports can tell taps from scans. No marker means the link was typed or shared.
+ * so reports can tell taps from scans. A card link with no marker counts as a chip tap: some
+ * chips were written and locked without the ?n (owner decision 2026-12-23), and hardly anyone
+ * types a card link by hand.
  */
 final class CardCode
 {
@@ -68,8 +70,8 @@ final class CardCode
         return self::url($code, self::SOURCE_QR);
     }
 
-    /** Which marker a request to /c/{code} carries: nfc, qr, or null (typed/shared link). */
-    public static function sourceFromQuery(array $query): ?string
+    /** What opened /c/{code}: qr with the ?q marker, otherwise nfc (with ?n, or with no marker). */
+    public static function sourceFromQuery(array $query): string
     {
         foreach (self::MARKERS as $source => $marker) {
             if (array_key_exists($marker, $query)) {
@@ -77,6 +79,6 @@ final class CardCode
             }
         }
 
-        return null;
+        return self::SOURCE_NFC;
     }
 }

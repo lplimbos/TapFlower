@@ -76,7 +76,7 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 
 ## Tracking and alerts (WP5)
 
-- Events (`events` table): `tap` (chip, `?n`), `scan` (QR, `?q`), `visit` (`/{slug}` or a card link with no marker), and `click` (`target` = `menu`, `review:google`, `social:instagram`, `directions:<branch>`, `call:<branch>`, `wifi`, `manager_open`). Each carries restaurant, branch, card, the waiter holding the card at tap time, a visit id (`session_token`, shared with that visit's survey answers) and a coarse device type. Survey answers stay in `survey_answers`, manager messages in `manager_messages`.
+- Events (`events` table): `tap` (chip: `?n`, or a card link with no marker, since some chips were locked without it), `scan` (QR, `?q`), `visit` (`/{slug}`; before the 2026-12-23 change also card links with no marker), and `click` (`target` = `menu`, `review:google`, `social:instagram`, `directions:<branch>`, `call:<branch>`, `wifi`, `manager_open`). Each carries restaurant, branch, card, the waiter holding the card at tap time, a visit id (`session_token`, shared with that visit's survey answers) and a coarse device type. Survey answers stay in `survey_answers`, manager messages in `manager_messages`.
 - Not counted: bots and link previews (WhatsApp, Facebook, Google, scripts, empty user agent) and browser prefetches. They still get the page, without a survey.
 - Duplicates: the same phone (salted hash of IP + browser) opening the same card or link again within 60 s is one event; repeated clicks on the same link within 10 s are one click.
 - Clicks are sent with `navigator.sendBeacon` to `POST /s/event`; links stay direct.

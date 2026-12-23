@@ -64,7 +64,10 @@ class CardsTest extends TestCase
         $this->assertSame('https://tap.marketingsunflower.com/c/K7Q2MX?q', CardCode::qrUrl('K7Q2MX'));
         $this->assertSame('nfc', CardCode::sourceFromQuery(['n' => '']));
         $this->assertSame('qr', CardCode::sourceFromQuery(['q' => '']));
-        $this->assertNull(CardCode::sourceFromQuery([]));
+        // No marker: a chip written without the ?n. ?q stays a scan whatever else the link carries.
+        $this->assertSame('nfc', CardCode::sourceFromQuery([]));
+        $this->assertSame('nfc', CardCode::sourceFromQuery(['v' => 'x']));
+        $this->assertSame('qr', CardCode::sourceFromQuery(['v' => 'x', 'q' => '']));
     }
 
     public function test_card_qr_is_a_small_level_q_symbol(): void

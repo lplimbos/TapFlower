@@ -99,6 +99,29 @@ class TrackingAndAlertsTest extends TestCase
         }
     }
 
+    public function test_a_card_link_without_a_marker_counts_as_a_chip_tap(): void
+    {
+        $r = $this->restaurant();
+        $ana = Waiter::create(['restaurant_id' => $r->id, 'branch_id' => $r->defaultBranch()->id, 'name' => 'Ana']);
+        $card = $this->card($ana);
+
+        // A chip locked without the ?n, then a reload of that page: one tap, on the card's waiter.
+        $page = $this->phone(self::IPHONE, '203.0.113.10')->get("/c/{$card->code}")->assertOk();
+        $this->phone(self::IPHONE, '203.0.113.10')->get("/c/{$card->code}?v=".$this->visitId($page))->assertOk();
+        // The same card's QR is still a scan, and the restaurant's own link is still a link visit.
+        $this->phone(self::ANDROID, '203.0.113.11')->get("/c/{$card->code}?q")->assertOk();
+        $this->phone(self::IPHONE, '203.0.113.12')->get('/tunaazul')->assertOk();
+        // Written in lowercase: the redirect lands on the canonical link and counts the same way.
+        $lower = '/c/'.strtolower($card->code);
+        $this->phone(self::ANDROID, '203.0.113.13')->get($lower)->assertRedirect("/c/{$card->code}");
+        $this->phone(self::ANDROID, '203.0.113.13')->followingRedirects()->get($lower)->assertOk();
+
+        $events = Event::orderBy('id')->get();
+        $this->assertSame(['tap', 'scan', 'visit', 'tap'], $events->pluck('type')->all());
+        $this->assertSame(['nfc', 'qr', null, 'nfc'], $events->pluck('source')->all());
+        $this->assertSame([$ana->id, $ana->id, null, $ana->id], self::ints($events->pluck('waiter_id')));
+    }
+
     public function test_bots_link_previews_and_prefetches_are_not_counted_and_get_no_survey(): void
     {
         $card = $this->card();
