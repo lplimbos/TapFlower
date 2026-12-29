@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Branch;
 use App\Models\Restaurant;
 use App\Models\Waiter;
+use App\Services\Reports\WeeklyReport;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -58,12 +59,12 @@ final class StatsFilter
 
         $period = $q('periodo') ?? ($q('dias') !== null ? $q('dias').'d' : $default);   // ?dias= : links from before 2026-12-22
         $period = isset(self::PERIODS[$period]) ? $period : $default;
-        $monday = $today->startOfWeek(CarbonImmutable::MONDAY);
+        $week = WeeklyReport::weekStart($restaurant, $now);   // the same weeks as the weekly report
 
         [$start, $end] = match ($period) {
             'hoy' => [$today, $tomorrow],
-            'semana' => [$monday, $monday->addWeek()],
-            'pasada' => [$monday->subWeek(), $monday],
+            'semana' => [$week, WeeklyReport::weekEnd($restaurant, $week)],
+            'pasada' => [WeeklyReport::previousWeekStart($restaurant, $week), $week],
             '7d', '30d', '90d' => [$tomorrow->subDays((int) $period), $tomorrow],
             'fechas' => self::range($q('desde'), $q('hasta'), $today),
         };

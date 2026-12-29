@@ -13,7 +13,8 @@ use Illuminate\Console\Command;
  * Weekly reports.
  *
  *   tapflower:weekly-report --scheduled          (hourly from the scheduler) for each active restaurant,
- *       once it is past Monday send_time in the restaurant's time zone, build last week's report
+ *       once it is past send_time on the first day of a new week (Monday, or the restaurant's own:
+ *       WeeklyReport::weekStart()) in the restaurant's time zone, build last week's report
  *       with the Claude summary and email it, once. Weeks with no activity are stored, not emailed.
  *   tapflower:weekly-report tunaazul [--week=2026-11-23] [--send] [--no-summary]
  *       build (or rebuild) one restaurant's report by hand; --week is any day of the week wanted
@@ -85,17 +86,17 @@ class WeeklyReportCommand extends Command
                 continue; // weekly reports are a paid module
             }
             $tz = $restaurant->timezone ?: 'America/Mexico_City';
-            $thisMonday = WeeklyReport::weekStart($restaurant);
-            if (CarbonImmutable::now($tz)->lessThan($thisMonday->setTime($h, $m))) {
-                continue; // Monday morning, before send time: last week's report waits
+            $thisWeek = WeeklyReport::weekStart($restaurant);
+            if (CarbonImmutable::now($tz)->lessThan($thisWeek->setTime($h, $m))) {
+                continue; // the new week's first morning, before send time: last week's report waits
             }
-            $week = $thisMonday->subWeek();
+            $week = WeeklyReport::previousWeekStart($restaurant, $thisWeek);
 
             $existing = Report::where('restaurant_id', $restaurant->id)->whereDate('period_start', $week->toDateString())->first();
             if ($existing?->emailed_at) {
                 continue;
             }
-            $complete = $existing && $existing->generated_at->greaterThanOrEqualTo($thisMonday);
+            $complete = $existing && $existing->generated_at->greaterThanOrEqualTo($thisWeek);
             if ($complete && $this->quiet($existing->data)) {
                 continue; // already built after the week ended, nothing happened: not emailed
             }

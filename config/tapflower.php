@@ -37,8 +37,9 @@ return [
     // Most cards one batch may create (print-shop runs are 100–200 cards).
     'max_batch' => 500,
 
-    // Weekly report: built for the week that just ended (Monday–Sunday, restaurant time zone)
-    // and emailed on Monday at send_time. The summary is written by Claude when an API key is
+    // Weekly report: built for the week that just ended (Monday–Sunday, restaurant time zone,
+    // or the restaurant's own weeks: restaurants.report_weeks_from) and emailed at send_time on the
+    // first day of the next one. The summary is written by Claude when an API key is
     // set (ANTHROPIC_API_KEY); without one the report goes out with the numbers only.
     'report' => [
         'send_time' => '08:00',

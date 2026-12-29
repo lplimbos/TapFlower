@@ -492,6 +492,119 @@ class ReportsTest extends TestCase
         $mail->assertDontSeeInHtml('/admin');
     }
 
+    // ---- A restaurant's own weeks (Tuna Azul: Tuesday to Monday from 2026-12-29) ---------
+
+    private function ownWeeks(string $from = '2026-12-29'): void
+    {
+        $this->restaurant()->update(['report_weeks_from' => $from]);
+    }
+
+    public function test_own_weeks_start_on_the_restaurants_day(): void
+    {
+        $this->ownWeeks();
+        $r = $this->restaurant();
+        $span = function (string $day) use ($r) {
+            $start = WeeklyReport::weekStart($r, $day);
+
+            return [$start->toDateString(), WeeklyReport::weekEnd($r, $start)->subDay()->toDateString()];
+        };
+
+        $this->assertSame(['2026-12-14', '2026-12-20'], $span('2026-12-20'));   // before: Monday weeks
+        $this->assertSame(['2026-12-21', '2026-12-28'], $span('2026-12-21'));   // the last one runs up to the change
+        $this->assertSame(['2026-12-21', '2026-12-28'], $span('2026-12-28'));
+        $this->assertSame(['2026-12-29', '2027-01-04'], $span('2026-12-29'));   // Tuesday to Monday
+        $this->assertSame(['2026-12-29', '2027-01-04'], $span('2027-01-04'));
+        $this->assertSame(['2027-01-05', '2027-01-11'], $span('2027-01-05'));
+
+        $this->ownWeeks('2027-01-04');                                          // a Monday: nothing left over
+        $r = $this->restaurant();
+        $this->assertSame('2026-12-28', WeeklyReport::weekStart($r, '2027-01-03')->toDateString());
+        $this->assertSame('2027-01-04', WeeklyReport::weekEnd($r, WeeklyReport::weekStart($r, '2027-01-03'))->toDateString());
+
+        // Other restaurants keep Monday to Sunday.
+        $r->update(['report_weeks_from' => null]);
+        $this->assertSame('2026-12-28', WeeklyReport::weekStart($r, '2026-12-29')->toDateString());
+    }
+
+    public function test_own_weeks_numbers_labels_and_comparison(): void
+    {
+        $this->ownWeeks();
+        $this->travelTo(self::at('2027-01-05 09:00'));
+        $this->seen('2026-12-21 13:00');
+        $this->seen('2026-12-28 23:30');
+        $this->seen('2026-12-29 00:10');
+        $this->seen('2027-01-04 22:00');
+        $this->seen('2027-01-05 01:00');
+
+        $first = $this->build('2026-12-24');
+        $this->assertSame('Semana del 21 al 28 de diciembre de 2026', $first['period']['label']);
+        $this->assertSame([2, 8], [$first['visits']['total'], count($first['visits']['by_day'])]);
+        $this->assertSame('2026-12-13', $first['previous']['start']);
+
+        $second = $this->build('2027-01-04');
+        $this->assertSame(['2026-12-29', '2027-01-04'], [$second['period']['start'], $second['period']['end']]);
+        $this->assertSame([2, 7], [$second['visits']['total'], count($second['visits']['by_day'])]);
+        $this->assertSame(['2026-12-22', 1], [$second['previous']['start'], $second['previous']['visits']]);   // the 7 days before
+    }
+
+    public function test_own_weeks_are_emailed_on_their_first_day_and_the_change_sends_nothing(): void
+    {
+        Mail::fake();
+        config(['tapflower.report.anthropic_key' => null]);
+        $this->restaurant()->update(['report_email' => 'dueno@example.test']);
+        $run = fn (string $at) => [$this->travelTo(self::at($at)), $this->artisan('tapflower:weekly-report', ['--scheduled' => true])->assertSuccessful()];
+
+        $this->seen('2026-12-23 14:00');
+        $run('2026-12-28 08:05');                        // Monday weeks: Dec 21 to 27
+        Mail::assertSentCount(1);
+        $this->seen('2026-12-28 14:00');
+
+        $this->ownWeeks();                               // changed on Tuesday Dec 29, after send time
+        $run('2026-12-29 16:05');
+        $run('2027-01-04 09:05');                        // Monday: not their day any more
+        Mail::assertSentCount(1);
+
+        $this->seen('2027-01-02 14:00');
+        $run('2027-01-05 07:05');                        // Tuesday before 08:00
+        Mail::assertSentCount(1);
+        $run('2027-01-05 08:05');
+        $run('2027-01-05 09:05');
+        Mail::assertSentCount(2);
+        Mail::assertSent(WeeklyReportMail::class, fn ($m) => str_contains($m->envelope()->subject, 'Semana del 29 de diciembre de 2026 al 4 de enero de 2027'));
+    }
+
+    public function test_own_weeks_in_the_admin(): void
+    {
+        config(['tapflower.report.anthropic_key' => null]);
+        $this->travelTo(self::at('2026-12-28 08:05'));
+        $this->seen('2026-12-21 14:00');
+        $this->artisan('tapflower:weekly-report', ['slug' => 'tunaazul'])->assertSuccessful();   // stored: Dec 21 to 27
+        $this->seen('2026-12-28 07:00');
+
+        $this->ownWeeks();
+        $this->travelTo(self::at('2027-01-06 10:00'));
+        $this->seen('2027-01-03 14:00');
+        $this->admin()->get('/admin/reportes')->assertOk()
+            ->assertSee('cada martes a las 08:00')
+            ->assertSeeInOrder(['Semana del 5 al 11 de enero de 2027', 'Semana del 29 de diciembre de 2026 al 4 de enero de 2027',
+                'Semana del 21 al 27 de diciembre de 2026', 'Semana del 14 al 20 de diciembre de 2026']);
+
+        $this->admin()->get('/admin/reportes/tunaazul/2027-01-04')->assertRedirect('/admin/reportes/tunaazul/2026-12-29');
+        $this->admin()->get('/admin/reportes/tunaazul/2026-12-29')->assertOk()
+            ->assertSee('/admin/reportes/tunaazul/2026-12-21')->assertSee('/admin/reportes/tunaazul/2027-01-05');
+
+        // The stored report keeps its numbers until it is rebuilt, then covers the extra Monday.
+        $this->admin()->post('/admin/reportes/tunaazul/2026-12-21/generar', ['summary' => 0])->assertRedirect('/admin/reportes/tunaazul/2026-12-21');
+        $this->assertSame(['2026-12-28', 2], [Report::sole()->period_end->toDateString(), Report::sole()->data['visits']['total']]);
+
+        // Inicio follows the same weeks.
+        $page = $this->admin()->get('/admin/r/tunaazul?periodo=pasada')->assertOk();
+        $this->assertSame(['2026-12-29', '2027-01-04'], [$page->viewData('filter')->start->toDateString(), $page->viewData('filter')->end->subDay()->toDateString()]);
+        $page->assertSee('/admin/reportes/tunaazul/2026-12-29');
+        $trend = $page->viewData('trend');
+        $this->assertSame(['14 dic.' => 0, '21 dic.' => 2, '29 dic.' => 1, '5 ene.' => 0], array_slice(array_column($trend, 'visits', 'label'), -4));
+    }
+
     // ---- Admin ---------------------------------------------------------------------
 
     public function test_admin_report_pages_and_downloads(): void

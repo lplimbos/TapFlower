@@ -28,11 +28,15 @@ class ReportController extends Controller
             ->keyBy(fn (Report $r) => $r->period_start->toDateString());
 
         // This week, the last 8 weeks, and any older stored reports.
-        $weeks = collect(range(0, 8))->map(fn ($i) => $current->subWeeks($i)->toDateString())
+        $starts = [$current];
+        for ($i = 0; $i < 8; $i++) {
+            $starts[] = WeeklyReport::previousWeekStart($restaurant, end($starts));
+        }
+        $weeks = collect($starts)->map->toDateString()
             ->merge($stored->keys())->unique()->sortDesc()->values()
             ->map(fn ($start) => [
                 'start' => $start,
-                'label' => WeeklyReport::label(CarbonImmutable::parse($start, $restaurant->timezone)),
+                'label' => $stored->get($start)?->data['period']['label'] ?? self::label($restaurant, $start),
                 'current' => $start === $current->toDateString(),
                 'report' => $stored->get($start),
             ]);
@@ -42,8 +46,16 @@ class ReportController extends Controller
             'restaurant' => $restaurant,
             'weeks' => $weeks,
             'recipients' => Report::recipientsFor($restaurant),
+            'sendDay' => WeeklyReport::sendDay($restaurant),
             'summaries' => app(ReportSummarizer::class)->enabled(),
         ]);
+    }
+
+    private static function label(Restaurant $restaurant, string $week): string
+    {
+        $start = CarbonImmutable::parse($week, $restaurant->timezone);
+
+        return WeeklyReport::label($start, WeeklyReport::weekEnd($restaurant, $start)->subDay());
     }
 
     public function show(Restaurant $restaurant, string $week, WeeklyReport $builder)
@@ -54,6 +66,7 @@ class ReportController extends Controller
         }
 
         $report = $this->stored($restaurant, $start);
+        $next = WeeklyReport::weekEnd($restaurant, $start);
 
         return view('admin.reports.show', [
             'restaurant' => $restaurant,
@@ -62,8 +75,8 @@ class ReportController extends Controller
             'summary' => $report?->summary,
             'recipients' => Report::recipientsFor($restaurant),
             'summaries' => app(ReportSummarizer::class)->enabled(),
-            'prev' => $start->subWeek()->toDateString(),
-            'next' => $start->addWeek()->lessThanOrEqualTo(WeeklyReport::weekStart($restaurant)) ? $start->addWeek()->toDateString() : null,
+            'prev' => WeeklyReport::previousWeekStart($restaurant, $start)->toDateString(),
+            'next' => $next->lessThanOrEqualTo(WeeklyReport::weekStart($restaurant)) ? $next->toDateString() : null,
         ]);
     }
 

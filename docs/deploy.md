@@ -86,11 +86,12 @@ For a git-clone based host (e.g. production), instead: `git pull --ff-only`, `co
 
 ## Weekly report (P2-A)
 
-- `tapflower:weekly-report --scheduled` runs hourly (minute 5) from the same per-minute cron (no new cron entry). For each active restaurant, once it is past Monday 08:00 in the restaurant's time zone (`tapflower.report.send_time`), it builds last week's report (Monday–Sunday, restaurant time), stores it in `reports` and emails it once. Weeks with no visits, answers or messages are stored but not emailed. If the cron was down on Monday, the report goes out on the next run.
+- `tapflower:weekly-report --scheduled` runs hourly (minute 5) from the same per-minute cron (no new cron entry). For each active restaurant, once it is past Monday 08:00 in the restaurant's time zone (`tapflower.report.send_time`), it builds last week's report (Monday–Sunday, restaurant time; a restaurant with its own weeks, below: 08:00 on the day its week starts), stores it in `reports` and emails it once. Weeks with no visits, answers or messages are stored but not emailed. If the cron was down on Monday, the report goes out on the next run.
+- Own weeks per restaurant: `restaurants.report_weeks_from` (a date; empty = Monday to Sunday). From that date weeks run 7 days counted from it, so a Tuesday gives Tuesday to Monday; the days left over just before it join the last Monday week. Inicio and Meseros ("Esta semana", "Semana pasada", the 8-week chart) follow the same weeks. Tuna Azul: 2026-12-29 (owner, 2026-12-29; set by the migration), so its first report covers Dec 21 (go-live) to Dec 28 and the next ones Tuesday to Monday, emailed Tuesdays at 08:00.
 - Recipients: the restaurant's `report_email` (comma-separated; editable on `/admin/reportes`), else `alert_email`, else `TAPFLOWER_ALERT_EMAIL`.
 - Summary: with `ANTHROPIC_API_KEY` set in `.env` (then `php artisan config:cache`), Claude (`TAPFLOWER_REPORT_MODEL`, default `claude-opus-5-5`, with server-side refusal fallback) writes a short Spanish summary. It sees only the report numbers; manager-message texts only if `TAPFLOWER_REPORT_SUMMARY_MESSAGES=true`, contact fields never. A failed call is logged in `reports.summary_error` and the report goes out without a summary. Without a key there is no summary.
 - By hand: `php artisan tapflower:weekly-report tunaazul [--week=YYYY-MM-DD] [--send] [--no-summary]` (any date in the wanted week; default last complete week). Rebuilding replaces the stored report.
-- Admin: `/admin/reportes` (weeks, sent status, recipients) and `/admin/reportes/{slug}/{monday}` (preview, generate with summary, send, JSON and per-table CSV: meseros, sucursales, preguntas, dias, clics, mensajes).
+- Admin: `/admin/reportes` (weeks, sent status, recipients) and `/admin/reportes/{slug}/{first day of the week}` (preview, generate with summary, send, JSON and per-table CSV: meseros, sucursales, preguntas, dias, clics, mensajes).
 
 ## Admin accounts (P2-C)
 

@@ -85,18 +85,19 @@ class DashboardController extends Controller
     private function trend(Restaurant $restaurant, StatsFilter $filter): array
     {
         $week = WeeklyReport::weekStart($restaurant);
-        $from = $week->subWeeks(self::WEEKS - 1);
+        $starts = [$week];
+        while (count($starts) < self::WEEKS) {
+            array_unshift($starts, WeeklyReport::previousWeekStart($restaurant, $starts[0]));
+        }
 
         $counts = array_fill(0, self::WEEKS, 0);
-        foreach ($this->visitTimes($restaurant, $filter, $from, $week->addWeek()) as $t) {
-            $i = (int) floor($from->diffInDays($t) / 7);
-            if ($i >= 0 && $i < self::WEEKS) {
-                $counts[$i]++;
-            }
+        foreach ($this->visitTimes($restaurant, $filter, $starts[0], WeeklyReport::weekEnd($restaurant, $week)) as $t) {
+            for ($i = self::WEEKS - 1; $i > 0 && $t->lessThan($starts[$i]); $i--);
+            $counts[$i]++;
         }
 
         return collect($counts)->map(fn ($n, $i) => [
-            'label' => $from->addWeeks($i)->locale('es')->isoFormat('D MMM'),
+            'label' => $starts[$i]->locale('es')->isoFormat('D MMM'),
             'visits' => $n,
             'current' => $i === self::WEEKS - 1,
         ])->all();

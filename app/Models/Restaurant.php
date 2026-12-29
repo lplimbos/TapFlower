@@ -24,6 +24,7 @@ class Restaurant extends Model
             'survey_settings' => 'array',
             'locales' => 'array',
             'active' => 'boolean',
+            'report_weeks_from' => 'immutable_date',   // WeeklyReport::weekStart()
         ];
     }
 

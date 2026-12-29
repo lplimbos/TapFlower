@@ -36,7 +36,7 @@
         @endforeach
         </tbody>
     </table>
-    <p class="muted">El reporte de la semana anterior se genera y envía solo, cada lunes a las {{ config('tapflower.report.send_time') }} (hora del restaurante). Las semanas sin actividad no se envían.</p>
+    <p class="muted">El reporte de la semana anterior se genera y envía solo, cada {{ $sendDay }} a las {{ config('tapflower.report.send_time') }} (hora del restaurante). Las semanas sin actividad no se envían.</p>
 </section>
 
 @if (auth()->user()->allows('content', $restaurant))
@@ -55,7 +55,7 @@
     </form>
 </section>
 @else
-<p class="muted">El reporte se envía cada lunes a: {{ implode(', ', $recipients) ?: 'nadie' }}.</p>
+<p class="muted">El reporte se envía cada {{ $sendDay }} a: {{ implode(', ', $recipients) ?: 'nadie' }}.</p>
 @endif
 
 @if (! $summaries && auth()->user()->is_admin)

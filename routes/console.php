@@ -14,5 +14,5 @@ Schedule::command('tapflower:heartbeat')->everyMinute();
 Schedule::command('tapflower:send-alerts')->everyMinute()->withoutOverlapping(10);
 
 // Weekly report: checked hourly; each restaurant's report for last week goes out once, after
-// Monday at tapflower.report.send_time in the restaurant's time zone (late if the cron was down).
+// Monday (or the first day of the restaurant's own weeks) at tapflower.report.send_time in the restaurant's time zone (late if the cron was down).
 Schedule::command('tapflower:weekly-report --scheduled')->hourlyAt(5)->withoutOverlapping(30);

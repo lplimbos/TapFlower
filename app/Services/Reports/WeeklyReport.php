@@ -19,7 +19,8 @@ use Illuminate\Support\Collection;
  * clicks, survey results, per-waiter and per-branch rows, manager messages, and a short list of
  * pain points worked out from the numbers (so the report is useful even without the Claude summary).
  *
- * A week is Monday 00:00 to the next Monday 00:00 in the restaurant's time zone. Rows are loaded
+ * A week is Monday 00:00 to the next Monday 00:00 in the restaurant's time zone, unless the
+ * restaurant has its own (restaurants.report_weeks_from; see weekStart()). Rows are loaded
  * and counted in PHP: one restaurant's week is a few thousand rows at most, and it keeps the
  * queries identical on SQLite (tests) and MariaDB (servers).
  */
@@ -53,19 +54,63 @@ class WeeklyReport
 
     public const RATE_MIN_TEAM_VISITS = 10;
 
-    /** Monday 00:00 (restaurant time) of the week containing $day. */
+    /**
+     * First day, 00:00 restaurant time, of the week containing $day: its Monday or, from
+     * restaurants.report_weeks_from on, the first day of a 7-day run counted from that date (a
+     * Tuesday there = Tuesday-to-Monday weeks). The days left over between the last whole
+     * Monday-to-Sunday week and that date belong to that last week, so none goes unreported.
+     */
     public static function weekStart(Restaurant $restaurant, CarbonImmutable|string|null $day = null): CarbonImmutable
     {
         $tz = $restaurant->timezone ?: 'America/Mexico_City';
         $day = $day === null ? CarbonImmutable::now($tz) : CarbonImmutable::parse($day, $tz);
 
-        return $day->setTimezone($tz)->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
+        $day = $day->setTimezone($tz)->startOfDay();
+        $monday = $day->startOfWeek(CarbonImmutable::MONDAY)->startOfDay();
+        $from = self::ownWeeksFrom($restaurant);
+        if ($from === null) {
+            return $monday;
+        }
+        if ($day->greaterThanOrEqualTo($from)) {
+            return $from->addWeeks(intdiv((int) round($from->diffInDays($day)), 7));
+        }
+
+        return $monday->min($from->subWeek()->startOfWeek(CarbonImmutable::MONDAY)->startOfDay());
     }
 
-    /** Monday of the last complete week. */
+    /** The day after the last one, 00:00, of the week that starts on $start (from weekStart()). */
+    public static function weekEnd(Restaurant $restaurant, CarbonImmutable $start): CarbonImmutable
+    {
+        $end = $start->addWeek();
+        $from = self::ownWeeksFrom($restaurant);
+
+        // The last week before the restaurant's own weeks begin runs up to them (7 to 13 days).
+        return $from && $start->lessThan($from) && $end->addWeek()->greaterThan($from) ? $from : $end;
+    }
+
+    /** Start of the week before the one that starts on $start. */
+    public static function previousWeekStart(Restaurant $restaurant, CarbonImmutable $start): CarbonImmutable
+    {
+        return self::weekStart($restaurant, $start->subDay());
+    }
+
+    /** Start of the last complete week. */
     public static function lastWeekStart(Restaurant $restaurant): CarbonImmutable
     {
-        return self::weekStart($restaurant)->subWeek();
+        return self::previousWeekStart($restaurant, self::weekStart($restaurant));
+    }
+
+    /** "lunes": the weekday the current week began on, when the report of the one before goes out. */
+    public static function sendDay(Restaurant $restaurant): string
+    {
+        return self::weekStart($restaurant)->locale('es')->isoFormat('dddd');
+    }
+
+    private static function ownWeeksFrom(Restaurant $restaurant): ?CarbonImmutable
+    {
+        $from = $restaurant->report_weeks_from;
+
+        return $from ? CarbonImmutable::parse($from->toDateString(), $restaurant->timezone ?: 'America/Mexico_City') : null;
     }
 
     /** @return array<string, mixed> */
@@ -73,10 +118,12 @@ class WeeklyReport
     {
         $tz = $restaurant->timezone ?: 'America/Mexico_City';
         $start = self::weekStart($restaurant, $weekStart);
-        $end = $start->addWeek();
+        $end = self::weekEnd($restaurant, $start);
+        // Compared with as many days just before it (the week before, except around a change of weeks).
+        $prev = $start->subDays((int) round($start->diffInDays($end)));
 
         $now = $this->period($restaurant, $start, $end);
-        $before = $this->period($restaurant, $start->subWeek(), $start);
+        $before = $this->period($restaurant, $prev, $start);
 
         $data = [
             'restaurant' => ['id' => $restaurant->id, 'name' => $restaurant->name, 'slug' => $restaurant->slug],
@@ -84,11 +131,11 @@ class WeeklyReport
                 'start' => $start->toDateString(),
                 'end' => $end->subDay()->toDateString(),
                 'timezone' => $tz,
-                'label' => self::label($start),
+                'label' => self::label($start, $end->subDay()),
                 'complete' => CarbonImmutable::now($tz)->greaterThanOrEqualTo($end),
             ],
             'previous' => [
-                'start' => $start->subWeek()->toDateString(),
+                'start' => $prev->toDateString(),
                 'visits' => $before['visits']['total'],
                 'responses' => $before['survey']['responses'],
                 'rating_avg' => $before['survey']['rating_avg'],
@@ -130,10 +177,10 @@ class WeeklyReport
         return $data;
     }
 
-    /** "Semana del 23 al 29 de noviembre de 2026" */
-    public static function label(CarbonImmutable $start): string
+    /** "Semana del 23 al 29 de noviembre de 2026"; $end = its last day (default: 7 days in all) */
+    public static function label(CarbonImmutable $start, ?CarbonImmutable $end = null): string
     {
-        $end = $start->addDays(6);
+        $end ??= $start->addDays(6);
         $s = $start->locale('es');
         $e = $end->locale('es');
 
